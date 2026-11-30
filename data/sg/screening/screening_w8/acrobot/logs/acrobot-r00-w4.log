@@ -1,0 +1,17 @@
+  [trial 0 seed 0] it   15/123 steps    30720 train    -270.4 eval    -203.1
+  [trial 0 seed 0] it   30/123 steps    61440 train    -115.8 eval    -100.3
+  [trial 0 seed 0] it   45/123 steps    92160 train    -102.8 eval    -140.2
+  [trial 0 seed 0] it   60/123 steps   122880 train     -95.3 eval     -88.5
+  [trial 0 seed 0] it   75/123 steps   153600 train    -110.7 eval     -87.9
+  [trial 0 seed 0] it   90/123 steps   184320 train    -115.5 eval     -96.1
+  [trial 0 seed 0] it  105/123 steps   215040 train     -94.7 eval     -93.5
+  [trial 0 seed 0] it  120/123 steps   245760 train     -99.5 eval     -90.5
+  [trial 0 seed 0] it  123/123 steps   251904 train    -108.2 eval     -83.0
+  [trial 14 seed 14] it   15/123 steps    30720 train    -298.6 eval    -236.5
+  [trial 14 seed 14] it   30/123 steps    61440 train    -139.2 eval    -134.6
+  [trial 14 seed 14] it   45/123 steps    92160 train    -111.0 eval    -104.8
+  [trial 14 seed 14] it   60/123 steps   122880 train    -111.8 eval    -103.8
+  [trial 14 seed 14] it   75/123 steps   153600 train     -94.9 eval     -95.6
+  [trial 14 seed 14] it   90/123 steps   184320 train     -91.3 eval     -93.4
+  [trial 14 seed 14] it  105/123 steps   215040 train     -87.2 eval     -92.8
+  [trial 28 seed 28] it   15/123 steps    30720 train    -350.2 eval    -411.6

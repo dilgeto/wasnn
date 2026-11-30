@@ -1,0 +1,28 @@
+{
+  "alg_probMoo": 0.48,
+  "prob_addConn": 0.4,
+  "prob_addNode": 0.38,
+  "prob_enable": 0.08,
+  "prob_mutAct": 0.29,
+  "prob_toggleExcitatory": 0.25,
+  "prob_initEnable": 0.61,
+  "select_cullRatio": 0.18,
+  "select_eliteRatio": 0.38,
+  "select_tournSize": 9,
+  "snn_window_ms": 59,
+  "snn_tau_exc": 10.81,
+  "snn_tau_inh": 23.49,
+  "snn_ttfs_threshold": 0.1,
+  "save_mod": 99999,
+  "snn_encoder": "ttfs",
+  "snn_decoder": "first_spike",
+  "early_stop_patience": 100,
+  "alg_weight_vals": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+  ]
+}

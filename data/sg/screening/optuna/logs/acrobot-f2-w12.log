@@ -2,7 +2,7 @@
 estudio acrobot-f2: buscando ['alpha', 'sim_steps', 'in_gain_scale', 'hid_gain_scale', 'gae_lambda', 'init_std', 'gamma']
   base: --device cpu --threads 1 --env Acrobot --reward-shaping 10 --actor-lr 0.00279762 --critic-lr 0.0024737 --ent-coef 0.0295786 --minibatch 256 --epochs 8 --beta 0.754328
   Acrobot · 1000000 pasos/trial · 1 semilla(s) · pruner median (warmup 2) · puntuación auc
-/home/DIINF/ctorresu/surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
 Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
   std=float(self.agent.log_std.exp().mean()),
   [trial 12 seed 0] it   20/489 steps    40960 train    -186.8 eval    -122.7

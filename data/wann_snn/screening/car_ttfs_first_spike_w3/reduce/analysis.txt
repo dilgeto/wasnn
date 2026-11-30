@@ -1,0 +1,53 @@
+==================================================================
+  Reduction analysis — run: car_ttfs_first_spike_w3
+==================================================================
+
+Total trials: 16   successful: 16   rounds: 1
+Peak range: [384.0000, 1420.0000]
+
+── Space evolution (eliminated bins per round) ──
+  Round 0: no bins eliminated
+
+── Top 5 configs by peak_fitness ──
+ round  trial  peak_fitness  alg_probMoo  prob_addConn  prob_addNode  prob_enable  prob_mutAct  prob_toggleExcitatory  prob_initEnable  select_cullRatio  select_eliteRatio  select_tournSize  snn_window_ms  snn_tau_exc  snn_tau_inh  snn_ttfs_threshold
+     0      3     1420.0000       0.7000        0.3300        0.2700       0.1600       0.1600                 0.0400           0.6000            0.3800             0.2100                12             66       8.2900       8.9300              0.0300
+     0      0     1260.0000       0.3800        0.2000        0.0700       0.2500       0.4500                 0.2800           0.3000            0.3700             0.0800                 9             43       9.6400      22.2600              0.2200
+     0      7     1110.0000       0.4100        0.1000        0.0900       0.1300       0.5300                 0.1100           0.6900            0.2200             0.1000                 6             37       6.1200      16.8200              0.1500
+     0      1     1100.0000       0.3200        0.3100        0.2100       0.2000       0.6000                 0.2200           0.2500            0.2100             0.2500                13             64      13.5800      18.2200              0.2400
+     0      5     1040.0000       0.5800        0.0900        0.3800       0.1400       0.4900                 0.1700           0.6700            0.1600             0.1500                16             75       8.5500      25.5700              0.2000
+
+── Spearman ρ  (|ρ| descending) ──
+  Parameter                                  ρ     p-val  sig
+  alg_probMoo                           +0.437    0.0909    
+  prob_initEnable                       -0.244    0.3618    
+  prob_enable                           +0.240    0.3710    
+  snn_tau_inh                           +0.235    0.3804    
+  select_tournSize                      -0.187    0.4891    
+  prob_addNode                          -0.177    0.5120    
+  snn_tau_exc                           -0.176    0.5133    
+  select_cullRatio                      +0.152    0.5752    
+  prob_mutAct                           -0.124    0.6483    
+  snn_window_ms                         +0.112    0.6803    
+  prob_addConn                          +0.103    0.7034    
+  select_eliteRatio                     -0.044    0.8706    
+  prob_toggleExcitatory                 +0.031    0.9091    
+  snn_ttfs_threshold                    -0.010    0.9698    
+
+── Random-Forest importance  (Gini + permutation) ──
+  Parameter                               Gini       Perm     ±std
+  alg_probMoo                           0.2063    +0.2517   0.0711
+  snn_tau_exc                           0.1369    +0.1635   0.0536
+  prob_initEnable                       0.1118    +0.1320   0.0478
+  snn_tau_inh                           0.0958    +0.0857   0.0237
+  select_cullRatio                      0.0861    +0.0701   0.0271
+  snn_window_ms                         0.0556    +0.0392   0.0174
+  select_tournSize                      0.0524    +0.0468   0.0128
+  prob_addConn                          0.0473    +0.0386   0.0122
+  prob_toggleExcitatory                 0.0451    +0.0279   0.0062
+  prob_enable                           0.0412    +0.0349   0.0138
+  prob_mutAct                           0.0410    +0.0316   0.0052
+  snn_ttfs_threshold                    0.0322    +0.0196   0.0042
+  prob_addNode                          0.0275    +0.0135   0.0063
+  select_eliteRatio                     0.0208    +0.0110   0.0033
+
+==================================================================

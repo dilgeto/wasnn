@@ -1,0 +1,10 @@
+  [trial 4 seed 300004] it   15/123 steps    30720 train    -500.0 eval    -500.0
+  [trial 4 seed 300004] it   30/123 steps    61440 train    -420.7 eval    -415.7
+  [trial 4 seed 300004] it   45/123 steps    92160 train    -334.4 eval    -323.2
+  [trial 4 seed 300004] it   60/123 steps   122880 train    -247.6 eval    -235.3
+  [trial 4 seed 300004] it   75/123 steps   153600 train    -199.7 eval    -188.3
+  [trial 4 seed 300004] it   90/123 steps   184320 train    -165.2 eval    -164.9
+  [trial 11 seed 300011] it   15/123 steps    30720 train    -462.9 eval    -329.4
+  [trial 16 seed 300016] it   15/123 steps    30720 train    -217.9 eval    -155.5
+  [trial 20 seed 300020] it   15/123 steps    30720 train    -155.7 eval    -129.8
+  [trial 23 seed 300023] it   15/123 steps    30720 train    -143.2 eval    -128.6

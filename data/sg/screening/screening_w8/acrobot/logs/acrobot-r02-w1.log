@@ -1,0 +1,14 @@
+  [trial 1 seed 200001] it   15/123 steps    30720 train    -500.0 eval    -500.0
+  [trial 1 seed 200001] it   30/123 steps    61440 train    -500.0 eval    -500.0
+  [trial 1 seed 200001] it   45/123 steps    92160 train    -500.0 eval    -500.0
+  [trial 1 seed 200001] it   60/123 steps   122880 train    -454.3 eval    -481.5
+  [trial 1 seed 200001] it   75/123 steps   153600 train    -442.9 eval    -443.4
+  [trial 1 seed 200001] it   90/123 steps   184320 train    -408.4 eval    -409.9
+  [trial 1 seed 200001] it  105/123 steps   215040 train    -415.1 eval    -388.0
+  [trial 1 seed 200001] it  120/123 steps   245760 train    -384.1 eval    -379.0
+  [trial 1 seed 200001] it  123/123 steps   251904 train    -394.1 eval    -406.5
+  [trial 11 seed 200011] it   15/123 steps    30720 train    -475.9 eval    -500.0
+  [trial 16 seed 200016] it   15/123 steps    30720 train    -500.0 eval    -500.0
+  [trial 21 seed 200021] it   15/123 steps    30720 train    -490.8 eval    -493.6
+  [trial 24 seed 200024] it   15/123 steps    30720 train    -500.0 eval    -500.0
+  [trial 28 seed 200028] it   15/123 steps    30720 train    -500.0 eval    -500.0

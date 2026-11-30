@@ -1,0 +1,235 @@
+tarea acrobot · base: --device cpu --threads 1 --env Acrobot --reward-shaping 10 --sim-steps 20 --hidden 25 24
+  se buscan 12 parámetros; fijos (no se buscan): {'sim_steps': 20}
+
+== acrobot · fase 1 (reducción) · 4 rondas x 30 trials · fidelidad 25% (250,000 de 1,000,000 pasos) · 8 procesos ==
+
+Ronda 0 · espacio:
+    actor_lr        [0.0001, 0.01]  (log)
+    critic_lr       [0.0001, 0.01]  (log)
+    ent_coef        [1e-05, 0.2]  (log)
+    minibatch       [7, 12]  (pow2, 2**k)
+    epochs          [2, 15]  (int)
+    beta            [0.5, 0.99]  (float)
+    alpha           [5, 100]  (log)
+    in_gain_scale   [0.25, 4]  (log)
+    hid_gain_scale  [0.25, 4]  (log)
+    gae_lambda      [0.9, 0.99]  (float)
+    init_std        [0.2, 1]  (float)
+    gamma           [0.9, 0.999]  (float)
+2026-11-26 14:39:52 · r0 · trial 1 · valor -81.67 · mejor -81.67 · {actor_lr: 0.001252, critic_lr: 0.002694, ent_coef: 0.003913, minibatch: 1024, epochs: 7, beta: 0.82, alpha: 18.55, in_gain_scale: 2.963, hid_gain_scale: 3.617, gae_lambda: 0.93, init_std: 0.84, gamma: 0.952}
+2026-11-26 14:39:59 · r0 · trial 0 · valor -203.6 · mejor -81.67 · {actor_lr: 0.000129, critic_lr: 0.00989, ent_coef: 0.01466, minibatch: 4096, epochs: 11, beta: 0.62, alpha: 6.175, in_gain_scale: 2.946, hid_gain_scale: 1.302, gae_lambda: 0.96, init_std: 0.51, gamma: 0.92}
+2026-11-26 14:40:11 · r0 · trial 5 · valor -97 · mejor -81.67 · {actor_lr: 0.001384, critic_lr: 0.001346, ent_coef: 0.001261, minibatch: 512, epochs: 7, beta: 0.76, alpha: 6.132, in_gain_scale: 1.264, hid_gain_scale: 0.4835, gae_lambda: 0.91, init_std: 0.32, gamma: 0.912}
+2026-11-26 14:40:38 · r0 · trial 6 · valor -88.77 · mejor -81.67 · {actor_lr: 0.002078, critic_lr: 0.004881, ent_coef: 4.681e-05, minibatch: 256, epochs: 11, beta: 0.57, alpha: 34.1, in_gain_scale: 0.863, hid_gain_scale: 2.225, gae_lambda: 0.94, init_std: 0.86, gamma: 0.996}
+2026-11-26 14:42:03 · r0 · trial 4 · valor -89.17 · mejor -81.67 · {actor_lr: 0.002029, critic_lr: 0.0001698, ent_coef: 0.1222, minibatch: 512, epochs: 14, beta: 0.6, alpha: 5.649, in_gain_scale: 0.752, hid_gain_scale: 0.4772, gae_lambda: 0.98, init_std: 0.36, gamma: 0.974}
+2026-11-26 14:42:36 · r0 · trial 7 · valor -95.6 · mejor -81.67 · {actor_lr: 0.0004602, critic_lr: 0.0001714, ent_coef: 0.01231, minibatch: 256, epochs: 12, beta: 0.77, alpha: 11.06, in_gain_scale: 0.785, hid_gain_scale: 0.3354, gae_lambda: 0.97, init_std: 0.75, gamma: 0.94}
+2026-11-26 14:43:05 · r0 · trial 13 · valor -81.47 · mejor -81.47 · {actor_lr: 0.008534, critic_lr: 0.0009158, ent_coef: 0.0001368, minibatch: 1024, epochs: 2, beta: 0.79, alpha: 18.82, in_gain_scale: 1.097, hid_gain_scale: 1.291, gae_lambda: 0.94, init_std: 0.76, gamma: 0.903}
+2026-11-26 14:44:10 · r0 · trial 16 · valor -79.97 · mejor -79.97 · {actor_lr: 0.005425, critic_lr: 0.006833, ent_coef: 0.007186, minibatch: 2048, epochs: 6, beta: 0.64, alpha: 21.54, in_gain_scale: 0.4983, hid_gain_scale: 1.945, gae_lambda: 0.93, init_std: 0.97, gamma: 0.967}
+2026-11-26 14:44:18 · r0 · trial 19 · valor -90.33 · mejor -79.97 · {actor_lr: 0.002132, critic_lr: 0.00334, ent_coef: 0.0001123, minibatch: 2048, epochs: 10, beta: 0.56, alpha: 24.95, in_gain_scale: 0.6242, hid_gain_scale: 1.252, gae_lambda: 0.94, init_std: 0.74, gamma: 0.995}
+2026-11-26 14:45:21 · r0 · trial 21 · valor -83.1 · mejor -79.97 · {actor_lr: 0.00497, critic_lr: 0.004077, ent_coef: 1.092e-05, minibatch: 512, epochs: 9, beta: 0.79, alpha: 35.49, in_gain_scale: 1.222, hid_gain_scale: 1.615, gae_lambda: 0.95, init_std: 0.94, gamma: 0.987}
+2026-11-26 14:46:25 · r0 · trial 23 · valor -92.37 · mejor -79.97 · {actor_lr: 0.001821, critic_lr: 0.002338, ent_coef: 0.003499, minibatch: 1024, epochs: 11, beta: 0.84, alpha: 35.25, in_gain_scale: 1.578, hid_gain_scale: 2.377, gae_lambda: 0.92, init_std: 0.81, gamma: 0.991}
+2026-11-26 14:46:28 · r0 · trial 26 · valor -91 · mejor -79.97 · {actor_lr: 0.002361, critic_lr: 0.004193, ent_coef: 0.001263, minibatch: 1024, epochs: 5, beta: 0.86, alpha: 17.01, in_gain_scale: 3.122, hid_gain_scale: 1.986, gae_lambda: 0.91, init_std: 0.78, gamma: 0.982}
+2026-11-26 14:47:12 · r0 · trial 27 · valor -82.63 · mejor -79.97 · {actor_lr: 0.0008662, critic_lr: 0.003189, ent_coef: 0.133, minibatch: 1024, epochs: 9, beta: 0.78, alpha: 34.36, in_gain_scale: 3.072, hid_gain_scale: 3.799, gae_lambda: 0.93, init_std: 0.86, gamma: 0.954}
+2026-11-26 14:48:50 · r0 · trial 29 · valor -82.97 · mejor -79.97 · {actor_lr: 0.001279, critic_lr: 0.000696, ent_coef: 0.08837, minibatch: 512, epochs: 13, beta: 0.83, alpha: 12.31, in_gain_scale: 3.136, hid_gain_scale: 3.395, gae_lambda: 0.94, init_std: 0.91, gamma: 0.989}
+  r0: 14 completos, 16 podados, 0 fallidos · mejor -79.97
+
+── Espacio tras la ronda 0 (K=5 tramos, α=0.05) ──
+  ent_coef        [1e-05, 0.2] → [1e-05, 0.2]  (-0%)  tramos eliminados: [2]
+  epochs          [2, 15] → [2, 15]  (-0%)  tramos eliminados: [3]
+  alpha           [5, 100] → [9.103, 100]  (-4%)  tramos eliminados: [0]
+
+Ronda 1 · espacio:
+    actor_lr        [0.0001, 0.01]  (log)
+    critic_lr       [0.0001, 0.01]  (log)
+    ent_coef        [1e-05, 0.2]  (log)
+    minibatch       [7, 12]  (pow2, 2**k)
+    epochs          [2, 15]  (int)
+    beta            [0.5, 0.99]  (float)
+    alpha           [9.103, 100]  (log)
+    in_gain_scale   [0.25, 4]  (log)
+    hid_gain_scale  [0.25, 4]  (log)
+    gae_lambda      [0.9, 0.99]  (float)
+    init_std        [0.2, 1]  (float)
+    gamma           [0.9, 0.999]  (float)
+2026-11-26 14:52:00 · r1 · trial 5 · valor -252.2 · mejor -252.2 · {actor_lr: 0.0004097, critic_lr: 0.0003389, ent_coef: 6.97e-05, minibatch: 512, epochs: 2, beta: 0.59, alpha: 21.2, in_gain_scale: 0.4642, hid_gain_scale: 1.37, gae_lambda: 0.95, init_std: 0.89, gamma: 0.904}
+2026-11-26 14:52:12 · r1 · trial 1 · valor -92.57 · mejor -92.57 · {actor_lr: 0.0006824, critic_lr: 0.002758, ent_coef: 1.001e-05, minibatch: 256, epochs: 4, beta: 0.54, alpha: 14.22, in_gain_scale: 0.6517, hid_gain_scale: 0.7511, gae_lambda: 0.95, init_std: 0.53, gamma: 0.968}
+2026-11-26 14:52:20 · r1 · trial 3 · valor -280.2 · mejor -92.57 · {actor_lr: 0.0002159, critic_lr: 0.0001452, ent_coef: 0.1349, minibatch: 4096, epochs: 10, beta: 0.71, alpha: 47.55, in_gain_scale: 0.4891, hid_gain_scale: 0.6908, gae_lambda: 0.91, init_std: 0.37, gamma: 0.99}
+2026-11-26 14:53:28 · r1 · trial 6 · valor -94.9 · mejor -92.57 · {actor_lr: 0.0015, critic_lr: 0.0001219, ent_coef: 0.000395, minibatch: 256, epochs: 10, beta: 0.67, alpha: 9.748, in_gain_scale: 0.6887, hid_gain_scale: 0.9072, gae_lambda: 0.98, init_std: 1, gamma: 0.99}
+2026-11-26 14:53:56 · r1 · trial 2 · valor -90.17 · mejor -90.17 · {actor_lr: 0.0003263, critic_lr: 0.0001189, ent_coef: 0.1374, minibatch: 512, epochs: 13, beta: 0.5, alpha: 43.85, in_gain_scale: 0.3199, hid_gain_scale: 0.5353, gae_lambda: 0.91, init_std: 0.95, gamma: 0.924}
+2026-11-26 14:53:59 · r1 · trial 0 · valor -87.6 · mejor -87.6 · {actor_lr: 0.0006908, critic_lr: 0.001421, ent_coef: 0.01376, minibatch: 512, epochs: 14, beta: 0.77, alpha: 42.4, in_gain_scale: 3.646, hid_gain_scale: 3.909, gae_lambda: 0.93, init_std: 0.62, gamma: 0.976}
+2026-11-26 14:54:01 · r1 · trial 4 · valor -82.77 · mejor -82.77 · {actor_lr: 0.0004647, critic_lr: 0.00447, ent_coef: 0.1956, minibatch: 256, epochs: 6, beta: 0.84, alpha: 22.41, in_gain_scale: 1.675, hid_gain_scale: 0.3795, gae_lambda: 0.92, init_std: 0.56, gamma: 0.968}
+2026-11-26 14:55:35 · r1 · trial 10 · valor -89.77 · mejor -82.77 · {actor_lr: 0.001941, critic_lr: 0.0002597, ent_coef: 0.0007501, minibatch: 4096, epochs: 11, beta: 0.76, alpha: 36.64, in_gain_scale: 0.6409, hid_gain_scale: 2.412, gae_lambda: 0.9, init_std: 0.72, gamma: 0.964}
+2026-11-26 14:57:43 · r1 · trial 16 · valor -82.6 · mejor -82.6 · {actor_lr: 0.0002984, critic_lr: 0.007181, ent_coef: 0.01298, minibatch: 512, epochs: 7, beta: 0.7, alpha: 17.82, in_gain_scale: 1.208, hid_gain_scale: 0.3849, gae_lambda: 0.91, init_std: 0.63, gamma: 0.991}
+2026-11-26 14:57:46 · r1 · trial 13 · valor -92.6 · mejor -82.6 · {actor_lr: 0.00566, critic_lr: 0.006155, ent_coef: 2.322e-05, minibatch: 128, epochs: 4, beta: 0.93, alpha: 11.52, in_gain_scale: 0.8035, hid_gain_scale: 3.559, gae_lambda: 0.95, init_std: 0.76, gamma: 0.931}
+2026-11-26 14:58:07 · r1 · trial 17 · valor -79.27 · mejor -79.27 · {actor_lr: 0.001173, critic_lr: 0.00454, ent_coef: 0.1778, minibatch: 128, epochs: 3, beta: 0.5, alpha: 64.73, in_gain_scale: 1.543, hid_gain_scale: 0.2663, gae_lambda: 0.92, init_std: 0.57, gamma: 0.966}
+2026-11-26 14:59:06 · r1 · trial 20 · valor -82.27 · mejor -79.27 · {actor_lr: 0.001004, critic_lr: 0.001193, ent_coef: 0.06804, minibatch: 256, epochs: 6, beta: 0.83, alpha: 16.3, in_gain_scale: 1.565, hid_gain_scale: 0.5354, gae_lambda: 0.92, init_std: 0.68, gamma: 0.977}
+2026-11-26 15:01:33 · r1 · trial 27 · valor -100.2 · mejor -79.27 · {actor_lr: 0.0007565, critic_lr: 0.005815, ent_coef: 0.003923, minibatch: 512, epochs: 7, beta: 0.75, alpha: 20.6, in_gain_scale: 1.455, hid_gain_scale: 0.3693, gae_lambda: 0.94, init_std: 0.86, gamma: 0.996}
+2026-11-26 15:01:38 · r1 · trial 22 · valor -82.33 · mejor -79.27 · {actor_lr: 0.0003184, critic_lr: 0.00379, ent_coef: 0.08652, minibatch: 256, epochs: 14, beta: 0.73, alpha: 29, in_gain_scale: 2.935, hid_gain_scale: 0.4749, gae_lambda: 0.92, init_std: 0.61, gamma: 0.967}
+2026-11-26 15:01:49 · r1 · trial 25 · valor -78.33 · mejor -78.33 · {actor_lr: 0.001101, critic_lr: 0.002057, ent_coef: 0.05101, minibatch: 512, epochs: 15, beta: 0.75, alpha: 27.21, in_gain_scale: 4, hid_gain_scale: 2.011, gae_lambda: 0.94, init_std: 0.73, gamma: 0.992}
+2026-11-26 15:05:03 · r1 · trial 21 · valor -87.43 · mejor -78.33 · {actor_lr: 0.000408, critic_lr: 0.003904, ent_coef: 0.1229, minibatch: 128, epochs: 14, beta: 0.85, alpha: 18.37, in_gain_scale: 1.11, hid_gain_scale: 2.762, gae_lambda: 0.92, init_std: 0.5, gamma: 0.973}
+  r1: 16 completos, 14 podados, 0 fallidos · mejor -78.33
+
+── Espacio tras la ronda 1 (K=5 tramos, α=0.05) ──
+  critic_lr       [0.0001, 0.01] → [0.0002512, 0.01]  (-2%)  tramos eliminados: [0]
+  epochs          [2, 15] → [2, 15]  (-0%)  tramos eliminados: [3]
+  alpha           [9.103, 100] → [14.7, 100]  (-6%)  tramos eliminados: [0]
+  in_gain_scale   [0.25, 4] → [0.25, 4]  (-0%)  tramos eliminados: [1]
+
+Ronda 2 · espacio:
+    actor_lr        [0.0001, 0.01]  (log)
+    critic_lr       [0.0002512, 0.01]  (log)
+    ent_coef        [1e-05, 0.2]  (log)
+    minibatch       [7, 12]  (pow2, 2**k)
+    epochs          [2, 15]  (int)
+    beta            [0.5, 0.99]  (float)
+    alpha           [14.7, 100]  (log)
+    in_gain_scale   [0.25, 4]  (log)
+    hid_gain_scale  [0.25, 4]  (log)
+    gae_lambda      [0.9, 0.99]  (float)
+    init_std        [0.2, 1]  (float)
+    gamma           [0.9, 0.999]  (float)
+2026-11-26 15:08:25 · r2 · trial 1 · valor -155.6 · mejor -155.6 · {actor_lr: 0.004191, critic_lr: 0.0002838, ent_coef: 0.0001087, minibatch: 4096, epochs: 7, beta: 0.81, alpha: 43.98, in_gain_scale: 0.5939, hid_gain_scale: 2.183, gae_lambda: 0.9, init_std: 0.23, gamma: 0.928}
+2026-11-26 15:08:25 · r2 · trial 4 · valor -88.93 · mejor -88.93 · {actor_lr: 0.0009591, critic_lr: 0.005337, ent_coef: 0.06394, minibatch: 1024, epochs: 5, beta: 0.5, alpha: 39.95, in_gain_scale: 0.3706, hid_gain_scale: 1.376, gae_lambda: 0.96, init_std: 0.86, gamma: 0.999}
+2026-11-26 15:08:29 · r2 · trial 0 · valor -424.2 · mejor -88.93 · {actor_lr: 0.0001811, critic_lr: 0.001374, ent_coef: 0.0006164, minibatch: 1024, epochs: 4, beta: 0.7, alpha: 19.01, in_gain_scale: 1.544, hid_gain_scale: 2.341, gae_lambda: 0.91, init_std: 0.48, gamma: 0.961}
+2026-11-26 15:08:31 · r2 · trial 5 · valor -79.17 · mejor -79.17 · {actor_lr: 0.004227, critic_lr: 0.000607, ent_coef: 0.0148, minibatch: 512, epochs: 5, beta: 0.96, alpha: 17.12, in_gain_scale: 1.146, hid_gain_scale: 1.016, gae_lambda: 0.94, init_std: 0.89, gamma: 0.97}
+2026-11-26 15:08:56 · r2 · trial 2 · valor -91.2 · mejor -79.17 · {actor_lr: 0.00172, critic_lr: 0.0007661, ent_coef: 0.1179, minibatch: 4096, epochs: 14, beta: 0.88, alpha: 54.28, in_gain_scale: 0.2808, hid_gain_scale: 2.488, gae_lambda: 0.99, init_std: 0.73, gamma: 0.936}
+2026-11-26 15:08:58 · r2 · trial 6 · valor -91 · mejor -79.17 · {actor_lr: 0.002037, critic_lr: 0.000751, ent_coef: 0.001792, minibatch: 1024, epochs: 11, beta: 0.55, alpha: 61.29, in_gain_scale: 0.2962, hid_gain_scale: 0.2849, gae_lambda: 0.9, init_std: 0.51, gamma: 0.918}
+2026-11-26 15:08:59 · r2 · trial 7 · valor -100.3 · mejor -79.17 · {actor_lr: 0.0007447, critic_lr: 0.0002764, ent_coef: 0.002313, minibatch: 512, epochs: 7, beta: 0.66, alpha: 21.76, in_gain_scale: 1.392, hid_gain_scale: 0.5738, gae_lambda: 0.92, init_std: 0.7, gamma: 0.952}
+2026-11-26 15:12:33 · r2 · trial 15 · valor -85.97 · mejor -79.17 · {actor_lr: 0.008387, critic_lr: 0.001193, ent_coef: 0.04003, minibatch: 4096, epochs: 14, beta: 0.98, alpha: 26.13, in_gain_scale: 0.4159, hid_gain_scale: 0.6361, gae_lambda: 0.94, init_std: 0.75, gamma: 0.983}
+2026-11-26 15:13:09 · r2 · trial 20 · valor -102.3 · mejor -79.17 · {actor_lr: 0.00227, critic_lr: 0.002201, ent_coef: 0.01032, minibatch: 256, epochs: 4, beta: 0.51, alpha: 16.87, in_gain_scale: 0.7819, hid_gain_scale: 1.333, gae_lambda: 0.96, init_std: 0.66, gamma: 0.986}
+2026-11-26 15:13:25 · r2 · trial 24 · valor -90.83 · mejor -79.17 · {actor_lr: 0.001417, critic_lr: 0.001735, ent_coef: 0.1211, minibatch: 512, epochs: 6, beta: 0.56, alpha: 37.39, in_gain_scale: 0.4889, hid_gain_scale: 1.205, gae_lambda: 0.97, init_std: 0.78, gamma: 0.996}
+2026-11-26 15:13:48 · r2 · trial 8 · valor -90.7 · mejor -79.17 · {actor_lr: 0.004615, critic_lr: 0.003639, ent_coef: 0.02665, minibatch: 256, epochs: 13, beta: 0.94, alpha: 19.99, in_gain_scale: 1.506, hid_gain_scale: 1.104, gae_lambda: 0.98, init_std: 0.43, gamma: 0.926}
+  r2: 11 completos, 19 podados, 0 fallidos · mejor -79.17
+
+── Espacio tras la ronda 2 (K=5 tramos, α=0.05) ──
+  actor_lr        [0.0001, 0.01] → [0.0002512, 0.01]  (-2%)  tramos eliminados: [0]
+  critic_lr       [0.0002512, 0.01] → [0.0005248, 0.01]  (-3%)  tramos eliminados: [0]
+  ent_coef        [1e-05, 0.2] → [1e-05, 0.2]  (-0%)  tramos eliminados: [2]
+  epochs          [2, 15] → [2, 15]  (-0%)  tramos eliminados: [3]
+  in_gain_scale   [0.25, 4] → [0.25, 4]  (-0%)  tramos eliminados: [1]
+  gae_lambda      [0.9, 0.99] → [0.91, 0.99]  (-11%)  tramos eliminados: [0, 3]
+  init_std        [0.2, 1] → [0.2, 1]  (-0%)  tramos eliminados: [1]
+  gamma           [0.9, 0.999] → [0.9, 0.999]  (-0%)  tramos eliminados: [1]
+
+Ronda 3 · espacio:
+    actor_lr        [0.0002512, 0.01]  (log)
+    critic_lr       [0.0005248, 0.01]  (log)
+    ent_coef        [1e-05, 0.2]  (log)
+    minibatch       [7, 12]  (pow2, 2**k)
+    epochs          [2, 15]  (int)
+    beta            [0.5, 0.99]  (float)
+    alpha           [14.7, 100]  (log)
+    in_gain_scale   [0.25, 4]  (log)
+    hid_gain_scale  [0.25, 4]  (log)
+    gae_lambda      [0.91, 0.99]  (float)
+    init_std        [0.2, 1]  (float)
+    gamma           [0.9, 0.999]  (float)
+2026-11-26 15:16:14 · r3 · trial 7 · valor -87.37 · mejor -87.37 · {actor_lr: 0.006769, critic_lr: 0.002073, ent_coef: 0.0006989, minibatch: 128, epochs: 10, beta: 0.9, alpha: 23.15, in_gain_scale: 1.749, hid_gain_scale: 0.5081, gae_lambda: 0.98, init_std: 1, gamma: 0.949}
+2026-11-26 15:16:29 · r3 · trial 1 · valor -103.3 · mejor -87.37 · {actor_lr: 0.001877, critic_lr: 0.005575, ent_coef: 7.037e-05, minibatch: 2048, epochs: 12, beta: 0.96, alpha: 89.99, in_gain_scale: 0.3363, hid_gain_scale: 3.089, gae_lambda: 0.91, init_std: 0.82, gamma: 0.941}
+2026-11-26 15:16:31 · r3 · trial 0 · valor -84.47 · mejor -84.47 · {actor_lr: 0.002272, critic_lr: 0.001897, ent_coef: 1.182e-05, minibatch: 1024, epochs: 14, beta: 0.76, alpha: 14.87, in_gain_scale: 3.05, hid_gain_scale: 2.025, gae_lambda: 0.92, init_std: 0.79, gamma: 0.937}
+2026-11-26 15:16:47 · r3 · trial 6 · valor -97.23 · mejor -84.47 · {actor_lr: 0.005794, critic_lr: 0.0006079, ent_coef: 0.1104, minibatch: 1024, epochs: 9, beta: 0.91, alpha: 89.43, in_gain_scale: 0.3057, hid_gain_scale: 0.3577, gae_lambda: 0.91, init_std: 0.58, gamma: 0.901}
+2026-11-26 15:17:40 · r3 · trial 3 · valor -95.33 · mejor -84.47 · {actor_lr: 0.001541, critic_lr: 0.001951, ent_coef: 0.0005527, minibatch: 512, epochs: 13, beta: 0.59, alpha: 95.07, in_gain_scale: 2.551, hid_gain_scale: 2.784, gae_lambda: 0.93, init_std: 0.87, gamma: 0.91}
+  r3: 5 completos, 25 podados, 0 fallidos · mejor -84.47
+
+── Espacio tras la ronda 3 (K=5 tramos, α=0.05) ──
+  ent_coef        [1e-05, 0.2] → [1e-05, 0.2]  (-0%)  tramos eliminados: [2]
+  epochs          [2, 15] → [2, 15]  (-0%)  tramos eliminados: [3]
+  alpha           [14.7, 100] → [14.7, 68.15]  (-37%)  tramos eliminados: [4]
+  init_std        [0.2, 1] → [0.2, 1]  (-0%)  tramos eliminados: [1]
+
+== acrobot · fase 2 · 40 trials a presupuesto completo (1,000,000 pasos) · 4 procesos ==
+  espacio: ronda 3 de space_log.jsonl
+    actor_lr        [0.0002512, 0.01]  (log)
+    critic_lr       [0.0005248, 0.01]  (log)
+    ent_coef        [1e-05, 0.2]  (log)
+    minibatch       [7, 12]  (pow2, 2**k)
+    epochs          [2, 15]  (int)
+    beta            [0.5, 0.99]  (float)
+    alpha           [14.7, 68.15]  (log)
+    in_gain_scale   [0.25, 4]  (log)
+    hid_gain_scale  [0.25, 4]  (log)
+    gae_lambda      [0.91, 0.99]  (float)
+    init_std        [0.2, 1]  (float)
+    gamma           [0.9, 0.999]  (float)
+2026-11-26 15:26:58 · p2 · trial 1 · valor -86.7 · mejor -86.7 · {actor_lr: 0.002055, critic_lr: 0.002771, ent_coef: 0.001261, minibatch: 512, epochs: 7, beta: 0.76, alpha: 16.32, in_gain_scale: 1.264, hid_gain_scale: 0.4835, gae_lambda: 0.92, init_std: 0.32, gamma: 0.912}
+2026-11-26 15:28:21 · p2 · trial 0 · valor -84.87 · mejor -84.87 · {actor_lr: 0.001897, critic_lr: 0.00432, ent_coef: 0.003913, minibatch: 1024, epochs: 7, beta: 0.82, alpha: 28.76, in_gain_scale: 2.963, hid_gain_scale: 3.617, gae_lambda: 0.94, init_std: 0.84, gamma: 0.952}
+2026-11-26 15:33:12 · p2 · trial 3 · valor -81.7 · mejor -81.7 · {actor_lr: 0.001649, critic_lr: 0.002948, ent_coef: 0.01146, minibatch: 256, epochs: 9, beta: 0.86, alpha: 53.5, in_gain_scale: 0.3816, hid_gain_scale: 1.094, gae_lambda: 0.95, init_std: 0.57, gamma: 0.959}
+2026-11-26 15:33:35 · p2 · trial 2 · valor -82.03 · mejor -81.7 · {actor_lr: 0.002791, critic_lr: 0.0007366, ent_coef: 0.1222, minibatch: 512, epochs: 14, beta: 0.6, alpha: 15.65, in_gain_scale: 0.752, hid_gain_scale: 0.4772, gae_lambda: 0.98, init_std: 0.36, gamma: 0.974}
+2026-11-26 15:35:50 · p2 · trial 4 · valor -92.5 · mejor -81.7 · {actor_lr: 0.0008393, critic_lr: 0.00406, ent_coef: 0.0003499, minibatch: 4096, epochs: 4, beta: 0.55, alpha: 33.02, in_gain_scale: 2.771, hid_gain_scale: 0.5167, gae_lambda: 0.95, init_std: 0.54, gamma: 0.953}
+2026-11-26 15:37:15 · p2 · trial 5 · valor -97.13 · mejor -81.7 · {actor_lr: 0.002036, critic_lr: 0.008031, ent_coef: 2.021e-05, minibatch: 128, epochs: 2, beta: 0.91, alpha: 48.49, in_gain_scale: 2.79, hid_gain_scale: 3.77, gae_lambda: 0.98, init_std: 0.57, gamma: 0.978}
+2026-11-26 15:40:39 · p2 · trial 8 · valor -84.67 · mejor -81.7 · {actor_lr: 0.002081, critic_lr: 0.001666, ent_coef: 2.198e-05, minibatch: 4096, epochs: 4, beta: 0.9, alpha: 22.86, in_gain_scale: 0.5264, hid_gain_scale: 1.828, gae_lambda: 0.98, init_std: 1, gamma: 0.945}
+2026-11-26 15:43:02 · p2 · trial 9 · valor -81.13 · mejor -81.13 · {actor_lr: 0.0003884, critic_lr: 0.00346, ent_coef: 4.136e-05, minibatch: 4096, epochs: 9, beta: 0.7, alpha: 22.06, in_gain_scale: 2.139, hid_gain_scale: 0.8855, gae_lambda: 0.96, init_std: 0.21, gamma: 0.961}
+2026-11-26 15:43:30 · p2 · trial 6 · valor -82.27 · mejor -81.13 · {actor_lr: 0.0003675, critic_lr: 0.005773, ent_coef: 2.045e-05, minibatch: 256, epochs: 14, beta: 0.92, alpha: 24.64, in_gain_scale: 0.7387, hid_gain_scale: 1.522, gae_lambda: 0.96, init_std: 0.58, gamma: 0.953}
+2026-11-26 15:46:00 · p2 · trial 10 · valor -82.47 · mejor -81.13 · {actor_lr: 0.004531, critic_lr: 0.004629, ent_coef: 0.001089, minibatch: 512, epochs: 15, beta: 0.87, alpha: 18.77, in_gain_scale: 0.3633, hid_gain_scale: 0.7806, gae_lambda: 0.97, init_std: 0.37, gamma: 0.931}
+2026-11-26 15:47:36 · p2 · trial 11 · valor -85.27 · mejor -81.13 · {actor_lr: 0.002395, critic_lr: 0.003234, ent_coef: 0.1146, minibatch: 2048, epochs: 7, beta: 0.71, alpha: 42.86, in_gain_scale: 0.2954, hid_gain_scale: 1.588, gae_lambda: 0.97, init_std: 0.37, gamma: 0.912}
+2026-11-26 15:51:08 · p2 · trial 7 · valor -81.83 · mejor -81.13 · {actor_lr: 0.001065, critic_lr: 0.000898, ent_coef: 0.01578, minibatch: 128, epochs: 14, beta: 0.97, alpha: 61.32, in_gain_scale: 0.791, hid_gain_scale: 0.2709, gae_lambda: 0.99, init_std: 0.47, gamma: 0.97}
+2026-11-26 15:51:25 · p2 · trial 13 · valor -79.57 · mejor -79.57 · {actor_lr: 0.0004646, critic_lr: 0.006773, ent_coef: 0.03908, minibatch: 4096, epochs: 13, beta: 0.97, alpha: 23, in_gain_scale: 3.423, hid_gain_scale: 0.4503, gae_lambda: 0.99, init_std: 0.34, gamma: 0.987}
+2026-11-26 15:52:32 · p2 · trial 14 · valor -91.7 · mejor -79.57 · {actor_lr: 0.0008217, critic_lr: 0.004408, ent_coef: 0.0002544, minibatch: 4096, epochs: 11, beta: 0.64, alpha: 65.96, in_gain_scale: 2.05, hid_gain_scale: 1.119, gae_lambda: 0.94, init_std: 0.22, gamma: 0.942}
+2026-11-26 15:56:08 · p2 · trial 15 · valor -78.7 · mejor -78.7 · {actor_lr: 0.0005621, critic_lr: 0.004222, ent_coef: 0.002364, minibatch: 1024, epochs: 8, beta: 0.78, alpha: 15.66, in_gain_scale: 0.4317, hid_gain_scale: 0.5062, gae_lambda: 0.96, init_std: 0.39, gamma: 0.946}
+2026-11-26 15:56:26 · p2 · trial 16 · valor -92.9 · mejor -78.7 · {actor_lr: 0.001802, critic_lr: 0.009553, ent_coef: 0.001355, minibatch: 4096, epochs: 14, beta: 0.8, alpha: 22.38, in_gain_scale: 2.832, hid_gain_scale: 0.4654, gae_lambda: 0.98, init_std: 0.35, gamma: 0.983}
+2026-11-26 15:56:37 · p2 · trial 12 · valor -92.8 · mejor -78.7 · {actor_lr: 0.006947, critic_lr: 0.009917, ent_coef: 0.08603, minibatch: 128, epochs: 11, beta: 0.86, alpha: 46.9, in_gain_scale: 1.032, hid_gain_scale: 0.3172, gae_lambda: 0.99, init_std: 0.79, gamma: 0.917}
+2026-11-26 15:57:39 · p2 · trial 17 · valor -94.97 · mejor -78.7 · {actor_lr: 0.0003674, critic_lr: 0.003421, ent_coef: 0.0003982, minibatch: 2048, epochs: 11, beta: 0.78, alpha: 23.52, in_gain_scale: 2.106, hid_gain_scale: 0.3926, gae_lambda: 0.98, init_std: 0.47, gamma: 0.974}
+2026-11-26 16:01:05 · p2 · trial 19 · valor -82.67 · mejor -78.7 · {actor_lr: 0.001387, critic_lr: 0.009398, ent_coef: 0.03533, minibatch: 2048, epochs: 8, beta: 0.98, alpha: 33.51, in_gain_scale: 3.805, hid_gain_scale: 0.4195, gae_lambda: 0.97, init_std: 0.35, gamma: 0.984}
+2026-11-26 16:01:51 · p2 · trial 18 · valor -92.03 · mejor -78.7 · {actor_lr: 0.0002902, critic_lr: 0.006287, ent_coef: 0.08016, minibatch: 2048, epochs: 15, beta: 0.83, alpha: 34.43, in_gain_scale: 2.237, hid_gain_scale: 0.4974, gae_lambda: 0.98, init_std: 0.44, gamma: 0.968}
+2026-11-26 16:02:08 · p2 · trial 21 · valor -75.77 · mejor -75.77 · {actor_lr: 0.0005451, critic_lr: 0.004179, ent_coef: 0.006927, minibatch: 2048, epochs: 7, beta: 0.64, alpha: 17.06, in_gain_scale: 1.075, hid_gain_scale: 0.2526, gae_lambda: 0.99, init_std: 0.55, gamma: 0.987}
+2026-11-26 16:02:37 · p2 · trial 20 · valor -81.13 · mejor -75.77 · {actor_lr: 0.000849, critic_lr: 0.004626, ent_coef: 0.1074, minibatch: 1024, epochs: 13, beta: 0.92, alpha: 17.83, in_gain_scale: 0.8484, hid_gain_scale: 0.6739, gae_lambda: 0.97, init_std: 0.3, gamma: 0.974}
+2026-11-26 16:06:10 · p2 · trial 22 · valor -83.83 · mejor -75.77 · {actor_lr: 0.001087, critic_lr: 0.005604, ent_coef: 0.00393, minibatch: 4096, epochs: 12, beta: 0.79, alpha: 17.83, in_gain_scale: 1.714, hid_gain_scale: 0.3401, gae_lambda: 0.96, init_std: 0.34, gamma: 0.935}
+2026-11-26 16:06:39 · p2 · trial 23 · valor -82.37 · mejor -75.77 · {actor_lr: 0.0009297, critic_lr: 0.007052, ent_coef: 0.007838, minibatch: 2048, epochs: 9, beta: 0.91, alpha: 23.1, in_gain_scale: 2.808, hid_gain_scale: 0.5476, gae_lambda: 0.95, init_std: 0.39, gamma: 0.99}
+2026-11-26 16:07:24 · p2 · trial 24 · valor -82.93 · mejor -75.77 · {actor_lr: 0.0004193, critic_lr: 0.004108, ent_coef: 0.05008, minibatch: 4096, epochs: 12, beta: 0.86, alpha: 23.24, in_gain_scale: 1.387, hid_gain_scale: 0.3932, gae_lambda: 0.99, init_std: 0.49, gamma: 0.95}
+2026-11-26 16:07:53 · p2 · trial 25 · valor -84.23 · mejor -75.77 · {actor_lr: 0.00037, critic_lr: 0.008395, ent_coef: 0.1027, minibatch: 4096, epochs: 12, beta: 0.86, alpha: 20.64, in_gain_scale: 3.183, hid_gain_scale: 0.498, gae_lambda: 0.98, init_std: 0.24, gamma: 0.999}
+2026-11-26 16:11:18 · p2 · trial 26 · valor -77.27 · mejor -75.77 · {actor_lr: 0.0006829, critic_lr: 0.004228, ent_coef: 0.04639, minibatch: 2048, epochs: 11, beta: 0.91, alpha: 26.85, in_gain_scale: 3.644, hid_gain_scale: 0.4421, gae_lambda: 0.99, init_std: 0.39, gamma: 0.988}
+2026-11-26 16:12:03 · p2 · trial 27 · valor -80.4 · mejor -75.77 · {actor_lr: 0.0003932, critic_lr: 0.007702, ent_coef: 0.005804, minibatch: 4096, epochs: 13, beta: 0.89, alpha: 19.52, in_gain_scale: 2.952, hid_gain_scale: 0.4329, gae_lambda: 0.98, init_std: 0.55, gamma: 0.941}
+2026-11-26 16:12:23 · p2 · trial 28 · valor -89.77 · mejor -75.77 · {actor_lr: 0.0009747, critic_lr: 0.003321, ent_coef: 0.02482, minibatch: 1024, epochs: 8, beta: 0.62, alpha: 15.57, in_gain_scale: 1.481, hid_gain_scale: 0.2892, gae_lambda: 0.99, init_std: 0.52, gamma: 0.988}
+2026-11-26 16:13:29 · p2 · trial 29 · valor -84.5 · mejor -75.77 · {actor_lr: 0.0004294, critic_lr: 0.00335, ent_coef: 0.05236, minibatch: 4096, epochs: 14, beta: 0.91, alpha: 25.52, in_gain_scale: 0.9391, hid_gain_scale: 0.2979, gae_lambda: 0.98, init_std: 0.4, gamma: 0.955}
+2026-11-26 16:17:21 · p2 · trial 33 · valor -83.67 · mejor -75.77 · {actor_lr: 0.0003818, critic_lr: 0.003535, ent_coef: 0.006721, minibatch: 2048, epochs: 10, beta: 0.64, alpha: 15.3, in_gain_scale: 2.604, hid_gain_scale: 0.3032, gae_lambda: 0.99, init_std: 0.73, gamma: 0.992}
+2026-11-26 16:17:31 · p2 · trial 30 · valor -85.53 · mejor -75.77 · {actor_lr: 0.0005904, critic_lr: 0.002198, ent_coef: 0.02967, minibatch: 1024, epochs: 14, beta: 0.93, alpha: 29.45, in_gain_scale: 3.27, hid_gain_scale: 0.3689, gae_lambda: 0.97, init_std: 0.46, gamma: 0.977}
+2026-11-26 16:17:39 · p2 · trial 32 · valor -78.9 · mejor -75.77 · {actor_lr: 0.0006237, critic_lr: 0.009405, ent_coef: 0.02108, minibatch: 4096, epochs: 14, beta: 0.95, alpha: 34.9, in_gain_scale: 2.299, hid_gain_scale: 0.449, gae_lambda: 0.99, init_std: 0.4, gamma: 0.996}
+2026-11-26 16:19:06 · p2 · trial 34 · valor -74.27 · mejor -74.27 · {actor_lr: 0.0002528, critic_lr: 0.006905, ent_coef: 0.07254, minibatch: 2048, epochs: 14, beta: 0.95, alpha: 17.23, in_gain_scale: 1.763, hid_gain_scale: 0.4135, gae_lambda: 0.97, init_std: 0.38, gamma: 0.993}
+2026-11-26 16:22:28 · p2 · trial 35 · valor -82.97 · mejor -74.27 · {actor_lr: 0.0007573, critic_lr: 0.003628, ent_coef: 0.0249, minibatch: 4096, epochs: 11, beta: 0.99, alpha: 24.22, in_gain_scale: 3.014, hid_gain_scale: 0.9788, gae_lambda: 0.99, init_std: 0.38, gamma: 0.982}
+2026-11-26 16:22:48 · p2 · trial 37 · valor -78.8 · mejor -74.27 · {actor_lr: 0.0008546, critic_lr: 0.003938, ent_coef: 0.02056, minibatch: 2048, epochs: 12, beta: 0.75, alpha: 30.12, in_gain_scale: 3.778, hid_gain_scale: 0.5539, gae_lambda: 0.98, init_std: 0.5, gamma: 0.974}
+2026-11-26 16:23:14 · p2 · trial 38 · valor -80.4 · mejor -74.27 · {actor_lr: 0.0005567, critic_lr: 0.008059, ent_coef: 0.003957, minibatch: 4096, epochs: 14, beta: 0.92, alpha: 31.37, in_gain_scale: 0.9864, hid_gain_scale: 0.351, gae_lambda: 0.99, init_std: 0.36, gamma: 0.986}
+2026-11-26 16:24:51 · p2 · trial 39 · valor -82.53 · mejor -74.27 · {actor_lr: 0.0003476, critic_lr: 0.0043, ent_coef: 0.1429, minibatch: 2048, epochs: 15, beta: 0.89, alpha: 25.82, in_gain_scale: 2.743, hid_gain_scale: 0.3999, gae_lambda: 0.98, init_std: 0.42, gamma: 0.991}
+  p2: 38 completos, 2 podados, 0 fallidos · mejor -74.27
+  mejores:
+    trial  34  valor    -74.27  actor_lr=0.0002528 critic_lr=0.006905 ent_coef=0.07254 minibatch=2048 epochs=14 beta=0.95 alpha=17.23 in_gain_scale=1.763 hid_gain_scale=0.4135 gae_lambda=0.97 init_std=0.38 gamma=0.993
+    trial  21  valor    -75.77  actor_lr=0.0005451 critic_lr=0.004179 ent_coef=0.006927 minibatch=2048 epochs=7 beta=0.64 alpha=17.06 in_gain_scale=1.075 hid_gain_scale=0.2526 gae_lambda=0.99 init_std=0.55 gamma=0.987
+    trial  26  valor    -77.27  actor_lr=0.0006829 critic_lr=0.004228 ent_coef=0.04639 minibatch=2048 epochs=11 beta=0.91 alpha=26.85 in_gain_scale=3.644 hid_gain_scale=0.4421 gae_lambda=0.99 init_std=0.39 gamma=0.988
+    trial  15  valor     -78.7  actor_lr=0.0005621 critic_lr=0.004222 ent_coef=0.002364 minibatch=1024 epochs=8 beta=0.78 alpha=15.66 in_gain_scale=0.4317 hid_gain_scale=0.5062 gae_lambda=0.96 init_std=0.39 gamma=0.946
+    trial  37  valor     -78.8  actor_lr=0.0008546 critic_lr=0.003938 ent_coef=0.02056 minibatch=2048 epochs=12 beta=0.75 alpha=30.12 in_gain_scale=3.778 hid_gain_scale=0.5539 gae_lambda=0.98 init_std=0.5 gamma=0.974
+
+== acrobot · fase 3 · top 3 x 11 semillas = 33 corridas, 11 a la vez ==
+  [1/33] acrobot-p3-rank0-s107: -83.2
+  [2/33] acrobot-p3-rank0-s106: -83.8
+  [3/33] acrobot-p3-rank0-s110: -81.5
+  [4/33] acrobot-p3-rank0-s108: -80.2
+  [5/33] acrobot-p3-rank0-s100: -87.5
+  [6/33] acrobot-p3-rank0-s109: -88.1
+  [7/33] acrobot-p3-rank0-s102: -84.5
+  [8/33] acrobot-p3-rank0-s101: -86.8
+  [9/33] acrobot-p3-rank0-s104: -85.5
+  [10/33] acrobot-p3-rank0-s103: -97.2
+  [11/33] acrobot-p3-rank0-s105: -94.5
+  [12/33] acrobot-p3-rank1-s102: -81.9
+  [13/33] acrobot-p3-rank1-s104: -85.7
+  [14/33] acrobot-p3-rank1-s100: -82.4
+  [15/33] acrobot-p3-rank1-s105: -92.5
+  [16/33] acrobot-p3-rank1-s106: -87.7
+  [17/33] acrobot-p3-rank1-s103: -78.1
+  [18/33] acrobot-p3-rank1-s108: -80.6
+  [19/33] acrobot-p3-rank1-s101: -82.0
+  [20/33] acrobot-p3-rank1-s107: -79.4
+  [21/33] acrobot-p3-rank1-s109: -80.0
+  [22/33] acrobot-p3-rank1-s110: -77.5
+  [23/33] acrobot-p3-rank2-s105: -82.2
+  [24/33] acrobot-p3-rank2-s104: -83.0
+  [25/33] acrobot-p3-rank2-s100: -84.5
+  [26/33] acrobot-p3-rank2-s103: -76.2
+  [27/33] acrobot-p3-rank2-s107: -90.7
+  [28/33] acrobot-p3-rank2-s102: -82.7
+  [29/33] acrobot-p3-rank2-s101: -96.0
+  [30/33] acrobot-p3-rank2-s108: -82.2
+  [31/33] acrobot-p3-rank2-s110: -85.9
+  [32/33] acrobot-p3-rank2-s106: -84.2
+  [33/33] acrobot-p3-rank2-s109: -86.2
+rank 0 (trial 34): fase 2 -74.3 -> validación -86.6 ± 5.0 (11/11 semillas)
+rank 1 (trial 21): fase 2 -75.8 -> validación -82.5 ± 4.3 (11/11 semillas)
+rank 2 (trial 26): fase 2 -77.3 -> validación -84.9 ± 4.8 (11/11 semillas)

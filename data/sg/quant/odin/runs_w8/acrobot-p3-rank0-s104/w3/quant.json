@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_w8/acrobot-p3-rank0-s104/final.pt",
+  "weight_rmse": 0.038553712130777,
+  "dale_twins": 15,
+  "odin_neurons": 40,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.15101351056780135,
+      "w_max": 1.0570945739746094,
+      "numel": 54,
+      "sq_err": 0.08409607410430908,
+      "n_unique": 10,
+      "dale_twins": 6
+    },
+    "fcs.1.weight": {
+      "step": 0.14336606434413365,
+      "w_max": 1.0035624504089355,
+      "numel": 81,
+      "sq_err": 0.13065296411514282,
+      "n_unique": 11,
+      "dale_twins": 9
+    },
+    "out.weight": {
+      "step": 0.5120307377406529,
+      "w_max": 3.5842151641845703,
+      "numel": 9,
+      "sq_err": 0.11633563041687012,
+      "n_unique": 6,
+      "dale_twins": 0
+    }
+  }
+}

@@ -1,4 +1,4 @@
-/home/DIINF/ctorresu/surrogate-gradient-rl/scripts/optuna_report.py:91: UserWarning: PedAnovaImportanceEvaluator computes the importances of params to achieve low `target` values. If this is not what you want, please modify target, e.g., by multiplying the output by -1.
+surrogate-gradient-rl/scripts/optuna_report.py:91: UserWarning: PedAnovaImportanceEvaluator computes the importances of params to achieve low `target` values. If this is not what you want, please modify target, e.g., by multiplying the output by -1.
   imp = optuna.importance.get_param_importances(study, target=lambda t: t.value if t.state == COMPLETE else None)
 acrobot-f2: 53 completos, 75 podados, 0 otros
 base (fija): --device cpu --threads 1 --env Acrobot --reward-shaping 10 --actor-lr 0.00279762 --critic-lr 0.0024737 --ent-coef 0.0295786 --minibatch 256 --epochs 8 --beta 0.754328

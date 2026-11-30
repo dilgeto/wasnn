@@ -1,0 +1,106 @@
+acrobot-p3-rank2-s101: obs=6 act=1 agentes=1 acciones=continuas actor=824 params  1000000 pasos  [cpu]
+it    5 steps    10240 ret    -500.0 | kl 0.0006 std 0.398 gn 0.07 rate [0.346 0.135] | 3185 sps
+it   10 steps    20480 ret    -500.0 | kl 0.0016 std 0.408 gn 0.08 rate [0.410 0.218] | 3211 sps
+it   15 steps    30720 ret    -398.4 | kl 0.0012 std 0.419 gn 0.04 rate [0.368 0.204] | 3219 sps
+it   20 steps    40960 ret    -289.9 | kl 0.0027 std 0.437 gn 0.12 rate [0.374 0.215] | 3227 sps
+it   25 steps    51200 ret    -234.7 | kl 0.0041 std 0.455 gn 0.08 rate [0.373 0.248] | 3230 sps
+it   30 steps    61440 ret    -179.3 | kl 0.0028 std 0.463 gn 0.09 rate [0.377 0.256] | 3230 sps
+it   35 steps    71680 ret    -139.2 | kl 0.0022 std 0.473 gn 0.04 rate [0.375 0.267] | 3231 sps
+it   40 steps    81920 ret    -120.6 | kl 0.0046 std 0.482 gn 0.08 rate [0.383 0.268] | 3231 sps
+it   45 steps    92160 ret    -123.0 | kl 0.0058 std 0.495 gn 0.07 rate [0.380 0.274] | 3231 sps
+it   50 steps   102400 ret    -122.0 | kl 0.0035 std 0.507 gn 0.07 rate [0.373 0.291] | 3231 sps
+it   55 steps   112640 ret    -107.5 | kl 0.0036 std 0.520 gn 0.05 rate [0.372 0.290] | 3232 sps
+it   60 steps   122880 ret    -103.2 | kl 0.0037 std 0.535 gn 0.06 rate [0.373 0.286] | 3233 sps
+it   61 steps   124928 ret    -104.5 eval    -100.7 | kl 0.0039 std 0.539 gn 0.07 rate [0.383 0.288] | 3234 sps
+it   65 steps   133120 ret    -121.5 | kl 0.0054 std 0.558 gn 0.08 rate [0.370 0.295] | 3202 sps
+it   70 steps   143360 ret    -113.5 | kl 0.0063 std 0.573 gn 0.07 rate [0.370 0.285] | 3204 sps
+it   75 steps   153600 ret     -93.0 | kl 0.0037 std 0.591 gn 0.07 rate [0.364 0.294] | 3207 sps
+it   80 steps   163840 ret     -95.3 | kl 0.0045 std 0.603 gn 0.04 rate [0.364 0.287] | 3210 sps
+it   85 steps   174080 ret     -96.0 | kl 0.0034 std 0.614 gn 0.09 rate [0.366 0.291] | 3212 sps
+it   90 steps   184320 ret    -105.2 | kl 0.0051 std 0.633 gn 0.06 rate [0.364 0.302] | 3214 sps
+it   95 steps   194560 ret     -92.4 | kl 0.0065 std 0.657 gn 0.11 rate [0.366 0.312] | 3216 sps
+it  100 steps   204800 ret     -92.7 | kl 0.0061 std 0.672 gn 0.04 rate [0.354 0.301] | 3217 sps
+it  105 steps   215040 ret     -90.8 | kl 0.0035 std 0.690 gn 0.07 rate [0.364 0.314] | 3212 sps
+it  110 steps   225280 ret     -96.3 | kl 0.0035 std 0.699 gn 0.03 rate [0.366 0.317] | 3213 sps
+it  115 steps   235520 ret     -93.6 | kl 0.0034 std 0.717 gn 0.06 rate [0.357 0.315] | 3215 sps
+it  120 steps   245760 ret     -85.9 | kl 0.0040 std 0.732 gn 0.04 rate [0.358 0.320] | 3217 sps
+it  122 steps   249856 ret    -108.0 eval     -82.9 | kl 0.0036 std 0.738 gn 0.08 rate [0.358 0.315] | 3217 sps
+it  125 steps   256000 ret     -88.5 | kl 0.0042 std 0.752 gn 0.07 rate [0.353 0.311] | 3206 sps
+it  130 steps   266240 ret     -98.0 | kl 0.0038 std 0.768 gn 0.03 rate [0.355 0.324] | 3208 sps
+it  135 steps   276480 ret     -91.7 | kl 0.0027 std 0.790 gn 0.05 rate [0.367 0.327] | 3209 sps
+it  140 steps   286720 ret     -95.3 | kl 0.0038 std 0.804 gn 0.10 rate [0.352 0.325] | 3211 sps
+it  145 steps   296960 ret     -89.3 | kl 0.0030 std 0.817 gn 0.07 rate [0.354 0.323] | 3212 sps
+it  150 steps   307200 ret     -90.4 | kl 0.0036 std 0.841 gn 0.05 rate [0.351 0.326] | 3213 sps
+it  155 steps   317440 ret     -89.3 | kl 0.0041 std 0.862 gn 0.08 rate [0.358 0.318] | 3214 sps
+it  160 steps   327680 ret     -87.8 | kl 0.0049 std 0.883 gn 0.09 rate [0.351 0.320] | 3215 sps
+it  165 steps   337920 ret     -88.2 | kl 0.0032 std 0.896 gn 0.03 rate [0.351 0.315] | 3217 sps
+it  170 steps   348160 ret     -84.5 | kl 0.0030 std 0.907 gn 0.03 rate [0.349 0.316] | 3218 sps
+it  175 steps   358400 ret     -89.4 | kl 0.0051 std 0.921 gn 0.05 rate [0.351 0.320] | 3219 sps
+it  180 steps   368640 ret     -86.5 | kl 0.0033 std 0.947 gn 0.07 rate [0.358 0.321] | 3220 sps
+it  183 steps   374784 ret     -97.2 eval     -84.4 | kl 0.0026 std 0.964 gn 0.05 rate [0.352 0.321] | 3220 sps
+it  185 steps   378880 ret     -87.3 | kl 0.0024 std 0.969 gn 0.07 rate [0.349 0.317] | 3211 sps
+it  190 steps   389120 ret     -91.3 | kl 0.0022 std 0.993 gn 0.04 rate [0.356 0.322] | 3211 sps
+it  195 steps   399360 ret     -82.2 | kl 0.0027 std 1.004 gn 0.06 rate [0.358 0.321] | 3212 sps
+it  200 steps   409600 ret     -91.3 | kl 0.0029 std 1.025 gn 0.03 rate [0.355 0.326] | 3213 sps
+it  205 steps   419840 ret     -93.0 | kl 0.0021 std 1.040 gn 0.06 rate [0.360 0.335] | 3213 sps
+it  210 steps   430080 ret     -87.3 | kl 0.0022 std 1.050 gn 0.04 rate [0.352 0.338] | 3214 sps
+it  215 steps   440320 ret     -87.8 | kl 0.0027 std 1.071 gn 0.06 rate [0.352 0.343] | 3215 sps
+it  220 steps   450560 ret     -80.5 | kl 0.0034 std 1.089 gn 0.05 rate [0.353 0.345] | 3216 sps
+it  225 steps   460800 ret     -87.3 | kl 0.0021 std 1.103 gn 0.06 rate [0.362 0.355] | 3217 sps
+it  230 steps   471040 ret     -89.5 | kl 0.0030 std 1.124 gn 0.03 rate [0.359 0.345] | 3218 sps
+it  235 steps   481280 ret     -91.5 | kl 0.0022 std 1.136 gn 0.06 rate [0.357 0.344] | 3218 sps
+it  240 steps   491520 ret     -84.0 | kl 0.0018 std 1.154 gn 0.06 rate [0.347 0.338] | 3219 sps
+it  244 steps   499712 ret     -88.5 eval     -81.0 | kl 0.0017 std 1.173 gn 0.05 rate [0.353 0.344] | 3219 sps
+it  245 steps   501760 ret     -90.4 | kl 0.0015 std 1.179 gn 0.09 rate [0.354 0.346] | 3213 sps
+it  250 steps   512000 ret     -89.7 | kl 0.0029 std 1.194 gn 0.04 rate [0.351 0.347] | 3214 sps
+it  255 steps   522240 ret     -83.4 | kl 0.0017 std 1.212 gn 0.07 rate [0.351 0.345] | 3214 sps
+it  260 steps   532480 ret     -85.8 | kl 0.0034 std 1.229 gn 0.03 rate [0.357 0.347] | 3215 sps
+it  265 steps   542720 ret     -88.6 | kl 0.0025 std 1.252 gn 0.10 rate [0.356 0.347] | 3215 sps
+it  270 steps   552960 ret     -93.5 | kl 0.0016 std 1.285 gn 0.04 rate [0.348 0.347] | 3215 sps
+it  275 steps   563200 ret     -91.2 | kl 0.0013 std 1.301 gn 0.05 rate [0.352 0.352] | 3216 sps
+it  280 steps   573440 ret     -89.2 | kl 0.0020 std 1.313 gn 0.05 rate [0.354 0.345] | 3217 sps
+it  285 steps   583680 ret     -82.8 | kl 0.0018 std 1.328 gn 0.03 rate [0.355 0.344] | 3217 sps
+it  290 steps   593920 ret     -82.4 | kl 0.0028 std 1.343 gn 0.05 rate [0.346 0.340] | 3218 sps
+it  295 steps   604160 ret     -80.7 | kl 0.0017 std 1.365 gn 0.06 rate [0.347 0.341] | 3219 sps
+it  300 steps   614400 ret    -103.2 | kl 0.0012 std 1.383 gn 0.04 rate [0.360 0.350] | 3219 sps
+it  305 steps   624640 ret     -86.5 eval     -98.0 | kl 0.0023 std 1.393 gn 0.05 rate [0.356 0.351] | 3220 sps
+it  310 steps   634880 ret     -82.2 | kl 0.0018 std 1.408 gn 0.05 rate [0.346 0.352] | 3212 sps
+it  315 steps   645120 ret     -93.0 | kl 0.0010 std 1.426 gn 0.05 rate [0.358 0.359] | 3213 sps
+it  320 steps   655360 ret    -100.2 | kl 0.0014 std 1.441 gn 0.03 rate [0.353 0.357] | 3213 sps
+it  325 steps   665600 ret     -87.3 | kl 0.0011 std 1.457 gn 0.04 rate [0.351 0.357] | 3214 sps
+it  330 steps   675840 ret     -93.2 | kl 0.0007 std 1.476 gn 0.05 rate [0.357 0.353] | 3214 sps
+it  335 steps   686080 ret     -85.2 | kl 0.0007 std 1.480 gn 0.07 rate [0.349 0.350] | 3214 sps
+it  340 steps   696320 ret     -82.3 | kl 0.0017 std 1.491 gn 0.08 rate [0.347 0.349] | 3215 sps
+it  345 steps   706560 ret     -85.1 | kl 0.0008 std 1.510 gn 0.06 rate [0.357 0.356] | 3215 sps
+it  350 steps   716800 ret     -87.5 | kl 0.0011 std 1.524 gn 0.07 rate [0.351 0.352] | 3215 sps
+it  355 steps   727040 ret    -110.5 | kl 0.0012 std 1.538 gn 0.06 rate [0.355 0.360] | 3216 sps
+it  360 steps   737280 ret     -88.3 | kl 0.0008 std 1.542 gn 0.07 rate [0.353 0.352] | 3216 sps
+it  365 steps   747520 ret     -83.4 | kl 0.0009 std 1.553 gn 0.03 rate [0.353 0.352] | 3217 sps
+it  366 steps   749568 ret     -83.0 eval     -82.1 | kl 0.0010 std 1.554 gn 0.03 rate [0.351 0.354] | 3217 sps
+it  370 steps   757760 ret     -81.7 | kl 0.0008 std 1.562 gn 0.08 rate [0.349 0.350] | 3213 sps
+it  375 steps   768000 ret     -93.2 | kl 0.0015 std 1.576 gn 0.04 rate [0.359 0.355] | 3213 sps
+it  380 steps   778240 ret     -87.5 | kl 0.0007 std 1.589 gn 0.07 rate [0.353 0.355] | 3213 sps
+it  385 steps   788480 ret    -100.2 | kl 0.0006 std 1.597 gn 0.06 rate [0.357 0.357] | 3214 sps
+it  390 steps   798720 ret     -95.0 | kl 0.0012 std 1.606 gn 0.06 rate [0.366 0.359] | 3214 sps
+it  395 steps   808960 ret     -91.5 | kl 0.0005 std 1.617 gn 0.07 rate [0.363 0.359] | 3215 sps
+it  400 steps   819200 ret     -87.3 | kl 0.0006 std 1.622 gn 0.05 rate [0.350 0.352] | 3215 sps
+it  405 steps   829440 ret     -83.5 | kl 0.0010 std 1.628 gn 0.06 rate [0.352 0.356] | 3215 sps
+it  410 steps   839680 ret     -93.4 | kl 0.0008 std 1.635 gn 0.12 rate [0.361 0.359] | 3216 sps
+it  415 steps   849920 ret     -98.3 | kl 0.0005 std 1.644 gn 0.04 rate [0.373 0.364] | 3216 sps
+it  420 steps   860160 ret    -112.5 | kl 0.0007 std 1.651 gn 0.02 rate [0.359 0.362] | 3217 sps
+it  425 steps   870400 ret     -90.5 | kl 0.0005 std 1.660 gn 0.04 rate [0.349 0.361] | 3217 sps
+it  427 steps   874496 ret     -85.2 eval     -87.3 | kl 0.0004 std 1.663 gn 0.05 rate [0.348 0.355] | 3217 sps
+it  430 steps   880640 ret     -92.0 | kl 0.0004 std 1.664 gn 0.03 rate [0.357 0.359] | 3212 sps
+it  435 steps   890880 ret     -98.7 | kl 0.0007 std 1.669 gn 0.08 rate [0.358 0.362] | 3213 sps
+it  440 steps   901120 ret     -93.0 | kl 0.0009 std 1.673 gn 0.04 rate [0.355 0.357] | 3213 sps
+it  445 steps   911360 ret     -82.7 | kl 0.0002 std 1.676 gn 0.07 rate [0.358 0.362] | 3213 sps
+it  450 steps   921600 ret     -99.7 | kl 0.0002 std 1.681 gn 0.04 rate [0.366 0.366] | 3214 sps
+it  455 steps   931840 ret     -88.5 | kl 0.0002 std 1.682 gn 0.04 rate [0.352 0.362] | 3214 sps
+it  460 steps   942080 ret     -86.2 | kl 0.0005 std 1.687 gn 0.03 rate [0.352 0.360] | 3214 sps
+it  465 steps   952320 ret     -87.0 | kl 0.0001 std 1.691 gn 0.09 rate [0.350 0.361] | 3215 sps
+it  470 steps   962560 ret     -90.6 | kl 0.0002 std 1.693 gn 0.09 rate [0.360 0.366] | 3215 sps
+it  475 steps   972800 ret     -91.5 | kl 0.0001 std 1.695 gn 0.05 rate [0.354 0.361] | 3215 sps
+it  480 steps   983040 ret     -82.5 | kl 0.0000 std 1.696 gn 0.09 rate [0.352 0.363] | 3216 sps
+it  485 steps   993280 ret     -89.6 | kl 0.0000 std 1.696 gn 0.04 rate [0.355 0.361] | 3216 sps
+it  488 steps   999424 ret     -87.2 eval     -84.5 | kl 0.0000 std 1.696 gn 0.05 rate [0.350 0.367] | 3216 sps
+final eval (20 episodios): -96.0 ± 28.3  [312 s]  -> runs_neuronas_w8/acrobot-p3-rank2-s101

@@ -77,7 +77,37 @@ def stage_wann(component: str, symlink: bool, force: bool):
             put(sc / "full", ws / "screening_full" / sc.name, symlink, force)
         if (sc / "reduce").is_dir():
             put(sc / "reduce", ws / "screening_reduce" / sc.name, symlink, force)
+    if component == "wann_snn":
+        stage_noise(ws, force)
     print(f"[{component}] workspace: {ws.relative_to(REPO)}")
+
+
+def stage_noise(ws: Path, force: bool):
+    """data/noise/<sweep>/<replica>/*.csv.gz -> <ws>/eval_results/<sweep>/<replica>/*.csv (decompressed).
+
+    These are the raw noise sweeps (WANN and SG, 11 networks per method and task) read by the Fig. 4/5 plotting
+    scripts. They are shipped so those figures can be redrawn without re-running the noise sweeps."""
+    import gzip
+    base = DATA / "noise"
+    if not base.is_dir():
+        return
+    for src in sorted(base.rglob("*")):
+        if src.is_dir():
+            continue
+        rel = src.relative_to(base)
+        dst = ws / "eval_results" / (Path(*rel.parts[1:]) if rel.parts[0] == "old" else rel)   # old/ = eval_results/ top level
+        if src.suffix == ".gz":
+            dst = dst.with_suffix("")
+        if dst.exists() and not force:
+            STATS["skipped"] += 1
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.suffix == ".gz":
+            with gzip.open(src, "rb") as fi, open(dst, "wb") as fo:
+                shutil.copyfileobj(fi, fo)
+        else:
+            shutil.copy2(src, dst)
+        STATS["copied"] += 1
 
 
 def stage_sg(symlink: bool, force: bool):

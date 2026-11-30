@@ -1,5 +1,8 @@
 # wasnn
 
+**Code for the submitted paper "Topology-Driven Inductive Biases for Robust Spiking Neural Networks in Neuromorphic Hardware".**
+This repository contains the code, trained networks and analysis scripts needed to reproduce its results.
+
 Code, trained networks and analysis scripts for **evolving Weight Agnostic Neural Networks (WANNs) that
 control spiking neural networks (SNNs)**, and for comparing them with classical-ANN WANNs and with
 surrogate-gradient SNNs, including their robustness on neuromorphic / memristive hardware.
@@ -79,3 +82,8 @@ comparisons) and `ODIN-SG-WANN-datos` (measurements taken on the ODIN FPGA board
 
 GNU General Public License v3 (see [`LICENSE`](LICENSE), inherited from the simulator). `rl-tools`, included
 as a submodule, is MIT-licensed.
+
+## Citation
+
+If you use this code, please cite the paper (submitted):
+*Topology-Driven Inductive Biases for Robust Spiking Neural Networks in Neuromorphic Hardware*.
