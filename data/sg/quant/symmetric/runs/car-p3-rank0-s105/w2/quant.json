@@ -1,0 +1,30 @@
+{
+  "bits": 2,
+  "scheme": "symmetric-per-layer-round",
+  "include_bias": false,
+  "source": "runs/car-p3-rank0-s105/final.pt",
+  "weight_rmse": 0.23205933804413892,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.9925004243850708,
+      "w_max": 0.9925004243850708,
+      "numel": 27,
+      "sq_err": 1.3518931865692139,
+      "n_unique": 3
+    },
+    "fcs.1.weight": {
+      "step": 1.1537507772445679,
+      "w_max": 1.1537507772445679,
+      "numel": 6,
+      "sq_err": 0.7515494227409363,
+      "n_unique": 2
+    },
+    "out.weight": {
+      "step": 1.8653818368911743,
+      "w_max": 1.8653818368911743,
+      "numel": 4,
+      "sq_err": 0.19317463040351868,
+      "n_unique": 2
+    }
+  }
+}

@@ -1,0 +1,89 @@
+[I 2026-10-20 10:10:22,606] Using an existing study with `study_name='mountaincar-f1'` instead of creating a new one.
+estudio mountaincar-f1: buscando ['actor_lr', 'critic_lr', 'ent_coef', 'minibatch', 'epochs', 'beta']
+  base: --device cpu --threads 1 --env MountainCarDiscrete --reward-shaping 10 --steps 500000
+  MountainCarDiscrete · 500000 pasos/trial · 1 semilla(s) · pruner none (warmup 2) · puntuación last-k
+/home/DIINF/ctorresu/surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  std=float(self.agent.log_std.exp().mean()),
+  [trial 11 seed 0] it   20/123 steps    81920 train    -170.6 eval    -105.8
+  [trial 11 seed 0] it   40/123 steps   163840 train    -147.2 eval    -104.8
+  [trial 11 seed 0] it   60/123 steps   245760 train    -136.0 eval    -105.4
+  [trial 11 seed 0] it   80/123 steps   327680 train    -128.7 eval    -106.0
+  [trial 11 seed 0] it  100/123 steps   409600 train    -135.7 eval    -106.6
+  [trial 11 seed 0] it  120/123 steps   491520 train    -144.6 eval    -106.1
+  [trial 11 seed 0] it  123/123 steps   503808 train    -134.1 eval    -106.0
+[I 2026-10-20 10:13:49,511] Trial 11 finished with value: -106.23333333333333 and parameters: {'actor_lr': 0.0010413053052840224, 'critic_lr': 0.0019588251638176842, 'ent_coef': 0.03235123235394798, 'minibatch': 2048, 'epochs': 4, 'beta': 0.9343286732770647}. Best is trial 11 with value: -106.23333333333333.
+  [trial 18 seed 0] it   20/123 steps    81920 train    -128.0 eval    -104.5
+  [trial 18 seed 0] it   40/123 steps   163840 train    -112.5 eval     -94.0
+  [trial 18 seed 0] it   60/123 steps   245760 train    -105.6 eval     -92.9
+  [trial 18 seed 0] it   80/123 steps   327680 train     -98.5 eval     -91.4
+  [trial 18 seed 0] it  100/123 steps   409600 train    -105.5 eval     -91.1
+  [trial 18 seed 0] it  120/123 steps   491520 train     -98.7 eval     -91.2
+  [trial 18 seed 0] it  123/123 steps   503808 train    -103.4 eval     -91.2
+[I 2026-10-20 10:18:58,008] Trial 18 finished with value: -91.16666666666667 and parameters: {'actor_lr': 0.0006902410150617003, 'critic_lr': 0.002181701485921713, 'ent_coef': 0.0008717118690429231, 'minibatch': 1024, 'epochs': 10, 'beta': 0.7653185840471597}. Best is trial 0 with value: -90.56666666666666.
+  [trial 39 seed 0] it   20/123 steps    81920 train    -123.4 eval     -94.0
+  [trial 39 seed 0] it   40/123 steps   163840 train    -114.8 eval     -93.3
+  [trial 39 seed 0] it   60/123 steps   245760 train    -104.8 eval     -93.1
+  [trial 39 seed 0] it   80/123 steps   327680 train    -103.9 eval     -92.1
+  [trial 39 seed 0] it  100/123 steps   409600 train    -101.8 eval     -91.2
+  [trial 39 seed 0] it  120/123 steps   491520 train     -96.2 eval     -90.8
+  [trial 39 seed 0] it  123/123 steps   503808 train    -104.2 eval     -90.8
+[I 2026-10-20 10:25:22,165] Trial 39 finished with value: -90.93333333333334 and parameters: {'actor_lr': 0.0003985473270256101, 'critic_lr': 0.0013533082358524017, 'ent_coef': 0.0016329494892763994, 'minibatch': 256, 'epochs': 9, 'beta': 0.9576326734067551}. Best is trial 35 with value: -90.2.
+  [trial 55 seed 0] it   20/123 steps    81920 train    -117.8 eval     -94.2
+  [trial 55 seed 0] it   40/123 steps   163840 train    -105.5 eval     -92.9
+  [trial 55 seed 0] it   60/123 steps   245760 train    -103.8 eval     -91.3
+  [trial 55 seed 0] it   80/123 steps   327680 train    -100.2 eval     -90.9
+  [trial 55 seed 0] it  100/123 steps   409600 train     -99.0 eval     -90.5
+  [trial 55 seed 0] it  120/123 steps   491520 train    -101.7 eval     -90.6
+  [trial 55 seed 0] it  123/123 steps   503808 train     -97.8 eval     -90.6
+[I 2026-10-20 10:30:31,966] Trial 55 finished with value: -90.56666666666666 and parameters: {'actor_lr': 0.0011437185392326882, 'critic_lr': 0.0013640969119796196, 'ent_coef': 0.001245385623090147, 'minibatch': 512, 'epochs': 9, 'beta': 0.8501812876939242}. Best is trial 35 with value: -90.2.
+  [trial 70 seed 0] it   20/123 steps    81920 train    -130.7 eval     -93.7
+  [trial 70 seed 0] it   40/123 steps   163840 train    -105.5 eval     -93.2
+  [trial 70 seed 0] it   60/123 steps   245760 train    -102.3 eval     -91.3
+  [trial 70 seed 0] it   80/123 steps   327680 train    -103.0 eval     -90.7
+  [trial 70 seed 0] it  100/123 steps   409600 train     -98.1 eval     -90.4
+  [trial 70 seed 0] it  120/123 steps   491520 train     -96.0 eval     -90.3
+  [trial 70 seed 0] it  123/123 steps   503808 train     -98.5 eval     -90.3
+[I 2026-10-20 10:37:29,774] Trial 70 finished with value: -90.33333333333333 and parameters: {'actor_lr': 0.0009435066932639126, 'critic_lr': 0.000906817491279782, 'ent_coef': 0.0007000203458066046, 'minibatch': 256, 'epochs': 10, 'beta': 0.9501210054854591}. Best is trial 35 with value: -90.2.
+  [trial 86 seed 0] it   20/123 steps    81920 train    -119.8 eval     -94.6
+  [trial 86 seed 0] it   40/123 steps   163840 train    -108.2 eval     -93.0
+  [trial 86 seed 0] it   60/123 steps   245760 train    -102.0 eval     -90.7
+  [trial 86 seed 0] it   80/123 steps   327680 train     -96.9 eval     -90.2
+  [trial 86 seed 0] it  100/123 steps   409600 train     -99.7 eval     -90.1
+  [trial 86 seed 0] it  120/123 steps   491520 train    -100.2 eval     -90.2
+  [trial 86 seed 0] it  123/123 steps   503808 train    -101.2 eval     -90.2
+[I 2026-10-20 10:44:02,550] Trial 86 finished with value: -90.16666666666667 and parameters: {'actor_lr': 0.0009694944308460804, 'critic_lr': 0.0014641481388621654, 'ent_coef': 0.0009654798778307392, 'minibatch': 256, 'epochs': 9, 'beta': 0.9236374489001479}. Best is trial 81 with value: -90.16666666666667.
+  [trial 102 seed 0] it   20/123 steps    81920 train    -123.8 eval     -94.5
+  [trial 102 seed 0] it   40/123 steps   163840 train    -105.0 eval     -92.9
+  [trial 102 seed 0] it   60/123 steps   245760 train     -99.0 eval     -90.5
+  [trial 102 seed 0] it   80/123 steps   327680 train     -98.2 eval     -90.3
+  [trial 102 seed 0] it  100/123 steps   409600 train    -100.2 eval     -90.1
+  [trial 102 seed 0] it  120/123 steps   491520 train     -95.5 eval     -90.1
+  [trial 102 seed 0] it  123/123 steps   503808 train     -95.8 eval     -90.1
+[I 2026-10-20 10:50:30,392] Trial 102 finished with value: -90.09999999999998 and parameters: {'actor_lr': 0.0011313122329920484, 'critic_lr': 0.0014737210170458238, 'ent_coef': 0.000958860308560095, 'minibatch': 256, 'epochs': 9, 'beta': 0.931919290785912}. Best is trial 93 with value: -90.09999999999998.
+  [trial 117 seed 0] it   20/123 steps    81920 train    -128.4 eval     -94.1
+  [trial 117 seed 0] it   40/123 steps   163840 train    -114.7 eval     -93.5
+  [trial 117 seed 0] it   60/123 steps   245760 train    -101.5 eval     -91.5
+  [trial 117 seed 0] it   80/123 steps   327680 train    -104.7 eval     -91.2
+  [trial 117 seed 0] it  100/123 steps   409600 train    -100.1 eval     -90.5
+  [trial 117 seed 0] it  120/123 steps   491520 train     -97.4 eval     -90.3
+  [trial 117 seed 0] it  123/123 steps   503808 train    -102.7 eval     -90.3
+[I 2026-10-20 10:56:48,233] Trial 117 finished with value: -90.36666666666667 and parameters: {'actor_lr': 0.0008361396892408551, 'critic_lr': 0.0012106770054289354, 'ent_coef': 0.0005028414124805832, 'minibatch': 256, 'epochs': 9, 'beta': 0.9626399260627395}. Best is trial 93 with value: -90.09999999999998.
+  [trial 132 seed 0] it   20/123 steps    81920 train    -133.5 eval     -99.9
+  [trial 132 seed 0] it   40/123 steps   163840 train    -106.0 eval     -93.5
+  [trial 132 seed 0] it   60/123 steps   245760 train    -101.8 eval     -91.2
+  [trial 132 seed 0] it   80/123 steps   327680 train     -99.2 eval     -90.3
+  [trial 132 seed 0] it  100/123 steps   409600 train     -99.3 eval     -90.2
+  [trial 132 seed 0] it  120/123 steps   491520 train     -99.0 eval     -90.2
+  [trial 132 seed 0] it  123/123 steps   503808 train     -98.2 eval     -90.1
+[I 2026-10-20 11:03:12,440] Trial 132 finished with value: -90.16666666666667 and parameters: {'actor_lr': 0.0009149393360767244, 'critic_lr': 0.001185560395488678, 'ent_coef': 0.0008940976664862303, 'minibatch': 256, 'epochs': 10, 'beta': 0.9272612222531681}. Best is trial 93 with value: -90.09999999999998.
+  [trial 148 seed 0] it   20/123 steps    81920 train    -129.8 eval     -94.1
+  [trial 148 seed 0] it   40/123 steps   163840 train    -105.2 eval     -93.0
+  [trial 148 seed 0] it   60/123 steps   245760 train    -107.3 eval     -91.5
+  [trial 148 seed 0] it   80/123 steps   327680 train     -98.3 eval     -90.3
+  [trial 148 seed 0] it  100/123 steps   409600 train     -96.3 eval     -90.2
+  [trial 148 seed 0] it  120/123 steps   491520 train     -98.2 eval     -90.2
+  [trial 148 seed 0] it  123/123 steps   503808 train    -100.0 eval     -90.2
+[I 2026-10-20 11:09:21,764] Trial 148 finished with value: -90.2 and parameters: {'actor_lr': 0.0010934763311891763, 'critic_lr': 0.0013662528100928432, 'ent_coef': 0.000872663507576102, 'minibatch': 256, 'epochs': 9, 'beta': 0.9205522156586508}. Best is trial 93 with value: -90.09999999999998.
+
+mejor trial #93: -90.1  --actor-lr 0.000753954 --critic-lr 0.00215673 --ent-coef 0.00015014 --minibatch 256 --epochs 9 --beta 0.943949

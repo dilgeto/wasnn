@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs/disc_mc-p3-rank0-s102/final.pt",
+  "weight_rmse": 0.039901876065435785,
+  "dale_twins": 13,
+  "odin_neurons": 35,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.19176338400159562,
+      "w_max": 1.3423436880111694,
+      "numel": 28,
+      "sq_err": 0.08371242135763168,
+      "n_unique": 11,
+      "dale_twins": 2
+    },
+    "fcs.1.weight": {
+      "step": 0.12226310798100062,
+      "w_max": 0.8558417558670044,
+      "numel": 42,
+      "sq_err": 0.051613640040159225,
+      "n_unique": 13,
+      "dale_twins": 9
+    },
+    "out.weight": {
+      "step": 1.0160491125924247,
+      "w_max": 7.112343788146973,
+      "numel": 9,
+      "sq_err": 0.44802233576774597,
+      "n_unique": 6,
+      "dale_twins": 2
+    }
+  }
+}

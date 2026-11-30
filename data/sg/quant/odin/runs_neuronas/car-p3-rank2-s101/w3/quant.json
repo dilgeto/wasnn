@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_neuronas/car-p3-rank2-s101/final.pt",
+  "weight_rmse": 0.03934069793340035,
+  "dale_twins": 18,
+  "odin_neurons": 44,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.09879504782812935,
+      "w_max": 0.6915653347969055,
+      "numel": 72,
+      "sq_err": 0.05243679881095886,
+      "n_unique": 13,
+      "dale_twins": 7
+    },
+    "fcs.1.weight": {
+      "step": 0.13800914798464095,
+      "w_max": 0.9660640358924867,
+      "numel": 56,
+      "sq_err": 0.08005139231681824,
+      "n_unique": 14,
+      "dale_twins": 8
+    },
+    "out.weight": {
+      "step": 0.4844286782400949,
+      "w_max": 3.391000747680664,
+      "numel": 14,
+      "sq_err": 0.2800852358341217,
+      "n_unique": 9,
+      "dale_twins": 3
+    }
+  }
+}

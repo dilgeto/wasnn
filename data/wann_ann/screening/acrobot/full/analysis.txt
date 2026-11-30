@@ -1,0 +1,59 @@
+==================================================================
+  Full-budget analysis — run: acrobot
+==================================================================
+
+Phase 2: 20/20 successful trials   peak range [-41.6000, -37.8000]
+
+── Top 5 configs (Phase 2) ──
+ trial  peak_fitness  alg_probMoo  prob_addConn  prob_addNode  prob_enable  prob_mutAct  prob_initEnable  select_cullRatio  select_eliteRatio  select_tournSize
+     2      -37.8000       0.4600        0.3700        0.4000       0.2200       0.3800           0.6700            0.0900             0.2800                 3
+    11      -38.4000       0.5200        0.4000        0.3900       0.2300       0.2300           0.5800            0.1100             0.1600                 4
+    13      -40.2000       0.4800        0.3800        0.3600       0.2000       0.1600           0.3700            0.1000             0.1500                 5
+     5      -40.3000       0.5500        0.3500        0.3500       0.2000       0.3500           0.6300            0.1600             0.3100                 3
+    14      -40.3000       0.5700        0.3000        0.3700       0.2400       0.1300           0.7400            0.0700             0.2300                 4
+
+── Spearman ρ  (Phase 2, |ρ| descending) ──
+  Parameter                                  ρ     p-val  sig
+  prob_mutAct                           -0.459    0.0417  *
+  prob_addConn                          +0.408    0.0741    
+  select_tournSize                      -0.208    0.3794    
+  select_eliteRatio                     +0.154    0.5178    
+  select_cullRatio                      -0.120    0.6146    
+  prob_enable                           +0.095    0.6914    
+  prob_addNode                          -0.045    0.8510    
+  prob_initEnable                       +0.038    0.8731    
+  alg_probMoo                           -0.028    0.9068    
+
+── Random-Forest importance  (Phase 2) ──
+  Parameter                               Gini       Perm     ±std
+  prob_addConn                          0.4009    +0.4873   0.1414
+  prob_mutAct                           0.1124    +0.0620   0.0156
+  prob_addNode                          0.1096    +0.0561   0.0406
+  select_eliteRatio                     0.0845    +0.0684   0.0294
+  prob_enable                           0.0672    +0.0897   0.0288
+  alg_probMoo                           0.0649    +0.0704   0.0346
+  prob_initEnable                       0.0641    +0.0786   0.0144
+  select_tournSize                      0.0542    +0.0393   0.0180
+  select_cullRatio                      0.0422    +0.0332   0.0078
+
+── Phase 3 Validation ──
+  Rank        Mean     ±Std       Min       Max  n_ok
+  2       -37.1091   0.8700  -38.8000  -35.8000    11
+  0       -37.1455   1.7073  -39.2000  -33.9000    11
+  1       -37.3727   1.2346  -40.0000  -35.3000    11
+
+── Best validated config (rank 2) ──
+  mean=-37.1091  std=0.8700  min=-38.8000  max=-35.8000
+  orig_mean                             -40.2727
+  orig_std                              0.6604
+  alg_probMoo                           0.4800
+  prob_addConn                          0.3800
+  prob_addNode                          0.3600
+  prob_enable                           0.2000
+  prob_mutAct                           0.1600
+  prob_initEnable                       0.3700
+  select_cullRatio                      0.1000
+  select_eliteRatio                     0.1500
+  select_tournSize                      5.0000
+
+==================================================================

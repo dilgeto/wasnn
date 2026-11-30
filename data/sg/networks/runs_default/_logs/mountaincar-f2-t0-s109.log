@@ -1,0 +1,29 @@
+/home/DIINF/ctorresu/surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  std=float(self.agent.log_std.exp().mean()),
+mountaincar-f2-t0-s109: obs=2 act=1 agentes=1 acciones=3 actor=4547 params  500000 pasos  [cpu]
+it    5 steps    20480 ret    -200.0 | kl 0.0073 std 0.500 gn 0.16 rate [0.115 0.181] | 747 sps
+it   10 steps    40960 ret    -182.8 | kl 0.0035 std 0.500 gn 0.07 rate [0.142 0.222] | 750 sps
+it   15 steps    61440 ret    -156.2 | kl 0.0085 std 0.500 gn 0.03 rate [0.126 0.222] | 747 sps
+it   20 steps    81920 ret    -120.2 eval    -116.7 | kl 0.0031 std 0.500 gn 0.03 rate [0.122 0.239] | 752 sps
+it   25 steps   102400 ret    -115.2 | kl 0.0011 std 0.500 gn 0.02 rate [0.113 0.240] | 753 sps
+it   30 steps   122880 ret    -114.1 | kl 0.0013 std 0.500 gn 0.02 rate [0.110 0.246] | 761 sps
+it   35 steps   143360 ret    -112.6 | kl 0.0013 std 0.500 gn 0.12 rate [0.109 0.247] | 777 sps
+it   40 steps   163840 ret    -105.1 eval    -106.2 | kl 0.0011 std 0.500 gn 0.01 rate [0.109 0.247] | 785 sps
+it   45 steps   184320 ret    -102.7 | kl 0.0010 std 0.500 gn 0.02 rate [0.106 0.247] | 774 sps
+it   50 steps   204800 ret    -103.2 | kl 0.0021 std 0.500 gn 0.03 rate [0.112 0.257] | 788 sps
+it   55 steps   225280 ret     -99.0 | kl 0.0033 std 0.500 gn 0.00 rate [0.105 0.249] | 787 sps
+it   60 steps   245760 ret    -107.8 eval    -103.5 | kl 0.0041 std 0.500 gn 0.05 rate [0.104 0.249] | 791 sps
+it   65 steps   266240 ret    -101.8 | kl 0.0042 std 0.500 gn 0.01 rate [0.107 0.259] | 791 sps
+it   70 steps   286720 ret    -101.5 | kl 0.0023 std 0.500 gn 0.01 rate [0.107 0.260] | 793 sps
+it   75 steps   307200 ret    -110.3 | kl 0.0044 std 0.500 gn 0.01 rate [0.109 0.262] | 785 sps
+it   80 steps   327680 ret     -98.1 eval    -102.8 | kl 0.0027 std 0.500 gn 0.01 rate [0.106 0.261] | 773 sps
+it   85 steps   348160 ret    -108.0 | kl 0.0022 std 0.500 gn 0.02 rate [0.109 0.261] | 773 sps
+it   90 steps   368640 ret    -101.7 | kl 0.0022 std 0.500 gn 0.01 rate [0.101 0.250] | 774 sps
+it   95 steps   389120 ret     -99.3 | kl 0.0039 std 0.500 gn 0.01 rate [0.106 0.253] | 774 sps
+it  100 steps   409600 ret    -101.0 eval    -101.4 | kl 0.0031 std 0.500 gn 0.04 rate [0.104 0.251] | 780 sps
+it  105 steps   430080 ret    -102.5 | kl 0.0016 std 0.500 gn 0.17 rate [0.107 0.257] | 779 sps
+it  110 steps   450560 ret    -100.4 | kl 0.0012 std 0.500 gn 0.02 rate [0.106 0.256] | 779 sps
+it  115 steps   471040 ret    -102.3 | kl 0.0007 std 0.500 gn 0.01 rate [0.106 0.258] | 779 sps
+it  120 steps   491520 ret     -96.5 eval    -100.1 | kl 0.0008 std 0.500 gn 0.09 rate [0.107 0.260] | 780 sps
+final eval (20 episodios): -97.7 ± 7.0  [647 s]  -> runs/mountaincar-f2-t0-s109

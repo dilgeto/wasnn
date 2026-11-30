@@ -1,0 +1,30 @@
+{
+  "bits": 6,
+  "scheme": "symmetric-per-layer-round",
+  "include_bias": false,
+  "source": "runs/acrobot-p3-rank0-s106/final.pt",
+  "weight_rmse": 0.008437369304350304,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.04052547485597672,
+      "w_max": 1.2562897205352783,
+      "numel": 24,
+      "sq_err": 0.0029133770149201155,
+      "n_unique": 18
+    },
+    "fcs.1.weight": {
+      "step": 0.025749831430373654,
+      "w_max": 0.7982447743415833,
+      "numel": 16,
+      "sq_err": 0.0006130737019702792,
+      "n_unique": 15
+    },
+    "out.weight": {
+      "step": 0.19696323333248014,
+      "w_max": 6.105860233306885,
+      "numel": 4,
+      "sq_err": 0.012088237330317497,
+      "n_unique": 4
+    }
+  }
+}

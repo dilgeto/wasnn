@@ -1,0 +1,147 @@
+
+== carrace-f1 · fase 1 · 128 trials (16 procesos x 8) · logs completos: optuna/logs/carrace-f1-w*.log ==
+  Base fija: --device cpu --threads 1 --env CarTrack
+  Se prueba (6 parámetros):
+    actor_lr        0.0001 … 0.003  (escala log)
+    critic_lr       0.0003 … 0.003  (escala log)
+    ent_coef        1e-05 … 0.05  (escala log)
+    minibatch       {256, 512, 1024, 2048, 4096}
+    epochs          2 … 10  (entero)
+    beta            0.7 … 0.97
+  Cada trial: CarTrack, 2,000,000 pasos · 1 semilla(s) · puntuación last-k (últimas 3 evaluaciones) · poda median
+  Trial 0 (si el estudio es nuevo): la configuración base como referencia -> actor_lr=0.0005, critic_lr=0.001, ent_coef=1e-05, minibatch=1024, epochs=10, beta=0.9
+  Los primeros 8 trials terminados se sortean al azar; después TPE propone según los resultados.
+2026-10-20 10:20:46 · w1 · trial 1 · valor 185.15224837643026 · mejor: trial 1 (185.15224837643026) · {'actor_lr': 0.00024312926758925465, 'critic_lr': 0.0018997236473125266, 'ent_coef': 1.4883193695774748e-05, 'minibatch': 4096, 'epochs': 3, 'beta': 0.8723066961798882}
+2026-10-20 10:20:51 · w10 · trial 10 · valor 111.17600618266412 · mejor: trial 1 (185.15224837643026) · {'actor_lr': 0.00016939593823842865, 'critic_lr': 0.0011111379527872036, 'ent_coef': 0.019328534638385256, 'minibatch': 2048, 'epochs': 3, 'beta': 0.7125909873446846}
+2026-10-20 10:23:13 · w3 · trial 3 · valor 211.48110447115528 · mejor: trial 3 (211.48110447115528) · {'actor_lr': 0.0003541664693597584, 'critic_lr': 0.000725046464913117, 'ent_coef': 0.00849442982564209, 'minibatch': 2048, 'epochs': 6, 'beta': 0.9109865140843958}
+2026-10-20 10:24:41 · w15 · trial 15 · valor 253.75354336488576 · mejor: trial 15 (253.75354336488576) · {'actor_lr': 0.00040953734300604183, 'critic_lr': 0.0009740286118163068, 'ent_coef': 0.006837730479404639, 'minibatch': 1024, 'epochs': 6, 'beta': 0.9646390377424596}
+2026-10-20 10:24:53 · w4 · trial 4 · valor 1000.1454279822552 · mejor: trial 4 (1000.1454279822552) · {'actor_lr': 0.0014485654040221458, 'critic_lr': 0.0006725839333756283, 'ent_coef': 2.0059049735386855e-05, 'minibatch': 512, 'epochs': 5, 'beta': 0.8217914901944545}
+2026-10-20 10:25:06 · w13 · trial 13 · valor 441.73238594323067 · mejor: trial 4 (1000.1454279822552) · {'actor_lr': 0.00101978304902807, 'critic_lr': 0.0009611742530789578, 'ent_coef': 5.3666689900835784e-05, 'minibatch': 512, 'epochs': 4, 'beta': 0.9398641282594415}
+2026-10-20 10:25:11 · w9 · trial 9 · valor 368.9029729806587 · mejor: trial 4 (1000.1454279822552) · {'actor_lr': 0.0006850624998335457, 'critic_lr': 0.0004251891795563398, 'ent_coef': 0.00032239340904247337, 'minibatch': 512, 'epochs': 7, 'beta': 0.8251176848607028}
+2026-10-20 10:26:01 · w12 · trial 12 · valor 257.31929871238117 · mejor: trial 4 (1000.1454279822552) · {'actor_lr': 0.0006327042119419166, 'critic_lr': 0.00031458701752731225, 'ent_coef': 0.0008923790522343103, 'minibatch': 512, 'epochs': 7, 'beta': 0.9164833914249729}
+2026-10-20 10:26:30 · w11 · trial 11 · valor 1185.7133550689157 · mejor: trial 11 (1185.7133550689157) · {'actor_lr': 0.0015549309711836254, 'critic_lr': 0.0024526143299266143, 'ent_coef': 0.000160222673508523, 'minibatch': 512, 'epochs': 8, 'beta': 0.9266699519243754}
+2026-10-20 10:26:37 · w2 · trial 2 · valor 592.2584675788275 · mejor: trial 11 (1185.7133550689157) · {'actor_lr': 0.0005211274629112765, 'critic_lr': 0.000606801797574907, 'ent_coef': 0.0017875234129073147, 'minibatch': 1024, 'epochs': 10, 'beta': 0.7604449868576107}
+2026-10-20 10:27:08 · w14 · trial 14 · valor 1298.9916876778534 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0002849662306571204, 'critic_lr': 0.0003764921066974575, 'ent_coef': 0.02172264624420506, 'minibatch': 2048, 'epochs': 9, 'beta': 0.7978100196431037}
+2026-10-20 10:41:21 · w1 · trial 24 · valor 894.0110280603994 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.002467927113861168, 'critic_lr': 0.00032831544369196574, 'ent_coef': 1.999802966831512e-05, 'minibatch': 512, 'epochs': 7, 'beta': 0.8565407474989597}
+2026-10-20 10:47:54 · w0 · trial 57 · valor 943.4925063508363 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0013858557123260346, 'critic_lr': 0.0007059427010894092, 'ent_coef': 4.41423595127156e-05, 'minibatch': 512, 'epochs': 3, 'beta': 0.919593703002952}
+2026-10-20 10:48:01 · w5 · trial 43 · valor 886.1291530492689 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.000808067841437091, 'critic_lr': 0.0005945410734835959, 'ent_coef': 0.0036239691035443145, 'minibatch': 2048, 'epochs': 8, 'beta': 0.8039338781992224}
+2026-10-20 10:48:45 · w8 · trial 41 · valor 1024.6124064197927 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0010769206303217328, 'critic_lr': 0.0004948325995492774, 'ent_coef': 0.0012022246662114293, 'minibatch': 2048, 'epochs': 10, 'beta': 0.8091332006822305}
+2026-10-20 10:51:20 · w6 · trial 65 · valor 696.399543784595 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.001314356509604885, 'critic_lr': 0.0007542488386071907, 'ent_coef': 3.5903956594607866e-05, 'minibatch': 512, 'epochs': 4, 'beta': 0.8169040122138733}
+2026-10-20 10:51:31 · w9 · trial 66 · valor 1000.3274319129096 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0013458803213421391, 'critic_lr': 0.0006026214384178515, 'ent_coef': 2.2459206310460814e-05, 'minibatch': 512, 'epochs': 4, 'beta': 0.8214579381807551}
+2026-10-20 10:56:15 · w4 · trial 64 · valor 1118.771262173063 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.000495141321945737, 'critic_lr': 0.00032883435746709153, 'ent_coef': 0.031742475049698696, 'minibatch': 2048, 'epochs': 10, 'beta': 0.7973340825585453}
+2026-10-20 10:57:01 · w11 · trial 79 · valor 814.5959239550986 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.002647468927488755, 'critic_lr': 0.0003693549782395845, 'ent_coef': 1.0570538157169024e-05, 'minibatch': 512, 'epochs': 7, 'beta': 0.888573722379709}
+2026-10-20 10:57:17 · w12 · trial 81 · valor 1034.5185828107308 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.001884880808889081, 'critic_lr': 0.0003528358527368332, 'ent_coef': 1.4224538420779193e-05, 'minibatch': 512, 'epochs': 9, 'beta': 0.8123395650937897}
+2026-10-20 10:57:31 · w14 · trial 80 · valor 763.53276946681 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0023120411343536514, 'critic_lr': 0.0003348649895044501, 'ent_coef': 2.8159547496493863e-05, 'minibatch': 512, 'epochs': 7, 'beta': 0.8938878964969745}
+2026-10-20 10:57:35 · w2 · trial 82 · valor 680.1988719943603 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0018556035118317746, 'critic_lr': 0.0003702672759675241, 'ent_coef': 2.4922538523781323e-05, 'minibatch': 512, 'epochs': 6, 'beta': 0.8615694744093173}
+2026-10-20 10:57:42 · w13 · trial 78 · valor 939.8361093927366 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0015939784925135525, 'critic_lr': 0.00037716556104381416, 'ent_coef': 1.6425278435438486e-05, 'minibatch': 512, 'epochs': 8, 'beta': 0.8773418297041762}
+2026-10-20 10:59:26 · w10 · trial 84 · valor 641.9791795674673 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0016467913781916957, 'critic_lr': 0.0003052917491421014, 'ent_coef': 2.345733862053057e-05, 'minibatch': 512, 'epochs': 6, 'beta': 0.889349153857725}
+2026-10-20 11:01:32 · w7 · trial 86 · valor 733.961944093617 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0023695975692073303, 'critic_lr': 0.0003184617717350949, 'ent_coef': 1.3712434377046199e-05, 'minibatch': 512, 'epochs': 8, 'beta': 0.8148415140517378}
+2026-10-20 11:04:55 · w1 · trial 94 · valor 747.0305730351846 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0016335144567663044, 'critic_lr': 0.000636512231304556, 'ent_coef': 1.671376360274665e-05, 'minibatch': 512, 'epochs': 3, 'beta': 0.8249092753672662}
+2026-10-20 11:07:06 · w3 · trial 99 · valor 873.4810665567447 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0016184294487736628, 'critic_lr': 0.000595122600701204, 'ent_coef': 1.2345509904240528e-05, 'minibatch': 512, 'epochs': 4, 'beta': 0.7909581083797708}
+2026-10-20 11:09:03 · w5 · trial 101 · valor 713.2457162720408 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0012624458127156613, 'critic_lr': 0.0007082153982340515, 'ent_coef': 2.083776880864586e-05, 'minibatch': 512, 'epochs': 3, 'beta': 0.8202419289242755}
+2026-10-20 11:09:50 · w0 · trial 95 · valor 672.4452803667264 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0008942442238909816, 'critic_lr': 0.0006200578755893498, 'ent_coef': 0.0008510939504042125, 'minibatch': 2048, 'epochs': 10, 'beta': 0.8165874242631618}
+2026-10-20 11:13:02 · w8 · trial 110 · valor 798.6895250385463 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.0021918740880178685, 'critic_lr': 0.00032822160136414106, 'ent_coef': 1.3416134650831965e-05, 'minibatch': 512, 'epochs': 6, 'beta': 0.8589447920788079}
+2026-10-20 11:13:09 · w13 · trial 109 · valor 800.4468232270114 · mejor: trial 14 (1298.9916876778534) · {'actor_lr': 0.001891238531541232, 'critic_lr': 0.0003072645775093801, 'ent_coef': 1.4443282882256116e-05, 'minibatch': 512, 'epochs': 9, 'beta': 0.8033419644838932}
+2026-10-20 11:13:23 · w14 · trial 107 · valor 1437.2947392563176 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0014878443356821738, 'critic_lr': 0.00035442650427735595, 'ent_coef': 3.804658293735077e-05, 'minibatch': 512, 'epochs': 8, 'beta': 0.8177921916515967}
+2026-10-20 11:13:53 · w4 · trial 104 · valor 1202.8585846118744 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0008678010250782699, 'critic_lr': 0.0003552345219453, 'ent_coef': 0.03352075326426318, 'minibatch': 2048, 'epochs': 9, 'beta': 0.7941675782015905}
+2026-10-20 11:15:59 · w2 · trial 108 · valor 1137.8659220253082 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0005692313363443365, 'critic_lr': 0.0003266855890020304, 'ent_coef': 0.026672869108319945, 'minibatch': 2048, 'epochs': 10, 'beta': 0.8039362584806877}
+2026-10-20 11:16:59 · w6 · trial 111 · valor 1264.398268098055 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0007123590234684909, 'critic_lr': 0.0003502031221352975, 'ent_coef': 0.03515496659751508, 'minibatch': 2048, 'epochs': 10, 'beta': 0.778656880864919}
+2026-10-20 11:19:56 · w7 · trial 115 · valor 1220.8008804114347 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.00044943929735022554, 'critic_lr': 0.0003853144237896235, 'ent_coef': 0.03720006571422275, 'minibatch': 2048, 'epochs': 10, 'beta': 0.8124462077607565}
+2026-10-20 11:24:12 · w0 · trial 118 · valor 1009.218517853409 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.002272828183194384, 'critic_lr': 0.0003392381595446154, 'ent_coef': 2.1508523369665116e-05, 'minibatch': 512, 'epochs': 8, 'beta': 0.8313959683618117}
+2026-10-20 11:27:22 · w8 · trial 120 · valor 851.3515684217174 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.002207100132645984, 'critic_lr': 0.0003530512175179533, 'ent_coef': 1.798632625369034e-05, 'minibatch': 512, 'epochs': 10, 'beta': 0.811100716226392}
+2026-10-20 11:28:18 · w4 · trial 123 · valor 942.4175090123205 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0021022659484318125, 'critic_lr': 0.00037584092294336204, 'ent_coef': 2.0195709736795318e-05, 'minibatch': 512, 'epochs': 8, 'beta': 0.8212398851390788}
+2026-10-20 11:42:02 · w0 · trial 126 · valor 1080.0401252528425 · mejor: trial 107 (1437.2947392563176) · {'actor_lr': 0.0006231400709595983, 'critic_lr': 0.00035010740579076845, 'ent_coef': 0.02880107099882025, 'minibatch': 2048, 'epochs': 10, 'beta': 0.7986450848059947}
+carrace-f1: 40 completos, 88 podados, 0 otros
+base (fija): --device cpu --threads 1 --env CarTrack
+buscado: actor_lr,critic_lr,ent_coef,minibatch,epochs,beta  ·  semillas/trial: 1  ·  puntuación = media de las últimas 3 evals
+
+   #     valor     actor_lr    critic_lr     ent_coef    minibatch       epochs         beta
+ 107    1437.3     0.001488    0.0003544    3.805e-05          512            8       0.8178
+  14    1299.0     0.000285    0.0003765      0.02172         2048            9       0.7978
+ 111    1264.4    0.0007124    0.0003502      0.03515         2048           10       0.7787
+ 115    1220.8    0.0004494    0.0003853       0.0372         2048           10       0.8124
+ 104    1202.9    0.0008678    0.0003552      0.03352         2048            9       0.7942
+
+importancia de cada parámetro (fANOVA):
+  actor_lr         0.42
+  critic_lr        0.32
+  epochs           0.09
+  beta             0.07
+  minibatch        0.05
+  ent_coef         0.05
+
+mejor: python -m sgrl.train --device cpu --threads 1 --env CarTrack --actor-lr 0.00148784 --critic-lr 0.000354427 --ent-coef 3.80466e-05 --minibatch 512 --epochs 8 --beta 0.817792 --seed 1 --name carrace-f1-best
+figura -> optuna/carrace-f1.png
+
+== carrace-f2 · fase 2 · 96 trials (16 procesos x 6) · logs completos: optuna/logs/carrace-f2-w*.log ==
+  Base fija: --device cpu --threads 1 --env CarTrack --actor-lr 0.00148784 --critic-lr 0.000354427 --ent-coef 3.80466e-05 --minibatch 512 --epochs 8 --beta 0.817792
+  Se prueba (7 parámetros):
+    alpha           5 … 100  (escala log)
+    sim_steps       {8, 16, 32}
+    in_gain_scale   0.5 … 2  (escala log)  [multiplica la ganancia por defecto]
+    hid_gain_scale  0.5 … 2  (escala log)  [multiplica la ganancia por defecto]
+    gae_lambda      0.9 … 0.99
+    init_std        0.2 … 1
+    gamma           {0.9, 0.95, 0.99}
+  Cada trial: CarTrack, 2,000,000 pasos · 1 semilla(s) · puntuación last-k (últimas 3 evaluaciones) · poda median
+  Trial 0 (si el estudio es nuevo): la configuración base como referencia -> alpha=25, sim_steps=16, in_gain_scale=1, hid_gain_scale=1, gae_lambda=0.95, init_std=0.5, gamma=0.99
+  Los primeros 8 trials terminados se sortean al azar; después TPE propone según los resultados.
+2026-10-20 11:50:51 · w1 · trial 1 · valor 127.69579256328211 · mejor: trial 1 (127.69579256328211) · {'alpha': 16.67090136907889, 'sim_steps': 8, 'in_gain_scale': 0.6110394193390561, 'hid_gain_scale': 1.032320902557727, 'gae_lambda': 0.9142221840547743, 'init_std': 0.8031219919011119, 'gamma': 0.95}
+2026-10-20 11:51:11 · w2 · trial 2 · valor 87.6146229950865 · mejor: trial 1 (127.69579256328211) · {'alpha': 24.711176579263128, 'sim_steps': 8, 'in_gain_scale': 1.6139977434471233, 'hid_gain_scale': 0.6946531263293956, 'gae_lambda': 0.957660686114969, 'init_std': 0.9767483815477522, 'gamma': 0.9}
+2026-10-20 11:51:13 · w6 · trial 6 · valor 95.99603917499876 · mejor: trial 1 (127.69579256328211) · {'alpha': 16.99753809905504, 'sim_steps': 8, 'in_gain_scale': 1.1355370535867109, 'hid_gain_scale': 1.4013532346173345, 'gae_lambda': 0.964861862205926, 'init_std': 0.3734456159921453, 'gamma': 0.9}
+2026-10-20 11:51:20 · w10 · trial 10 · valor 1200.1081388224013 · mejor: trial 10 (1200.1081388224013) · {'alpha': 71.64134946277667, 'sim_steps': 8, 'in_gain_scale': 1.8481469708712661, 'hid_gain_scale': 0.7873605880746554, 'gae_lambda': 0.9231597182952284, 'init_std': 0.3559093170154392, 'gamma': 0.99}
+2026-10-20 11:51:49 · w11 · trial 11 · valor 263.52268484568526 · mejor: trial 10 (1200.1081388224013) · {'alpha': 70.01891521675759, 'sim_steps': 8, 'in_gain_scale': 0.7475885776086131, 'hid_gain_scale': 1.5562794059587886, 'gae_lambda': 0.9461406688544266, 'init_std': 0.2998848871408316, 'gamma': 0.99}
+2026-10-20 11:51:51 · w15 · trial 15 · valor 89.86031935823065 · mejor: trial 10 (1200.1081388224013) · {'alpha': 6.92802523389428, 'sim_steps': 8, 'in_gain_scale': 1.0046340203186925, 'hid_gain_scale': 1.588029439978155, 'gae_lambda': 0.9601897364353942, 'init_std': 0.9366476429711419, 'gamma': 0.9}
+2026-10-20 11:52:10 · w12 · trial 12 · valor 602.5607392584907 · mejor: trial 10 (1200.1081388224013) · {'alpha': 7.795156744803765, 'sim_steps': 8, 'in_gain_scale': 1.0530690123907323, 'hid_gain_scale': 0.6702219990568263, 'gae_lambda': 0.9590924212118814, 'init_std': 0.5168407193165114, 'gamma': 0.99}
+2026-10-20 11:52:15 · w14 · trial 14 · valor 101.16775868804028 · mejor: trial 10 (1200.1081388224013) · {'alpha': 19.999609942953043, 'sim_steps': 8, 'in_gain_scale': 0.9783277362028556, 'hid_gain_scale': 1.4592768367665314, 'gae_lambda': 0.9248230284114136, 'init_std': 0.8580707765872033, 'gamma': 0.9}
+2026-10-20 11:56:41 · w4 · trial 4 · valor 1226.3903251819058 · mejor: trial 4 (1226.3903251819058) · {'alpha': 8.419645846095088, 'sim_steps': 16, 'in_gain_scale': 0.7636694387457374, 'hid_gain_scale': 1.5644460287275366, 'gae_lambda': 0.901788534091298, 'init_std': 0.8004793483485826, 'gamma': 0.99}
+2026-10-20 11:57:54 · w8 · trial 8 · valor 613.9737702244371 · mejor: trial 4 (1226.3903251819058) · {'alpha': 7.378175316931793, 'sim_steps': 16, 'in_gain_scale': 0.6545127877965022, 'hid_gain_scale': 0.9364978449617614, 'gae_lambda': 0.9575838396377939, 'init_std': 0.7511251776979788, 'gamma': 0.99}
+2026-10-20 11:57:59 · w7 · trial 7 · valor 748.6701921825121 · mejor: trial 4 (1226.3903251819058) · {'alpha': 26.72588943960038, 'sim_steps': 16, 'in_gain_scale': 0.8579848431511576, 'hid_gain_scale': 1.6793811231342661, 'gae_lambda': 0.9459806903096073, 'init_std': 0.3549463468209424, 'gamma': 0.99}
+2026-10-20 11:58:14 · w0 · trial 0 · valor 1437.2947392563176 · mejor: trial 0 (1437.2947392563176) · {'alpha': 25.0, 'sim_steps': 16, 'in_gain_scale': 1.0, 'hid_gain_scale': 1.0, 'gae_lambda': 0.95, 'init_std': 0.5, 'gamma': 0.99}
+2026-10-20 12:02:04 · w3 · trial 25 · valor 919.2080916844665 · mejor: trial 0 (1437.2947392563176) · {'alpha': 37.220652444514116, 'sim_steps': 8, 'in_gain_scale': 1.7379737787173493, 'hid_gain_scale': 1.196183024758662, 'gae_lambda': 0.966470454085741, 'init_std': 0.3395926888080147, 'gamma': 0.99}
+2026-10-20 12:04:08 · w10 · trial 28 · valor 777.5404283268468 · mejor: trial 0 (1437.2947392563176) · {'alpha': 11.229674268961551, 'sim_steps': 8, 'in_gain_scale': 1.3230593536790167, 'hid_gain_scale': 0.6323207669682409, 'gae_lambda': 0.9454928346470124, 'init_std': 0.3272431168332473, 'gamma': 0.99}
+2026-10-20 12:04:08 · w12 · trial 30 · valor 538.8402480952818 · mejor: trial 0 (1437.2947392563176) · {'alpha': 18.67146646907531, 'sim_steps': 8, 'in_gain_scale': 1.0702966455054779, 'hid_gain_scale': 0.7586300421002841, 'gae_lambda': 0.9116644254549459, 'init_std': 0.42662526858457517, 'gamma': 0.99}
+2026-10-20 12:04:43 · w6 · trial 29 · valor 964.1827938871596 · mejor: trial 0 (1437.2947392563176) · {'alpha': 17.97319756815569, 'sim_steps': 8, 'in_gain_scale': 1.4947038456174797, 'hid_gain_scale': 0.8125805960232403, 'gae_lambda': 0.9573832589957793, 'init_std': 0.43778562719328873, 'gamma': 0.99}
+2026-10-20 12:07:09 · w5 · trial 37 · valor 902.224637181907 · mejor: trial 0 (1437.2947392563176) · {'alpha': 49.72460066958158, 'sim_steps': 8, 'in_gain_scale': 1.953330547198897, 'hid_gain_scale': 0.7363705226236356, 'gae_lambda': 0.9189873370842883, 'init_std': 0.3358146560529821, 'gamma': 0.99}
+2026-10-20 12:07:19 · w2 · trial 17 · valor 570.9191222389353 · mejor: trial 0 (1437.2947392563176) · {'alpha': 9.715056666384326, 'sim_steps': 16, 'in_gain_scale': 0.55485199806796, 'hid_gain_scale': 1.127331784222647, 'gae_lambda': 0.9229009465900022, 'init_std': 0.23046298649323405, 'gamma': 0.99}
+2026-10-20 12:07:33 · w8 · trial 33 · valor 953.2110870529892 · mejor: trial 0 (1437.2947392563176) · {'alpha': 41.71173081519907, 'sim_steps': 8, 'in_gain_scale': 1.5786737558647772, 'hid_gain_scale': 0.5467819558238521, 'gae_lambda': 0.9343242047146364, 'init_std': 0.33729393497681615, 'gamma': 0.99}
+2026-10-20 12:07:58 · w9 · trial 39 · valor 1068.800620305461 · mejor: trial 0 (1437.2947392563176) · {'alpha': 65.0011253717619, 'sim_steps': 8, 'in_gain_scale': 1.4964869832354881, 'hid_gain_scale': 0.6742745821091006, 'gae_lambda': 0.9352345390320521, 'init_std': 0.38778942981106335, 'gamma': 0.99}
+2026-10-20 12:12:41 · w13 · trial 38 · valor 884.92409126102 · mejor: trial 0 (1437.2947392563176) · {'alpha': 9.816174156460603, 'sim_steps': 16, 'in_gain_scale': 0.8677233712046848, 'hid_gain_scale': 1.4820128642203547, 'gae_lambda': 0.9144517971866781, 'init_std': 0.6855400133543998, 'gamma': 0.99}
+2026-10-20 12:13:42 · w1 · trial 32 · valor 511.4757645157549 · mejor: trial 0 (1437.2947392563176) · {'alpha': 48.30699136215649, 'sim_steps': 16, 'in_gain_scale': 0.6530155514459686, 'hid_gain_scale': 1.841091444885771, 'gae_lambda': 0.909726333974771, 'init_std': 0.4679400627583775, 'gamma': 0.99}
+2026-10-20 12:13:48 · w3 · trial 53 · valor 796.3173249835289 · mejor: trial 0 (1437.2947392563176) · {'alpha': 11.502616432807626, 'sim_steps': 8, 'in_gain_scale': 1.870918407733393, 'hid_gain_scale': 0.8974554623400743, 'gae_lambda': 0.9613228524610768, 'init_std': 0.4570315775705853, 'gamma': 0.99}
+2026-10-20 12:14:23 · w10 · trial 47 · valor 708.258878521131 · mejor: trial 0 (1437.2947392563176) · {'alpha': 41.709049739805536, 'sim_steps': 8, 'in_gain_scale': 1.5391667179400703, 'hid_gain_scale': 1.0726802595595675, 'gae_lambda': 0.9602618830213212, 'init_std': 0.35970871213461975, 'gamma': 0.99}
+2026-10-20 12:14:34 · w15 · trial 50 · valor 995.6385361305911 · mejor: trial 0 (1437.2947392563176) · {'alpha': 43.72698547976691, 'sim_steps': 8, 'in_gain_scale': 1.6916499093884199, 'hid_gain_scale': 0.8849926925365426, 'gae_lambda': 0.9231261918487423, 'init_std': 0.2877687171696832, 'gamma': 0.99}
+2026-10-20 12:17:11 · w8 · trial 58 · valor 881.0206432155492 · mejor: trial 0 (1437.2947392563176) · {'alpha': 29.91154751706638, 'sim_steps': 8, 'in_gain_scale': 1.791833218917823, 'hid_gain_scale': 0.6710155047973798, 'gae_lambda': 0.9458712209290893, 'init_std': 0.3768728867888292, 'gamma': 0.99}
+2026-10-20 12:18:14 · w6 · trial 60 · valor 1186.6887573633066 · mejor: trial 0 (1437.2947392563176) · {'alpha': 46.3240013252804, 'sim_steps': 8, 'in_gain_scale': 1.863272679907761, 'hid_gain_scale': 0.7594982696987737, 'gae_lambda': 0.9399344154865699, 'init_std': 0.3306967568878904, 'gamma': 0.99}
+2026-10-20 12:18:39 · w7 · trial 67 · valor 1114.0564696016816 · mejor: trial 0 (1437.2947392563176) · {'alpha': 33.91281147675692, 'sim_steps': 8, 'in_gain_scale': 1.5684779125362711, 'hid_gain_scale': 0.6417807379858445, 'gae_lambda': 0.9323273368543817, 'init_std': 0.2746697791135113, 'gamma': 0.99}
+2026-10-20 12:18:45 · w4 · trial 45 · valor 964.1167458908648 · mejor: trial 0 (1437.2947392563176) · {'alpha': 12.549001535133687, 'sim_steps': 16, 'in_gain_scale': 0.8053833966043414, 'hid_gain_scale': 1.368879809638397, 'gae_lambda': 0.9003355228417133, 'init_std': 0.5429449561902769, 'gamma': 0.99}
+2026-10-20 12:20:29 · w0 · trial 69 · valor 751.1959462950075 · mejor: trial 0 (1437.2947392563176) · {'alpha': 45.79584143400301, 'sim_steps': 8, 'in_gain_scale': 1.659669732706438, 'hid_gain_scale': 0.538517441038294, 'gae_lambda': 0.9378401465526782, 'init_std': 0.31810120158752275, 'gamma': 0.99}
+2026-10-20 12:21:51 · w2 · trial 73 · valor 657.8065817158362 · mejor: trial 0 (1437.2947392563176) · {'alpha': 86.53660073815627, 'sim_steps': 8, 'in_gain_scale': 1.563968785138883, 'hid_gain_scale': 0.5649028911244554, 'gae_lambda': 0.9365301171987825, 'init_std': 0.2954824916445663, 'gamma': 0.99}
+2026-10-20 12:23:57 · w5 · trial 80 · valor 841.9502663973614 · mejor: trial 0 (1437.2947392563176) · {'alpha': 50.62974606114898, 'sim_steps': 8, 'in_gain_scale': 1.725687382540547, 'hid_gain_scale': 0.6048612286060002, 'gae_lambda': 0.9388931472907024, 'init_std': 0.3972630554289949, 'gamma': 0.99}
+2026-10-20 12:24:30 · w1 · trial 82 · valor 1176.6527655827165 · mejor: trial 0 (1437.2947392563176) · {'alpha': 57.14826549562096, 'sim_steps': 8, 'in_gain_scale': 1.448310603843163, 'hid_gain_scale': 0.6383300720754834, 'gae_lambda': 0.9356007984598073, 'init_std': 0.4101753955723169, 'gamma': 0.99}
+2026-10-20 12:27:03 · w4 · trial 90 · valor 800.6354073211672 · mejor: trial 0 (1437.2947392563176) · {'alpha': 32.13703163443119, 'sim_steps': 8, 'in_gain_scale': 1.546969413074548, 'hid_gain_scale': 0.6880967352459095, 'gae_lambda': 0.9326732116636931, 'init_std': 0.25816361863425036, 'gamma': 0.99}
+2026-10-20 12:27:08 · w8 · trial 91 · valor 738.896972665913 · mejor: trial 0 (1437.2947392563176) · {'alpha': 34.74814447220313, 'sim_steps': 8, 'in_gain_scale': 1.5142571062744488, 'hid_gain_scale': 0.7716354354851246, 'gae_lambda': 0.9283802991151324, 'init_std': 0.2939856368227653, 'gamma': 0.99}
+2026-10-20 12:35:30 · w8 · trial 95 · valor 575.4462961048037 · mejor: trial 0 (1437.2947392563176) · {'alpha': 45.59616803868584, 'sim_steps': 8, 'in_gain_scale': 1.889442929563388, 'hid_gain_scale': 0.7509692022488648, 'gae_lambda': 0.94116685917067, 'init_std': 0.32562875992413276, 'gamma': 0.99}
+carrace-f2: 36 completos, 60 podados, 0 otros
+base (fija): --device cpu --threads 1 --env CarTrack --actor-lr 0.00148784 --critic-lr 0.000354427 --ent-coef 3.80466e-05 --minibatch 512 --epochs 8 --beta 0.817792
+buscado: alpha,sim_steps,in_gain_scale,hid_gain_scale,gae_lambda,init_std,gamma  ·  semillas/trial: 1  ·  puntuación = media de las últimas 3 evals
+
+   #     valor        alpha    sim_steps  in_gain_scale  hid_gain_scale   gae_lambda     init_std        gamma
+   0    1437.3           25           16            1            1         0.95          0.5         0.99
+   4    1226.4         8.42           16       0.7637        1.564       0.9018       0.8005         0.99
+  10    1200.1        71.64            8        1.848       0.7874       0.9232       0.3559         0.99
+  60    1186.7        46.32            8        1.863       0.7595       0.9399       0.3307         0.99
+  82    1176.7        57.15            8        1.448       0.6383       0.9356       0.4102         0.99
+
+importancia de cada parámetro (fANOVA):
+  init_std         0.33
+  gae_lambda       0.20
+  gamma            0.19
+  in_gain_scale    0.10
+  hid_gain_scale   0.09
+  alpha            0.08
+  sim_steps        0.01
+
+mejor: python -m sgrl.train --device cpu --threads 1 --env CarTrack --actor-lr 0.00148784 --critic-lr 0.000354427 --ent-coef 3.80466e-05 --minibatch 512 --epochs 8 --beta 0.817792 --alpha 25 --sim-steps 16 --in-gain 10 --hid-gain 40 --gae-lambda 0.95 --init-std 0.5 --gamma 0.99 --seed 1 --name carrace-f2-best
+figura -> optuna/carrace-f2.png
+>> para validar el top con 11 semillas nuevas (todas las corridas en paralelo): python scripts/optuna_report.py carrace-f2 --validate 3

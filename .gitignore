@@ -1,0 +1,12 @@
+/build/
+/build_*/
+/runs/
+/log/
+.venv/
+__pycache__/
+*.pyc
+*.so
+*.o
+*.a
+*.egg-info/
+.pytest_cache/

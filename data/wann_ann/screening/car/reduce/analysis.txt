@@ -1,0 +1,51 @@
+==================================================================
+  Reduction analysis — run: car
+==================================================================
+
+Total trials: 45   successful: 45   rounds: 4
+Peak range: [94.5000, 1090.0000]
+
+── Space evolution (eliminated bins per round) ──
+  Round 0:
+    select_eliteRatio                    bins [0] → [0.12, 0.4]
+  Round 1:
+    select_tournSize                     bins [4] → [2, 13]
+  Round 2:
+    prob_initEnable                      bins [4] → [0.2, 0.68]
+  Round 3:
+    prob_addConn                         bins [0] → [0.14, 0.5]
+    prob_initEnable                      bins [4] → [0.2, 0.59]
+
+── Top 5 configs by peak_fitness ──
+ round  trial  peak_fitness  alg_probMoo  prob_addConn  prob_addNode  prob_enable  prob_mutAct  prob_initEnable  select_cullRatio  select_eliteRatio  select_tournSize
+     3      1     1090.0000       0.6600        0.4400        0.3600       0.0300       0.4700           0.3900            0.1700             0.1200                 3
+     2      3     1030.0000       0.5800        0.0700        0.0900       0.1000       0.2200           0.2400            0.0600             0.2200                 4
+     2      9      843.0000       0.3700        0.3700        0.2900       0.1800       0.5200           0.5100            0.4100             0.1600                12
+     2      7      788.0000       0.6600        0.2000        0.2300       0.1800       0.2200           0.4800            0.3500             0.1200                 5
+     2      8      733.0000       0.2100        0.2000        0.3100       0.1700       0.4300           0.3200            0.1600             0.1700                 7
+
+── Spearman ρ  (|ρ| descending) ──
+  Parameter                                  ρ     p-val  sig
+  prob_initEnable                       -0.394    0.0074  **
+  select_tournSize                      -0.322    0.0311  *
+  prob_addConn                          +0.195    0.1994    
+  select_eliteRatio                     -0.146    0.3400    
+  prob_mutAct                           -0.107    0.4846    
+  prob_addNode                          +0.082    0.5925    
+  prob_enable                           -0.078    0.6103    
+  alg_probMoo                           -0.041    0.7878    
+  select_cullRatio                      +0.018    0.9069    
+
+── Random-Forest importance  (Gini + permutation) ──
+  Parameter                               Gini       Perm     ±std
+  prob_initEnable                       0.1733    +0.2712   0.0400
+  prob_addConn                          0.1536    +0.1746   0.0400
+  select_eliteRatio                     0.1258    +0.1192   0.0297
+  select_cullRatio                      0.1181    +0.1183   0.0149
+  prob_addNode                          0.1118    +0.1479   0.0187
+  select_tournSize                      0.0953    +0.1050   0.0235
+  alg_probMoo                           0.0898    +0.0833   0.0186
+  prob_enable                           0.0707    +0.0598   0.0134
+  prob_mutAct                           0.0614    +0.0588   0.0099
+
+==================================================================

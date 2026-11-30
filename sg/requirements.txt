@@ -1,0 +1,19 @@
+# Python dependencies of the surrogate-gradient code (sg/). They are heavy (PyTorch), so they live in their own
+# environment:  make venv-sg   creates runs/sg/.venv, installs this file and `pip install -e sg --no-deps`.
+# The vectorised-environment module is built afterwards with:  make sg-envs
+#
+# Versions in brackets: those used for development (CPU build of PyTorch; the CUDA build also works).
+torch>=2.2          # [2.14]
+snntorch>=0.9       # [1.0]   LIF neurons with surrogate gradients
+numpy>=2.0          # [2.5]
+matplotlib>=3.9     # [3.11]
+pandas>=2.2         # scripts/summarize_noise.py, plot_noise.py, run_noise_sweeps.py
+scipy>=1.13         # [1.18]  Mann-Whitney test in the screening
+optuna>=4.0         # [5.0]   scripts/optuna_search.py, optuna_report.py, screening.py
+pybind11>=2.12      # [3.1]   build of the RLTools environment module (scripts/build_envs.sh)
+pytest>=8.0         # [9.1]   tests/
+
+# Optional:
+#   aim                     scripts/aim_sync.py (experiment tracking)
+#   stable-baselines3       scripts/sb3_baseline.py (PPO baseline)
+#   gymnasium               required by stable-baselines3

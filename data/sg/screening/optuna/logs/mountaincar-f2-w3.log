@@ -1,0 +1,73 @@
+[I 2026-10-20 11:16:08,594] Using an existing study with `study_name='mountaincar-f2'` instead of creating a new one.
+estudio mountaincar-f2: buscando ['alpha', 'sim_steps', 'in_gain_scale', 'hid_gain_scale', 'gae_lambda', 'init_std', 'gamma']
+  base: --device cpu --threads 1 --env MountainCarDiscrete --reward-shaping 10 --steps 500000 --actor-lr 0.000753954 --critic-lr 0.00215673 --ent-coef 0.00015014 --minibatch 256 --epochs 9 --beta 0.943949
+  MountainCarDiscrete · 500000 pasos/trial · 1 semilla(s) · pruner none (warmup 2) · puntuación last-k
+/home/DIINF/ctorresu/surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  std=float(self.agent.log_std.exp().mean()),
+  [trial 3 seed 0] it   20/123 steps    81920 train    -153.6 eval    -121.1
+  [trial 3 seed 0] it   40/123 steps   163840 train    -156.1 eval    -106.4
+  [trial 3 seed 0] it   60/123 steps   245760 train    -128.9 eval    -124.4
+  [trial 3 seed 0] it   80/123 steps   327680 train    -126.2 eval    -116.2
+  [trial 3 seed 0] it  100/123 steps   409600 train    -149.6 eval    -115.4
+  [trial 3 seed 0] it  120/123 steps   491520 train    -141.4 eval    -120.6
+  [trial 3 seed 0] it  123/123 steps   503808 train    -132.7 eval    -120.6
+[I 2026-10-20 11:22:22,998] Trial 3 finished with value: -118.86666666666667 and parameters: {'alpha': 5.768755765283205, 'sim_steps': 16, 'in_gain_scale': 1.9531302497685241, 'hid_gain_scale': 1.6532585818563659, 'gae_lambda': 0.9197098655233003, 'init_std': 0.5100775736101688, 'gamma': 0.9}. Best is trial 0 with value: -90.09999999999998.
+  [trial 20 seed 0] it   20/123 steps    81920 train    -133.8 eval    -110.7
+  [trial 20 seed 0] it   40/123 steps   163840 train    -123.9 eval    -110.8
+  [trial 20 seed 0] it   60/123 steps   245760 train    -113.8 eval    -101.1
+  [trial 20 seed 0] it   80/123 steps   327680 train    -114.9 eval    -101.2
+  [trial 20 seed 0] it  100/123 steps   409600 train    -115.7 eval    -100.8
+  [trial 20 seed 0] it  120/123 steps   491520 train    -115.3 eval    -101.1
+  [trial 20 seed 0] it  123/123 steps   503808 train    -115.5 eval    -101.3
+[I 2026-10-20 11:28:26,185] Trial 20 finished with value: -101.06666666666666 and parameters: {'alpha': 55.556378749761194, 'sim_steps': 16, 'in_gain_scale': 1.1349263320720766, 'hid_gain_scale': 0.5187572858327864, 'gae_lambda': 0.9037119620244968, 'init_std': 0.4661744935558203, 'gamma': 0.95}. Best is trial 0 with value: -90.09999999999998.
+  [trial 33 seed 0] it   20/123 steps    81920 train    -125.5 eval     -94.3
+  [trial 33 seed 0] it   40/123 steps   163840 train    -106.9 eval     -92.7
+  [trial 33 seed 0] it   60/123 steps   245760 train     -98.8 eval     -90.8
+  [trial 33 seed 0] it   80/123 steps   327680 train     -96.0 eval     -90.3
+  [trial 33 seed 0] it  100/123 steps   409600 train     -95.8 eval     -90.1
+  [trial 33 seed 0] it  120/123 steps   491520 train    -100.2 eval     -90.3
+  [trial 33 seed 0] it  123/123 steps   503808 train     -99.1 eval     -90.3
+[I 2026-10-20 11:39:29,695] Trial 33 finished with value: -90.23333333333333 and parameters: {'alpha': 70.86056572198781, 'sim_steps': 32, 'in_gain_scale': 0.9174108203226662, 'hid_gain_scale': 0.5780172035666262, 'gae_lambda': 0.9400309903725342, 'init_std': 0.5330640516536032, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+  [trial 51 seed 0] it   20/123 steps    81920 train    -133.3 eval     -94.7
+  [trial 51 seed 0] it   40/123 steps   163840 train    -104.5 eval     -94.2
+  [trial 51 seed 0] it   60/123 steps   245760 train     -98.9 eval     -90.6
+  [trial 51 seed 0] it   80/123 steps   327680 train    -103.0 eval     -90.1
+  [trial 51 seed 0] it  100/123 steps   409600 train     -99.9 eval     -90.1
+  [trial 51 seed 0] it  120/123 steps   491520 train     -97.8 eval     -90.1
+  [trial 51 seed 0] it  123/123 steps   503808 train     -96.3 eval     -90.1
+[I 2026-10-20 11:45:31,458] Trial 51 finished with value: -90.09999999999998 and parameters: {'alpha': 18.30702885071033, 'sim_steps': 16, 'in_gain_scale': 1.458623414794183, 'hid_gain_scale': 0.9903486197729223, 'gae_lambda': 0.9357411654611579, 'init_std': 0.9086255943356112, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+  [trial 61 seed 0] it   20/123 steps    81920 train    -133.1 eval     -93.9
+  [trial 61 seed 0] it   40/123 steps   163840 train    -106.8 eval     -93.1
+  [trial 61 seed 0] it   60/123 steps   245760 train    -103.2 eval     -91.4
+  [trial 61 seed 0] it   80/123 steps   327680 train     -99.0 eval     -90.4
+  [trial 61 seed 0] it  100/123 steps   409600 train     -96.8 eval     -90.4
+  [trial 61 seed 0] it  120/123 steps   491520 train     -98.2 eval     -90.3
+  [trial 61 seed 0] it  123/123 steps   503808 train     -98.7 eval     -90.4
+[I 2026-10-20 11:51:46,154] Trial 61 finished with value: -90.36666666666667 and parameters: {'alpha': 14.59633824413027, 'sim_steps': 16, 'in_gain_scale': 1.1915839514787447, 'hid_gain_scale': 1.1481252625939844, 'gae_lambda': 0.9288794832018942, 'init_std': 0.8089250992316933, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+  [trial 76 seed 0] it   20/123 steps    81920 train    -124.0 eval     -94.6
+  [trial 76 seed 0] it   40/123 steps   163840 train    -103.2 eval     -93.0
+  [trial 76 seed 0] it   60/123 steps   245760 train    -106.2 eval     -91.1
+  [trial 76 seed 0] it   80/123 steps   327680 train    -100.8 eval     -90.3
+  [trial 76 seed 0] it  100/123 steps   409600 train    -101.4 eval     -90.3
+  [trial 76 seed 0] it  120/123 steps   491520 train    -105.5 eval     -90.2
+  [trial 76 seed 0] it  123/123 steps   503808 train    -101.8 eval     -90.2
+[I 2026-10-20 12:03:40,409] Trial 76 finished with value: -90.23333333333333 and parameters: {'alpha': 68.53827502660839, 'sim_steps': 32, 'in_gain_scale': 1.3011799410269915, 'hid_gain_scale': 0.7420967234044398, 'gae_lambda': 0.9261617853080336, 'init_std': 0.3178265882387608, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+  [trial 96 seed 0] it   20/123 steps    81920 train    -130.6 eval     -98.4
+  [trial 96 seed 0] it   40/123 steps   163840 train    -107.9 eval     -93.4
+  [trial 96 seed 0] it   60/123 steps   245760 train     -97.0 eval     -91.6
+  [trial 96 seed 0] it   80/123 steps   327680 train    -104.5 eval     -90.5
+  [trial 96 seed 0] it  100/123 steps   409600 train    -102.5 eval     -90.1
+  [trial 96 seed 0] it  120/123 steps   491520 train    -101.7 eval     -90.2
+  [trial 96 seed 0] it  123/123 steps   503808 train     -98.8 eval     -90.2
+[I 2026-10-20 12:10:22,958] Trial 96 finished with value: -90.16666666666667 and parameters: {'alpha': 18.376915765929166, 'sim_steps': 16, 'in_gain_scale': 1.5303362270490044, 'hid_gain_scale': 0.9027641043318563, 'gae_lambda': 0.935837994159656, 'init_std': 0.8740264028232253, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+  [trial 113 seed 0] it   20/123 steps    81920 train    -125.5 eval     -93.7
+  [trial 113 seed 0] it   40/123 steps   163840 train    -102.0 eval     -91.7
+  [trial 113 seed 0] it   60/123 steps   245760 train    -106.8 eval     -90.2
+  [trial 113 seed 0] it   80/123 steps   327680 train    -103.3 eval     -90.1
+  [trial 113 seed 0] it  100/123 steps   409600 train     -96.7 eval     -90.1
+  [trial 113 seed 0] it  120/123 steps   491520 train     -97.0 eval     -90.2
+  [trial 113 seed 0] it  123/123 steps   503808 train     -98.8 eval     -90.2
+[I 2026-10-20 12:16:48,115] Trial 113 finished with value: -90.16666666666667 and parameters: {'alpha': 20.608485804106564, 'sim_steps': 16, 'in_gain_scale': 1.5050815819697145, 'hid_gain_scale': 1.0839219413805359, 'gae_lambda': 0.9300034532878485, 'init_std': 0.915290350930401, 'gamma': 0.99}. Best is trial 0 with value: -90.09999999999998.
+
+mejor trial #0: -90.1  --alpha 25 --sim-steps 16 --in-gain 10 --hid-gain 40 --gae-lambda 0.95 --init-std 0.5 --gamma 0.99

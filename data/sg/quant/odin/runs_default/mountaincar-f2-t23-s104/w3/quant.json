@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_default/mountaincar-f2-t23-s104/final.pt",
+  "weight_rmse": 0.04118621609946412,
+  "dale_twins": 124,
+  "odin_neurons": 257,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.23037517070770264,
+      "w_max": 1.6126261949539185,
+      "numel": 128,
+      "sq_err": 0.5121755599975586,
+      "n_unique": 11,
+      "dale_twins": 2
+    },
+    "fcs.1.weight": {
+      "step": 0.07960337400436401,
+      "w_max": 0.5572236180305481,
+      "numel": 4096,
+      "sq_err": 2.1741089820861816,
+      "n_unique": 14,
+      "dale_twins": 64
+    },
+    "out.weight": {
+      "step": 0.12841951847076416,
+      "w_max": 0.8989366292953491,
+      "numel": 192,
+      "sq_err": 0.23590445518493652,
+      "n_unique": 14,
+      "dale_twins": 58
+    }
+  }
+}

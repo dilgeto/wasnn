@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_default/acrobot-f2-t39-s102/final.pt",
+  "weight_rmse": 0.0412398258338305,
+  "dale_twins": 70,
+  "odin_neurons": 205,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.15446129867008754,
+      "w_max": 1.0812290906906128,
+      "numel": 384,
+      "sq_err": 0.7953758239746094,
+      "n_unique": 14,
+      "dale_twins": 6
+    },
+    "fcs.1.weight": {
+      "step": 0.1613330159868513,
+      "w_max": 1.129331111907959,
+      "numel": 4096,
+      "sq_err": 8.84730052947998,
+      "n_unique": 14,
+      "dale_twins": 64
+    },
+    "out.weight": {
+      "step": 0.220103280884879,
+      "w_max": 1.5407229661941528,
+      "numel": 64,
+      "sq_err": 0.2629848122596741,
+      "n_unique": 15,
+      "dale_twins": 0
+    }
+  }
+}

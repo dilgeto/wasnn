@@ -1,0 +1,30 @@
+{
+  "bits": 4,
+  "scheme": "symmetric-per-layer-round",
+  "include_bias": false,
+  "source": "runs_neuronas/disc_mc-p3-rank1-s102/final.pt",
+  "weight_rmse": 0.04084623166522234,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.17568411145891463,
+      "w_max": 1.2297887802124023,
+      "numel": 32,
+      "sq_err": 0.07050780951976776,
+      "n_unique": 11
+    },
+    "fcs.1.weight": {
+      "step": 0.18258544376918248,
+      "w_max": 1.2780981063842773,
+      "numel": 240,
+      "sq_err": 0.676690399646759,
+      "n_unique": 12
+    },
+    "out.weight": {
+      "step": 0.17554778712136404,
+      "w_max": 1.2288345098495483,
+      "numel": 45,
+      "sq_err": 0.10270930826663971,
+      "n_unique": 13
+    }
+  }
+}

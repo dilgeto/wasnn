@@ -1,0 +1,100 @@
+[I 2026-10-20 10:09:13,719] Using an existing study with `study_name='carrace-f1'` instead of creating a new one.
+estudio carrace-f1: buscando ['actor_lr', 'critic_lr', 'ent_coef', 'minibatch', 'epochs', 'beta']
+  base: --device cpu --threads 1 --env CarTrack
+  CarTrack · 2000000 pasos/trial · 1 semilla(s) · pruner median (warmup 5) · puntuación last-k
+/home/DIINF/ctorresu/surrogate-gradient-rl/sgrl/ppo.py:269: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  std=float(self.agent.log_std.exp().mean()),
+  [trial 9 seed 0] it   20/489 steps    81920 train     135.2 eval     119.7
+  [trial 9 seed 0] it   40/489 steps   163840 train     106.3 eval     128.4
+  [trial 9 seed 0] it   60/489 steps   245760 train     153.6 eval     158.1
+  [trial 9 seed 0] it   80/489 steps   327680 train     199.9 eval     232.2
+  [trial 9 seed 0] it  100/489 steps   409600 train     267.6 eval     272.1
+  [trial 9 seed 0] it  120/489 steps   491520 train     250.0 eval     238.8
+  [trial 9 seed 0] it  140/489 steps   573440 train     251.4 eval     253.1
+  [trial 9 seed 0] it  160/489 steps   655360 train     354.7 eval     252.7
+  [trial 9 seed 0] it  180/489 steps   737280 train     316.6 eval     252.1
+  [trial 9 seed 0] it  200/489 steps   819200 train     294.3 eval     253.6
+  [trial 9 seed 0] it  220/489 steps   901120 train     292.3 eval     266.8
+  [trial 9 seed 0] it  240/489 steps   983040 train     299.2 eval     287.8
+  [trial 9 seed 0] it  260/489 steps  1064960 train     347.9 eval     298.9
+  [trial 9 seed 0] it  280/489 steps  1146880 train     311.5 eval     241.7
+  [trial 9 seed 0] it  300/489 steps  1228800 train     231.6 eval     297.7
+  [trial 9 seed 0] it  320/489 steps  1310720 train     279.0 eval     320.0
+  [trial 9 seed 0] it  340/489 steps  1392640 train     270.8 eval     302.3
+  [trial 9 seed 0] it  360/489 steps  1474560 train     280.7 eval     254.5
+  [trial 9 seed 0] it  380/489 steps  1556480 train     350.6 eval     331.1
+  [trial 9 seed 0] it  400/489 steps  1638400 train     352.4 eval     319.0
+  [trial 9 seed 0] it  420/489 steps  1720320 train     320.1 eval     330.1
+  [trial 9 seed 0] it  440/489 steps  1802240 train     396.0 eval     399.3
+  [trial 9 seed 0] it  460/489 steps  1884160 train     589.0 eval     383.8
+  [trial 9 seed 0] it  480/489 steps  1966080 train     341.6 eval     361.7
+  [trial 9 seed 0] it  489/489 steps  2002944 train     387.2 eval     361.2
+[I 2026-10-20 10:25:11,793] Trial 9 finished with value: 368.9029729806587 and parameters: {'actor_lr': 0.0006850624998335457, 'critic_lr': 0.0004251891795563398, 'ent_coef': 0.00032239340904247337, 'minibatch': 512, 'epochs': 7, 'beta': 0.8251176848607028}. Best is trial 4 with value: 1000.1454279822552.
+  [trial 22 seed 0] it   20/489 steps    81920 train      80.0 eval      83.0
+  [trial 22 seed 0] it   40/489 steps   163840 train     124.0 eval     134.1
+  [trial 22 seed 0] it   60/489 steps   245760 train      87.5 eval     135.5
+  [trial 22 seed 0] it   80/489 steps   327680 train     120.7 eval     136.7
+  [trial 22 seed 0] it  100/489 steps   409600 train     154.5 eval     165.5
+[I 2026-10-20 10:29:16,652] Trial 22 pruned. 
+  [trial 37 seed 0] it   20/489 steps    81920 train     121.6 eval      97.7
+  [trial 37 seed 0] it   40/489 steps   163840 train     111.0 eval     114.8
+  [trial 37 seed 0] it   60/489 steps   245760 train     163.1 eval     158.2
+  [trial 37 seed 0] it   80/489 steps   327680 train     118.6 eval     173.0
+  [trial 37 seed 0] it  100/489 steps   409600 train     188.1 eval     181.7
+  [trial 37 seed 0] it  120/489 steps   491520 train     201.3 eval     180.4
+[I 2026-10-20 10:33:31,276] Trial 37 pruned. 
+  [trial 54 seed 0] it   20/489 steps    81920 train     111.0 eval      74.1
+  [trial 54 seed 0] it   40/489 steps   163840 train      69.3 eval     123.1
+  [trial 54 seed 0] it   60/489 steps   245760 train     113.7 eval     130.4
+  [trial 54 seed 0] it   80/489 steps   327680 train      92.0 eval     157.6
+  [trial 54 seed 0] it  100/489 steps   409600 train     121.8 eval     155.2
+[I 2026-10-20 10:37:02,970] Trial 54 pruned. 
+  [trial 66 seed 0] it   20/489 steps    81920 train      83.1 eval     106.9
+  [trial 66 seed 0] it   40/489 steps   163840 train     156.4 eval     132.4
+  [trial 66 seed 0] it   60/489 steps   245760 train     174.4 eval     339.4
+  [trial 66 seed 0] it   80/489 steps   327680 train     358.5 eval     301.9
+  [trial 66 seed 0] it  100/489 steps   409600 train     392.9 eval     467.2
+  [trial 66 seed 0] it  120/489 steps   491520 train     329.8 eval     402.5
+  [trial 66 seed 0] it  140/489 steps   573440 train     477.3 eval     288.3
+  [trial 66 seed 0] it  160/489 steps   655360 train     677.4 eval     265.9
+  [trial 66 seed 0] it  180/489 steps   737280 train     651.4 eval     271.9
+  [trial 66 seed 0] it  200/489 steps   819200 train     457.3 eval     343.9
+  [trial 66 seed 0] it  220/489 steps   901120 train     550.2 eval     321.8
+  [trial 66 seed 0] it  240/489 steps   983040 train     707.0 eval     538.1
+  [trial 66 seed 0] it  260/489 steps  1064960 train     709.4 eval     718.9
+  [trial 66 seed 0] it  280/489 steps  1146880 train     823.7 eval     452.5
+  [trial 66 seed 0] it  300/489 steps  1228800 train     847.9 eval     683.8
+  [trial 66 seed 0] it  320/489 steps  1310720 train     977.2 eval     582.2
+  [trial 66 seed 0] it  340/489 steps  1392640 train     707.8 eval     679.4
+  [trial 66 seed 0] it  360/489 steps  1474560 train     721.3 eval     665.9
+  [trial 66 seed 0] it  380/489 steps  1556480 train    1182.8 eval     655.3
+  [trial 66 seed 0] it  400/489 steps  1638400 train     961.4 eval     803.5
+  [trial 66 seed 0] it  420/489 steps  1720320 train     642.0 eval     678.2
+  [trial 66 seed 0] it  440/489 steps  1802240 train    1056.7 eval    1058.9
+  [trial 66 seed 0] it  460/489 steps  1884160 train    1124.2 eval    1039.0
+  [trial 66 seed 0] it  480/489 steps  1966080 train    1260.3 eval     893.0
+  [trial 66 seed 0] it  489/489 steps  2002944 train    1331.9 eval    1069.0
+[I 2026-10-20 10:51:31,707] Trial 66 finished with value: 1000.3274319129096 and parameters: {'actor_lr': 0.0013458803213421391, 'critic_lr': 0.0006026214384178515, 'ent_coef': 2.2459206310460814e-05, 'minibatch': 512, 'epochs': 4, 'beta': 0.8214579381807551}. Best is trial 14 with value: 1298.9916876778534.
+  [trial 97 seed 0] it   20/489 steps    81920 train      60.7 eval     100.2
+  [trial 97 seed 0] it   40/489 steps   163840 train     101.9 eval     126.7
+  [trial 97 seed 0] it   60/489 steps   245760 train     119.4 eval     157.6
+  [trial 97 seed 0] it   80/489 steps   327680 train     170.5 eval     180.2
+  [trial 97 seed 0] it  100/489 steps   409600 train     179.9 eval     192.9
+[I 2026-10-20 10:54:46,087] Trial 97 pruned. 
+  [trial 102 seed 0] it   20/489 steps    81920 train      94.8 eval     105.9
+  [trial 102 seed 0] it   40/489 steps   163840 train     105.5 eval     163.2
+  [trial 102 seed 0] it   60/489 steps   245760 train     119.1 eval     209.9
+  [trial 102 seed 0] it   80/489 steps   327680 train     318.3 eval     205.4
+  [trial 102 seed 0] it  100/489 steps   409600 train     267.3 eval     376.9
+  [trial 102 seed 0] it  120/489 steps   491520 train     327.6 eval     359.3
+  [trial 102 seed 0] it  140/489 steps   573440 train     351.2 eval     234.7
+[I 2026-10-20 10:58:57,482] Trial 102 pruned. 
+  [trial 112 seed 0] it   20/489 steps    81920 train      91.9 eval      92.8
+  [trial 112 seed 0] it   40/489 steps   163840 train     111.4 eval     125.7
+  [trial 112 seed 0] it   60/489 steps   245760 train     212.7 eval     130.7
+  [trial 112 seed 0] it   80/489 steps   327680 train     180.6 eval     186.8
+  [trial 112 seed 0] it  100/489 steps   409600 train     211.8 eval     152.7
+[I 2026-10-20 11:02:26,583] Trial 112 pruned. 
+
+mejor trial #14: 1299.0  --actor-lr 0.000284966 --critic-lr 0.000376492 --ent-coef 0.0217226 --minibatch 2048 --epochs 9 --beta 0.79781

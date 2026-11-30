@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_default/mountaincar-f2-t0-s100/final.pt",
+  "weight_rmse": 0.04163277580691143,
+  "dale_twins": 123,
+  "odin_neurons": 256,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.21564466612679617,
+      "w_max": 1.5095126628875732,
+      "numel": 128,
+      "sq_err": 0.4346371591091156,
+      "n_unique": 10,
+      "dale_twins": 2
+    },
+    "fcs.1.weight": {
+      "step": 0.0775911978312901,
+      "w_max": 0.5431383848190308,
+      "numel": 4096,
+      "sq_err": 2.1158041954040527,
+      "n_unique": 15,
+      "dale_twins": 64
+    },
+    "out.weight": {
+      "step": 0.17117912428719656,
+      "w_max": 1.198253870010376,
+      "numel": 192,
+      "sq_err": 0.41813772916793823,
+      "n_unique": 14,
+      "dale_twins": 57
+    }
+  }
+}

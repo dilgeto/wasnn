@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs/car-p3-rank1-s110/final.pt",
+  "weight_rmse": 0.03654481689191041,
+  "dale_twins": 8,
+  "odin_neurons": 24,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.1676140512738909,
+      "w_max": 1.1732983589172363,
+      "numel": 27,
+      "sq_err": 0.051597319543361664,
+      "n_unique": 9,
+      "dale_twins": 6
+    },
+    "fcs.1.weight": {
+      "step": 0.11946008886609759,
+      "w_max": 0.8362206220626831,
+      "numel": 6,
+      "sq_err": 0.007099837530404329,
+      "n_unique": 5,
+      "dale_twins": 1
+    },
+    "out.weight": {
+      "step": 0.2840534448623657,
+      "w_max": 1.98837411403656,
+      "numel": 4,
+      "sq_err": 0.0070381369441747665,
+      "n_unique": 3,
+      "dale_twins": 1
+    }
+  }
+}

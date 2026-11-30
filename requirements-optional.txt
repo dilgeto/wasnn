@@ -1,0 +1,3 @@
+# Optional extras for wann_snn/scripts. Install with:  .venv/bin/pip install -r requirements-optional.txt
+pyvis>=0.3          # graph_network.py: interactive HTML view of an evolved topology
+torch               # compare_with_aihwkit.py (together with an aihwkit source tree: --aihwkit-src <clone of IBM/aihwkit>)

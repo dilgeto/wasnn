@@ -1,0 +1,12 @@
+{
+  "alg_probMoo": 0.12,
+  "prob_addConn": 0.3,
+  "prob_addNode": 0.2,
+  "prob_enable": 0.1,
+  "prob_mutAct": 0.19,
+  "prob_initEnable": 0.22,
+  "select_cullRatio": 0.29,
+  "select_eliteRatio": 0.06,
+  "select_tournSize": 8,
+  "save_mod": 99999
+}

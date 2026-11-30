@@ -1,0 +1,17 @@
+{
+  "alg_probMoo": 0.6,
+  "prob_addConn": 0.34,
+  "prob_addNode": 0.34,
+  "prob_enable": 0.11,
+  "prob_mutAct": 0.69,
+  "prob_initEnable": 0.38,
+  "select_cullRatio": 0.41,
+  "select_eliteRatio": 0.32,
+  "select_tournSize": 8,
+  "maxGen": 128,
+  "popSize": 96,
+  "alg_nVals": 6,
+  "alg_nReps": 2,
+  "bestReps": 5,
+  "save_mod": 16
+}

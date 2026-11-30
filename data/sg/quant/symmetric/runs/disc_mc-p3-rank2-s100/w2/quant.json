@@ -1,0 +1,30 @@
+{
+  "bits": 2,
+  "scheme": "symmetric-per-layer-round",
+  "include_bias": false,
+  "source": "runs/disc_mc-p3-rank2-s100/final.pt",
+  "weight_rmse": 0.29132837887621543,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 1.1817597150802612,
+      "w_max": 1.1817597150802612,
+      "numel": 28,
+      "sq_err": 3.116758346557617,
+      "n_unique": 3
+    },
+    "fcs.1.weight": {
+      "step": 0.9467787742614746,
+      "w_max": 0.9467787742614746,
+      "numel": 42,
+      "sq_err": 3.363044500350952,
+      "n_unique": 3
+    },
+    "out.weight": {
+      "step": 6.337300777435303,
+      "w_max": 6.337300777435303,
+      "numel": 9,
+      "sq_err": 28.97222137451172,
+      "n_unique": 3
+    }
+  }
+}

@@ -1,0 +1,90 @@
+/home/DIINF/ctorresu/surrogate-gradient-rl/scripts/optuna_report.py:91: UserWarning: PedAnovaImportanceEvaluator computes the importances of params to achieve low `target` values. If this is not what you want, please modify target, e.g., by multiplying the output by -1.
+  imp = optuna.importance.get_param_importances(study, target=lambda t: t.value if t.state == COMPLETE else None)
+acrobot-f2: 53 completos, 75 podados, 0 otros
+base (fija): --device cpu --threads 1 --env Acrobot --reward-shaping 10 --actor-lr 0.00279762 --critic-lr 0.0024737 --ent-coef 0.0295786 --minibatch 256 --epochs 8 --beta 0.754328
+buscado: alpha,sim_steps,in_gain_scale,hid_gain_scale,gae_lambda,init_std,gamma  ·  semillas/trial: 1  ·  puntuación = media de toda la curva
+
+   #     valor        alpha    sim_steps  in_gain_scale  hid_gain_scale   gae_lambda     init_std        gamma
+   0     -79.6           25           16            1            1         0.95          0.5         0.99
+  13     -80.9        51.43           16        1.111        1.543       0.9617       0.9221         0.99
+  74     -81.6         19.2           16        1.062        1.037       0.9335       0.3757         0.99
+  39     -82.1         15.1           16         1.22        1.138       0.9283       0.4988         0.99
+ 127     -82.6        20.28           16       0.9015       0.8366       0.9659       0.8937         0.99
+  82     -82.7        46.28           16        0.997        1.733       0.9618        0.943         0.99
+  28     -83.0        17.05           16        1.841        0.816       0.9458         0.38         0.99
+  55     -83.0        69.74           16        0.861        1.711       0.9655       0.9042         0.99
+   2     -83.1        20.36           16         1.81       0.8199       0.9325       0.2423         0.99
+  78     -83.1        22.93           16        1.679       0.7161       0.9432       0.3524         0.99
+
+importancia de cada parámetro (fANOVA):
+  in_gain_scale    0.43
+  gae_lambda       0.17
+  hid_gain_scale   0.12
+  init_std         0.10
+  gamma            0.07
+  alpha            0.06
+  sim_steps        0.05
+
+mejor: python -m sgrl.train --device cpu --threads 1 --env Acrobot --reward-shaping 10 --actor-lr 0.00279762 --critic-lr 0.0024737 --ent-coef 0.0295786 --minibatch 256 --epochs 8 --beta 0.754328 --alpha 25 --sim-steps 16 --in-gain 10 --hid-gain 40 --gae-lambda 0.95 --init-std 0.5 --gamma 0.99 --seed 1 --name acrobot-f2-best
+
+validación: 55 corridas (5 trials x 11 semillas), 55 a la vez
+  [1/55] acrobot-f2-t39-s102: -71.8
+  [2/55] acrobot-f2-t74-s107: -85.8
+  [3/55] acrobot-f2-t74-s101: -84.7
+  [4/55] acrobot-f2-t39-s110: -72.2
+  [5/55] acrobot-f2-t0-s109: -76.0
+  [6/55] acrobot-f2-t39-s107: -84.0
+  [7/55] acrobot-f2-t74-s110: -87.3
+  [8/55] acrobot-f2-t0-s110: -79.6
+  [9/55] acrobot-f2-t0-s100: -91.0
+  [10/55] acrobot-f2-t127-s107: -86.0
+  [11/55] acrobot-f2-t0-s104: -74.2
+  [12/55] acrobot-f2-t13-s102: -81.8
+  [13/55] acrobot-f2-t127-s105: -84.2
+  [14/55] acrobot-f2-t39-s106: -87.0
+  [15/55] acrobot-f2-t39-s108: -83.2
+  [16/55] acrobot-f2-t13-s108: -84.3
+  [17/55] acrobot-f2-t127-s108: -84.4
+  [18/55] acrobot-f2-t74-s108: -80.0
+  [19/55] acrobot-f2-t39-s105: -79.8
+  [20/55] acrobot-f2-t0-s102: -81.4
+  [21/55] acrobot-f2-t127-s103: -79.9
+  [22/55] acrobot-f2-t74-s105: -73.0
+  [23/55] acrobot-f2-t0-s103: -88.8
+  [24/55] acrobot-f2-t13-s109: -84.1
+  [25/55] acrobot-f2-t39-s109: -84.1
+  [26/55] acrobot-f2-t127-s109: -87.6
+  [27/55] acrobot-f2-t0-s101: -76.5
+  [28/55] acrobot-f2-t74-s106: -75.8
+  [29/55] acrobot-f2-t0-s107: -78.0
+  [30/55] acrobot-f2-t13-s107: -80.8
+  [31/55] acrobot-f2-t74-s100: -72.8
+  [32/55] acrobot-f2-t74-s103: -81.9
+  [33/55] acrobot-f2-t127-s100: -76.1
+  [34/55] acrobot-f2-t13-s101: -93.3
+  [35/55] acrobot-f2-t0-s108: -83.1
+  [36/55] acrobot-f2-t127-s106: -76.5
+  [37/55] acrobot-f2-t74-s109: -86.7
+  [38/55] acrobot-f2-t39-s104: -76.5
+  [39/55] acrobot-f2-t13-s100: -85.2
+  [40/55] acrobot-f2-t0-s106: -79.7
+  [41/55] acrobot-f2-t127-s101: -85.8
+  [42/55] acrobot-f2-t74-s102: -75.0
+  [43/55] acrobot-f2-t127-s102: -78.2
+  [44/55] acrobot-f2-t13-s110: -86.5
+  [45/55] acrobot-f2-t39-s103: -80.0
+  [46/55] acrobot-f2-t13-s104: -92.0
+  [47/55] acrobot-f2-t13-s105: -80.1
+  [48/55] acrobot-f2-t39-s100: -81.0
+  [49/55] acrobot-f2-t13-s106: -82.9
+  [50/55] acrobot-f2-t127-s110: -75.1
+  [51/55] acrobot-f2-t0-s105: -83.7
+  [52/55] acrobot-f2-t74-s104: -77.0
+  [53/55] acrobot-f2-t39-s101: -80.0
+  [54/55] acrobot-f2-t127-s104: -85.5
+  [55/55] acrobot-f2-t13-s103: -88.7
+trial 0: búsqueda -79.6 -> validación -81.1 ± 5.0 (11/11 semillas)
+trial 13: búsqueda -80.9 -> validación -85.4 ± 4.2 (11/11 semillas)
+trial 74: búsqueda -81.6 -> validación -80.0 ± 5.3 (11/11 semillas)
+trial 39: búsqueda -82.1 -> validación -80.0 ± 4.6 (11/11 semillas)
+trial 127: búsqueda -82.6 -> validación -81.8 ± 4.4 (11/11 semillas)

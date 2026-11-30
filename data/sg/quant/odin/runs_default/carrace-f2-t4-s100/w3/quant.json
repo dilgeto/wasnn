@@ -1,0 +1,36 @@
+{
+  "bits": 3,
+  "scheme": "odin",
+  "granularity": "per-layer",
+  "include_bias": false,
+  "source": "runs_default/carrace-f2-t4-s100/final.pt",
+  "weight_rmse": 0.041325672426132096,
+  "dale_twins": 91,
+  "odin_neurons": 230,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.08228048256465367,
+      "w_max": 0.5759633779525757,
+      "numel": 576,
+      "sq_err": 0.32591643929481506,
+      "n_unique": 15,
+      "dale_twins": 9
+    },
+    "fcs.1.weight": {
+      "step": 0.07995858362742833,
+      "w_max": 0.5597100853919983,
+      "numel": 4096,
+      "sq_err": 2.1927497386932373,
+      "n_unique": 14,
+      "dale_twins": 64
+    },
+    "out.weight": {
+      "step": 0.06962025591305324,
+      "w_max": 0.4873417913913727,
+      "numel": 128,
+      "sq_err": 0.05120495334267616,
+      "n_unique": 13,
+      "dale_twins": 18
+    }
+  }
+}

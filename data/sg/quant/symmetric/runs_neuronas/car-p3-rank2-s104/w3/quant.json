@@ -1,0 +1,30 @@
+{
+  "bits": 3,
+  "scheme": "symmetric-per-layer-round",
+  "include_bias": false,
+  "source": "runs_neuronas/car-p3-rank2-s104/final.pt",
+  "weight_rmse": 0.08815372440961727,
+  "tensors": {
+    "fcs.0.weight": {
+      "step": 0.20312796036402384,
+      "w_max": 0.6093838810920715,
+      "numel": 72,
+      "sq_err": 0.1776312291622162,
+      "n_unique": 7
+    },
+    "fcs.1.weight": {
+      "step": 0.28397975365320843,
+      "w_max": 0.8519392609596252,
+      "numel": 56,
+      "sq_err": 0.3636935353279114,
+      "n_unique": 7
+    },
+    "out.weight": {
+      "step": 1.2021461327870686,
+      "w_max": 3.606438398361206,
+      "numel": 14,
+      "sq_err": 1.6135671138763428,
+      "n_unique": 5
+    }
+  }
+}

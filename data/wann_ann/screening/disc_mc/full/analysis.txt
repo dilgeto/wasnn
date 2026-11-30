@@ -1,0 +1,59 @@
+==================================================================
+  Full-budget analysis — run: disc_mc
+==================================================================
+
+Phase 2: 20/20 successful trials   peak range [-86.9000, -78.1000]
+
+── Top 5 configs (Phase 2) ──
+ trial  peak_fitness  alg_probMoo  prob_addConn  prob_addNode  prob_enable  prob_mutAct  prob_initEnable  select_cullRatio  select_eliteRatio  select_tournSize
+    10      -78.1000       0.2000        0.2800        0.2600       0.1900       0.2200           0.2100            0.1600             0.1000                10
+     4      -78.2000       0.4500        0.3300        0.2900       0.1800       0.2400           0.3000            0.3700             0.0700                13
+     2      -78.6000       0.5600        0.4500        0.2900       0.2000       0.2800           0.3900            0.1000             0.2800                 6
+     7      -78.6000       0.6200        0.3400        0.2900       0.2300       0.3300           0.2800            0.2600             0.1600                13
+     9      -78.9000       0.1900        0.4000        0.2800       0.2500       0.1900           0.2300            0.4300             0.2500                13
+
+── Spearman ρ  (Phase 2, |ρ| descending) ──
+  Parameter                                  ρ     p-val  sig
+  prob_addNode                          +0.602    0.0049  **
+  prob_initEnable                       +0.307    0.1881    
+  alg_probMoo                           +0.271    0.2477    
+  select_eliteRatio                     +0.237    0.3134    
+  prob_addConn                          +0.131    0.5834    
+  prob_enable                           +0.088    0.7112    
+  prob_mutAct                           +0.051    0.8298    
+  select_tournSize                      +0.036    0.8791    
+  select_cullRatio                      -0.006    0.9797    
+
+── Random-Forest importance  (Phase 2) ──
+  Parameter                               Gini       Perm     ±std
+  prob_addNode                          0.3422    +0.4552   0.1138
+  select_eliteRatio                     0.1028    +0.0951   0.0156
+  alg_probMoo                           0.1018    +0.0917   0.0151
+  select_tournSize                      0.0955    +0.0803   0.0355
+  select_cullRatio                      0.0869    +0.0576   0.0154
+  prob_mutAct                           0.0856    +0.0816   0.0302
+  prob_initEnable                       0.0689    +0.0434   0.0097
+  prob_addConn                          0.0684    +0.0607   0.0123
+  prob_enable                           0.0479    +0.0380   0.0073
+
+── Phase 3 Validation ──
+  Rank        Mean     ±Std       Min       Max  n_ok
+  0       -74.4909   3.6942  -80.7000  -69.6000    11
+  1       -74.5636   2.4072  -77.7000  -71.8000    11
+  2       -74.8545   3.4881  -80.3000  -70.6000    11
+
+── Best validated config (rank 0) ──
+  mean=-74.4909  std=3.6942  min=-80.7000  max=-69.6000
+  orig_mean                             -82.9000
+  orig_std                              2.5385
+  alg_probMoo                           0.2000
+  prob_addConn                          0.2800
+  prob_addNode                          0.2600
+  prob_enable                           0.1900
+  prob_mutAct                           0.2200
+  prob_initEnable                       0.2100
+  select_cullRatio                      0.1600
+  select_eliteRatio                     0.1000
+  select_tournSize                      10.0000
+
+==================================================================

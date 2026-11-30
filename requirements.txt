@@ -1,0 +1,14 @@
+# Python dependencies of the scripts in wann_snn/, wann_ann/ and snn/: screening, revalidation, bootstrap,
+# memristor-noise sweeps and figures. They are NOT needed to compile or to run the C++ binaries.
+#   make venv           creates .venv and installs this file
+# For the surrogate-gradient code (sg/) see sg/requirements.txt; for optional tools see requirements-optional.txt.
+#
+# The versions in brackets are the ones the repository was developed with. The lower bounds are not
+# exhaustively tested (only matplotlib>=3.9 is known to be required: Axes.boxplot(tick_labels=...)).
+numpy>=2.0          # [2.5]
+pandas>=2.2         # [3.0]
+scipy>=1.13         # [1.18]  bootstrap, Mann-Whitney tests
+matplotlib>=3.9     # [3.11]  all figures
+optuna>=4.0         # [5.0]   hyperparameter screening (TPE)
+scikit-learn>=1.5   # [1.9]   random-forest / permutation importances of the screening
+graphviz>=0.20      # [0.21]  network topology plots (also needs the Graphviz `dot` program from the OS)
