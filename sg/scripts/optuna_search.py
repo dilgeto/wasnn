@@ -1,27 +1,27 @@
-"""Búsqueda de hiperparámetros con Optuna (actor LIF, PPO, sin ruido de memristores).
+"""Hyperparameter search with Optuna (LIF actor, PPO, no memristor noise).
 
-    # fase 1 (por defecto): PPO + beta, con el resto de flags fijos como en sgrl.train
+    # phase 1 (default): PPO + beta, with the remaining flags fixed as in sgrl.train
     python scripts/optuna_search.py --study pend-f1 --n-trials 50 -- \
         --env Pendulum --steps 300000 --gamma 0.9 --device cuda --threads 1
 
-    # fase 2: fija lo mejor de la fase 1 como flags base y busca surrogado/ganancias/T
+    # phase 2: fixes the best of phase 1 as base flags and searches surrogate/gains/T
     python scripts/optuna_search.py --study pend-f2 --phase 2 --n-trials 40 -- \
         --env Pendulum --steps 300000 --gamma 0.9 --actor-lr 1e-3 ...
 
-Todo lo que va tras `--` son flags de `sgrl.train` (la configuración base, que no se busca). Los
-parámetros que sí se buscan se añaden después y ganan. Varios procesos pueden compartir el estudio
-(mismo `--study` y `--storage`) para repartir trials; con la GPU de la RTX 2050 no pases de ~3.
+Everything after `--` is flags of `sgrl.train` (the base configuration, which is not searched). The
+parameters that are searched are appended afterwards and override. Several processes can share the study
+(same `--study` and `--storage`) to split trials; with the RTX 2050 GPU do not go beyond ~3.
 
-La puntuación de un trial (`--score`) es la media de las últimas `--last-k` evaluaciones deterministas
-(con pesos nominales; `last-k`) o la media de toda la curva de evaluación (`auc`, premia aprender
-rápido y no se satura cuando varios trials llegan al máximo), promediada sobre `--seeds-per-trial`
-semillas (las mismas en todos los trials). El pruner sólo actúa durante la primera semilla.
-Algunas tareas traen valores por defecto propios para --score, --seeds-per-trial, --pruner y
---warmup-evals (TASK_DEFAULTS); los flags explícitos ganan. Resultados: scripts/optuna_report.py.
+A trial's score (`--score`) is the mean of the last `--last-k` deterministic evaluations
+(with nominal weights; `last-k`) or the mean of the whole evaluation curve (`auc`, rewards learning
+fast and does not saturate when several trials reach the maximum), averaged over `--seeds-per-trial`
+seeds (the same in all trials). The pruner only acts during the first seed.
+Some tasks bring their own defaults for --score, --seeds-per-trial, --pruner and
+--warmup-evals (TASK_DEFAULTS); explicit flags win. Results: scripts/optuna_report.py.
 
-Con `--aim-repo aim://host:53800` cada trial es un run de Aim (experimento = nombre del estudio, nombre
-`<study>/trial-<n>`, hparams = parámetros del trial); las semillas van como contexto {seed: s}. Si Aim
-falla (servidor caído) se avisa una vez y la búsqueda sigue.
+With `--aim-repo aim://host:53800` each trial is an Aim run (experiment = study name, name
+`<study>/trial-<n>`, hparams = the trial's parameters); the seeds go as context {seed: s}. If Aim
+fails (server down) a warning is given once and the search continues.
 """
 from __future__ import annotations
 
@@ -40,21 +40,21 @@ from sgrl.ppo import evaluate
 from sgrl.snn import DEFAULT_ALPHA, DEFAULT_GAIN
 from sgrl.train import build, parse_args
 
-# nombre del parámetro -> (flags de sgrl.train que produce, función que lo sortea)
-# Los rangos están justificados en la conversación de diseño: fase 1 = lo que más mueve el resultado.
-# Valores por defecto de la búsqueda según la tarea (los flags explícitos ganan).
-#  Acrobot: la puntuación se satura (≈ -16) en cuanto resuelve, así que se mide la curva entera.
-#  MountainCarDiscrete: el resultado es casi binario (encuentra la meta o no) -> 3 semillas, y sin poda
-#     porque un trial que aún no la encontró puede hacerlo después.
-#  CarTrack: las curvas despegan tarde (la 1.ª evaluación ronda 30-40 y luego sube a 500+).
+# parameter name -> (sgrl.train flags it produces, function that samples it)
+# The ranges are justified in the design discussion: phase 1 = what moves the result the most.
+# Search defaults by task (explicit flags win).
+#  Acrobot: the score saturates (≈ -16) as soon as it solves it, so the whole curve is measured.
+#  MountainCarDiscrete: the result is almost binary (finds the goal or not) -> 3 seeds, and no pruning
+#     because a trial that has not found it yet may do so later.
+#  CarTrack: the curves take off late (the 1st evaluation is around 30-40 and then rises to 500+).
 TASK_DEFAULTS = {
     "Acrobot": dict(score="auc"),
     "MountainCarDiscrete": dict(seeds_per_trial=3, pruner="none"),
     "CarTrack": dict(warmup_evals=5),
 }
 GLOBAL_DEFAULTS = dict(score="last-k", seeds_per_trial=1, pruner="median", warmup_evals=2)
-MINIBATCHES = (256, 512, 1024, 2048, 4096)  # 4096: los lotes grandes (64 entornos x 128 pasos = 8192)
-ENT_COEF_RANGE = (1e-5, 5e-2)  # MountainCar usa 0.02 en su preset
+MINIBATCHES = (256, 512, 1024, 2048, 4096)  # 4096: the large batches (64 environments x 128 steps = 8192)
+ENT_COEF_RANGE = (1e-5, 5e-2)  # MountainCar uses 0.02 in its preset
 
 PHASE1 = ("actor_lr", "critic_lr", "ent_coef", "minibatch", "epochs", "beta")
 PHASE2 = ("alpha", "sim_steps", "in_gain_scale", "hid_gain_scale", "gae_lambda", "init_std", "gamma")
@@ -88,11 +88,11 @@ def _suggest(trial: optuna.Trial, name: str) -> list[str]:
         return ["--init-std", f"{f(name, 0.2, 1.0):.6g}"]
     if name == "gamma":
         return ["--gamma", str(trial.suggest_categorical(name, [0.9, 0.95, 0.99]))]
-    raise ValueError(f"parámetro desconocido: {name}")
+    raise ValueError(f"unknown parameter: {name}")
 
 
 def _baseline(name: str, base) -> object | None:
-    """Valor de la config base para encolarlo como primer trial (None si no cabe en el rango)."""
+    """Base config value to enqueue it as the first trial (None if it does not fit the range)."""
     clamp = lambda v, lo, hi: min(max(v, lo), hi)
     if name == "actor_lr":
         return clamp(base.actor_lr, 1e-4, 3e-3)
@@ -123,16 +123,16 @@ def _baseline(name: str, base) -> object | None:
 
 
 class _Recorder:
-    """Sustituye a optuna.Trial para listar el rango de cada parámetro sin duplicar las definiciones de _suggest."""
+    """Replaces optuna.Trial to list each parameter's range without duplicating the _suggest definitions."""
 
     spec = ""
 
     def suggest_float(self, name, low, high, log=False):
-        self.spec = f"{low:g} … {high:g}" + ("  (escala log)" if log else "")
+        self.spec = f"{low:g} … {high:g}" + ("  (log scale)" if log else "")
         return low
 
     def suggest_int(self, name, low, high):
-        self.spec = f"{low} … {high}  (entero)"
+        self.spec = f"{low} … {high}  (integer)"
         return low
 
     def suggest_categorical(self, name, choices):
@@ -141,22 +141,22 @@ class _Recorder:
 
 
 def print_plan(args, base, base_argv: list[str], params: tuple[str, ...]):
-    """Qué se va a probar: parámetros con su rango, configuración base y ajustes de cada trial."""
-    print(f"  Base fija: {shlex.join(base_argv)}")
-    print(f"  Se prueba ({len(params)} parámetros):")
+    """What will be tried: parameters with their range, base configuration and settings of each trial."""
+    print(f"  Fixed base: {shlex.join(base_argv)}")
+    print(f"  Trying ({len(params)} parameters):")
     for p in params:
         rec = _Recorder()
         _suggest(rec, p)
-        note = "  [multiplica la ganancia por defecto]" if p.endswith("_gain_scale") else ""
+        note = "  [multiplies the default gain]" if p.endswith("_gain_scale") else ""
         print(f"    {p:<15s} {rec.spec}{note}")
-    print(f"  Cada trial: {base.env}, {base.steps:,} pasos · {args.seeds_per_trial} semilla(s) · puntuación {args.score}"
-          f"{'' if args.score == 'auc' else f' (últimas {args.last_k} evaluaciones)'} · poda {args.pruner}")
+    print(f"  Each trial: {base.env}, {base.steps:,} steps · {args.seeds_per_trial} seed(s) · score {args.score}"
+          f"{'' if args.score == 'auc' else f' (last {args.last_k} evaluations)'} · pruning {args.pruner}")
     if not args.no_baseline:
         vals = {p: _baseline(p, base) for p in params}
         txt = ", ".join(f"{p}={v:.4g}" for p, v in vals.items() if v is not None)
-        print(f"  Trial 0 (si el estudio es nuevo): la configuración base como referencia -> {txt}")
-    print(f"  Mientras haya menos de {args.n_startup_trials} trials terminados, cada trial nuevo se sortea al azar (con N procesos en paralelo,"
-          f" los primeros N); después TPE propone cada uno según los resultados ya terminados.")
+        print(f"  Trial 0 (if the study is new): the base configuration as a reference -> {txt}")
+    print(f"  While fewer than {args.n_startup_trials} trials have finished, each new trial is drawn at random (with N parallel processes,"
+          f" the first N); after that TPE proposes each one from the results already finished.")
 
 
 class DeadNetwork(optuna.TrialPruned):
@@ -164,12 +164,12 @@ class DeadNetwork(optuna.TrialPruned):
 
 
 class AimTrial:
-    """Run de Aim de un trial de Optuna. Todo error de red se degrada a un aviso: no tumba el trial."""
+    """Aim run of an Optuna trial. Every network error is downgraded to a warning: it does not take the trial down."""
 
     def __init__(self, repo: str, experiment: str, trial: optuna.Trial, base_argv: list[str]):
         self.run = None
         try:
-            import aim  # import tardío: sin --aim-repo no hace falta tenerlo
+            import aim  # late import: without --aim-repo it is not needed
             self.run = aim.Run(repo=repo, experiment=experiment, system_tracking_interval=None,
                                log_system_params=False)
             self.run.name = f"{experiment}/trial-{trial.number}"
@@ -179,7 +179,7 @@ class AimTrial:
             self._warn(e)
 
     def _warn(self, e: Exception):
-        print(f"  [aim] desactivado: {type(e).__name__}: {e}", flush=True)
+        print(f"  [aim] disabled: {type(e).__name__}: {e}", flush=True)
         self.run = None
 
     def track(self, seed: int, step: int, **metrics: float):
@@ -205,7 +205,7 @@ class AimTrial:
 
 
 def run_seed(trial: optuna.Trial, argv: list[str], seed: int, args, report: bool, aim: AimTrial | None = None) -> tuple[float, list[float]]:
-    """Entrena una semilla y devuelve (puntuación, curva de evaluación)."""
+    """Trains one seed and returns (score, evaluation curve)."""
     a = parse_args([*argv, "--seed", str(seed)])
     env, agent, ppo, cfg, _ = build(a)
     per_iter = cfg.rollout_steps * cfg.num_envs
@@ -215,14 +215,14 @@ def run_seed(trial: optuna.Trial, argv: list[str], seed: int, args, report: bool
     def log(info: dict):
         it = info["iteration"]
         if not all(math.isfinite(info[k]) for k in ("pg", "vf", "kl")):
-            raise optuna.TrialPruned(f"NaN/inf en la pérdida (iter {it})")
+            raise optuna.TrialPruned(f"NaN/inf in the loss (iter {it})")
         rates = info["rates"]
         if aim:
             aim.track(seed, info["steps"], ep_return=info["ep_return"], pg=info["pg"], vf=info["vf"], kl=info["kl"],
                       ent=info["ent"], std=info["std"], grad_norm=info["grad_norm"], sps=info["sps"],
                       rate_mean=float(np.mean(rates)) if rates else None)
         if args.dead_check and it == args.dead_check_iter and rates and (min(rates) < 1e-3 or max(rates) > 0.98):
-            raise DeadNetwork(f"red muerta/saturada, tasas por capa = {[round(r, 3) for r in rates]}")
+            raise DeadNetwork(f"dead/saturated network, rates per layer = {[round(r, 3) for r in rates]}")
         if it % a.eval_every == 0 or it == n_iter:
             ev = evaluate(agent, a.env, ppo.norm, a.eval_episodes, a.seed + 10_000, ppo.device)["return_mean"]
             evals.append(ev)
@@ -237,9 +237,9 @@ def run_seed(trial: optuna.Trial, argv: list[str], seed: int, args, report: bool
 
     try:
         ppo.learn(a.steps, log)
-    except ValueError as e:  # parámetros NaN en la distribución de la política
+    except ValueError as e:  # NaN parameters in the policy distribution
         if "invalid values" in str(e) or "nan" in str(e).lower():
-            raise optuna.TrialPruned(f"política con NaN: {e}") from e
+            raise optuna.TrialPruned(f"policy with NaN: {e}") from e
         raise
     finally:
         del ppo, agent, env
@@ -280,30 +280,30 @@ def make_objective(base_argv: list[str], params: tuple[str, ...], args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--study", required=True, help="nombre del estudio (varios procesos con el mismo nombre lo comparten)")
-    ap.add_argument("--storage", default=None, help="URL de Optuna; por defecto sqlite:///optuna/<study>.db")
-    ap.add_argument("--n-trials", type=int, default=50, help="trials de ESTE proceso")
-    ap.add_argument("--timeout", type=float, default=None, help="segundos máximos de este proceso")
+    ap.add_argument("--study", required=True, help="study name (several processes with the same name share it)")
+    ap.add_argument("--storage", default=None, help="Optuna URL; default sqlite:///optuna/<study>.db")
+    ap.add_argument("--n-trials", type=int, default=50, help="trials of THIS process")
+    ap.add_argument("--timeout", type=float, default=None, help="maximum seconds of this process")
     ap.add_argument("--phase", choices=("1", "2", "all"), default="1")
-    ap.add_argument("--params", default=None, help="lista separada por comas; sustituye a --phase "
-                    f"(opciones: {', '.join(PHASE1 + PHASE2)})")
-    ap.add_argument("--seeds-per-trial", type=int, default=None, help="def.: 1, o el de la tarea")
-    ap.add_argument("--seed", type=int, default=0, help="primera semilla de entrenamiento (las demás son seed+1, ...)")
+    ap.add_argument("--params", default=None, help="comma-separated list; replaces --phase "
+                    f"(options: {', '.join(PHASE1 + PHASE2)})")
+    ap.add_argument("--seeds-per-trial", type=int, default=None, help="default: 1, or the task's")
+    ap.add_argument("--seed", type=int, default=0, help="first training seed (the others are seed+1, ...)")
     ap.add_argument("--sampler-seed", type=int, default=None)
     ap.add_argument("--score", choices=("last-k", "auc"), default=None,
-                    help="last-k: media de las últimas k evaluaciones; auc: media de toda la curva (def.: last-k, o el de la tarea)")
+                    help="last-k: mean of the last k evaluations; auc: mean of the whole curve (default: last-k, or the task's)")
     ap.add_argument("--last-k", type=int, default=3, help="k de --score last-k")
-    ap.add_argument("--pruner", choices=("median", "hyperband", "none"), default=None, help="def.: median, o el de la tarea")
-    ap.add_argument("--n-startup-trials", type=int, default=8, help="trials completos antes de podar y de usar TPE")
-    ap.add_argument("--warmup-evals", type=int, default=None, help="evaluaciones sin podar (pruner median; def.: 2, o el de la tarea)")
-    ap.add_argument("--describe", action="store_true", help="imprime qué se va a probar y sale (no entrena ni crea el estudio)")
-    ap.add_argument("--no-baseline", action="store_true", help="no encolar la config base como primer trial")
+    ap.add_argument("--pruner", choices=("median", "hyperband", "none"), default=None, help="default: median, or the task's")
+    ap.add_argument("--n-startup-trials", type=int, default=8, help="complete trials before pruning and before using TPE")
+    ap.add_argument("--warmup-evals", type=int, default=None, help="evaluations without pruning (median pruner; default: 2, or the task's)")
+    ap.add_argument("--describe", action="store_true", help="prints what will be tried and exits (does not train or create the study)")
+    ap.add_argument("--no-baseline", action="store_true", help="do not enqueue the base config as the first trial")
     ap.add_argument("--no-dead-check", dest="dead_check", action="store_false",
-                    help="no podar redes sin disparos / saturadas a la iteración --dead-check-iter")
+                    help="do not prune networks without spikes / saturated at iteration --dead-check-iter")
     ap.add_argument("--dead-check-iter", type=int, default=3)
-    ap.add_argument("--aim-repo", default=None, help="repositorio de Aim (aim://host:53800 o ruta local); "
-                    "si se omite no se usa Aim")
-    ap.add_argument("--aim-experiment", default=None, help="experimento de Aim (por defecto, el nombre del estudio)")
+    ap.add_argument("--aim-repo", default=None, help="Aim repository (aim://host:53800 or local path); "
+                    "if omitted Aim is not used")
+    ap.add_argument("--aim-experiment", default=None, help="Aim experiment (default: the study name)")
     args, base_argv = ap.parse_known_args()
     if "--" in base_argv:
         base_argv.remove("--")
@@ -313,16 +313,16 @@ def main():
         if getattr(args, k) is None:
             setattr(args, k, v)
     if base.neuron == "ann":
-        raise SystemExit("este script busca hiperparámetros de la SNN LIF (usa --neuron lif)")
+        raise SystemExit("this script searches hyperparameters of the LIF SNN (use --neuron lif)")
     if base.train_noise_model != "none":
-        raise SystemExit("la búsqueda es sin ruido: quita --train-noise-model")
+        raise SystemExit("the search is noise-free: remove --train-noise-model")
     if base.eval_every <= 0:
         base_argv += ["--eval-every", "10"]
         base = parse_args(base_argv)
     params = tuple(args.params.split(",")) if args.params else {"1": PHASE1, "2": PHASE2, "all": PHASE1 + PHASE2}[args.phase]
     for p in params:
         if p not in PHASE1 + PHASE2:
-            raise SystemExit(f"parámetro desconocido {p!r}; opciones: {PHASE1 + PHASE2}")
+            raise SystemExit(f"unknown parameter {p!r}; options: {PHASE1 + PHASE2}")
 
     if args.describe:
         print_plan(args, base, base_argv, params)
@@ -343,8 +343,8 @@ def main():
     study = optuna.create_study(study_name=args.study, storage=storage, sampler=sampler, pruner=pruner,
                                 direction="maximize", load_if_exists=True)
 
-    # La config base se guarda en el estudio: así el reporte sabe qué se fijó, y se evita mezclar
-    # trials de procesos lanzados con flags distintos.
+    # The base config is stored in the study: this way the report knows what was fixed, and mixing
+    # trials of processes launched with different flags is avoided.
     meta = dict(base_argv=shlex.join(base_argv), params=",".join(params), seeds_per_trial=args.seeds_per_trial,
                 seed=args.seed, last_k=args.last_k, score=args.score)
     for k, v in meta.items():
@@ -352,16 +352,16 @@ def main():
         if old is None:
             study.set_user_attr(k, v)
         elif old != v:
-            raise SystemExit(f"el estudio {args.study!r} se creó con {k}={old!r} y ahora pasas {v!r}; "
-                             "usa otro --study (o los mismos flags) para no mezclar trials")
+            raise SystemExit(f"study {args.study!r} was created with {k}={old!r} and now you pass {v!r}; "
+                             "use another --study (or the same flags) to avoid mixing trials")
 
     if not args.no_baseline and not study.trials:
         vals = {p: _baseline(p, base) for p in params}
         study.enqueue_trial({p: v for p, v in vals.items() if v is not None})
 
-    print(f"estudio {args.study}: buscando {list(params)}\n  base: {shlex.join(base_argv)}\n"
-          f"  {base.env} · {base.steps} pasos/trial · {args.seeds_per_trial} semilla(s) · pruner {args.pruner} "
-          f"(warmup {args.warmup_evals}) · puntuación {args.score}", flush=True)
+    print(f"study {args.study}: searching {list(params)}\n  base: {shlex.join(base_argv)}\n"
+          f"  {base.env} · {base.steps} steps/trial · {args.seeds_per_trial} seed(s) · pruner {args.pruner} "
+          f"(warmup {args.warmup_evals}) · score {args.score}", flush=True)
     optuna.logging.set_verbosity(optuna.logging.INFO)
     study.optimize(make_objective(base_argv, params, args), n_trials=args.n_trials, timeout=args.timeout,
                    catch=(), gc_after_trial=True)

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Estilo compartido para los gráficos de robustez a ruido de memristores
-(plot_car_noise*.py) — pensado para quedar listo para publicación: fuentes
-más grandes, dpi alto, bbox ajustado, y una paleta de color segura para
-daltonismo (Okabe & Ito, 2008; la misma referencia estándar que usan la
-mayoría de las guías de gráficos científicos). No corre nada ni lee datos —
-solo constantes y una función que ajusta `plt.rcParams`.
+Shared style for the memristor-noise robustness plots
+(plot_car_noise*.py) — meant to be publication-ready: larger
+fonts, high dpi, tight bbox, and a colour-blind-safe colour palette
+(Okabe & Ito, 2008; the same standard reference used by most
+scientific-plotting guides). It runs nothing and reads no data —
+only constants and a function that adjusts `plt.rcParams`.
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_snn/
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-# "simple" queda gris a propósito: es el placeholder sin calibrar, no un
-# modelo de dispositivo real — el color lo marca como referencia, no como par
-# de los otros tres.
+# "simple" stays grey on purpose: it is the uncalibrated placeholder, not a real
+# device model — the colour marks it as a reference, not as a peer
+# of the other three.
 MODEL_COLORS = {
     "simple":   "#999999",
     "pcm":      "#0072B2",
@@ -30,7 +30,7 @@ MODEL_LABELS = {
     "reramcmo": "ReRAM CMO/HfOx (Falcone et al.)",
 }
 
-# Segundos -> etiqueta legible en inglés, para los ejes de tiempo.
+# Seconds -> readable label in English, for the time axes.
 TIME_TICK_LABELS = {
     0: "0", 1: "1 s", 60: "1 min", 300: "5 min", 3600: "1 h", 21600: "6 h",
     86400: "1 day", 172800: "2 days", 604800: "1 week", 2592000: "30 days",
@@ -86,12 +86,12 @@ _TASK_PREFIX = re.compile(r"^(car|disc_mc|acrobot)_")
 
 
 def figure_tag(prefix: str) -> str:
-    """Tag de un prefijo de figura: el prefijo sin el nombre de la tarea (car_replicas_fs -> replicas_fs)."""
+    """Tag of a figure prefix: the prefix without the task name (car_replicas_fs -> replicas_fs)."""
     return _TASK_PREFIX.sub("", prefix)
 
 
 def tagged_dir(out_dir, prefix: str, flat: bool = False) -> Path:
-    """<out_dir>/ruido/<tag>/ para las figuras de ruido de memristores (graficos/<Tarea>/ruido/<tag>/); con
-    flat=True devuelve out_dir tal cual (organización antigua, todo en una carpeta)."""
+    """<out_dir>/ruido/<tag>/ for the memristor-noise figures (graficos/<Task>/ruido/<tag>/); with
+    flat=True it returns out_dir as is (old organisation, everything in one folder)."""
     out = Path(out_dir)
     return out if flat else out / "ruido" / figure_tag(prefix)

@@ -81,7 +81,9 @@ comparisons) and `ODIN-SG-WANN-datos` (measurements taken on the ODIN FPGA board
 ## License
 
 GNU General Public License v3 (see [`LICENSE`](LICENSE), inherited from the simulator). `rl-tools`, included
-as a submodule, is MIT-licensed.
+as a submodule, is MIT-licensed. The Mountain Car environment in `third_party/rl_tools_overlay/` is a C++
+translation, in rl-tools format, of Gymnasium's Python `MountainCar-v0` / `MountainCarContinuous-v0` (MIT,
+Farama Foundation); see [`third_party/README.md`](third_party/README.md) for the sources and references.
 
 ## Citation
 

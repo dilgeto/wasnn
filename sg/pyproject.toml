@@ -1,7 +1,7 @@
 [project]
 name = "sgrl"
 version = "0.1.0"
-description = "Gradientes surrogados (LIF de snnTorch) con ruido de memristores en tareas de RL con entornos de RLTools"
+description = "Surrogate gradients (snnTorch LIF) with memristor noise on RL tasks with RLTools environments"
 requires-python = ">=3.10"
 dependencies = ["torch", "snntorch", "numpy", "matplotlib"]
 

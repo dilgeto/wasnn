@@ -1,27 +1,27 @@
-"""Ruido de memristores en las capas sinápticas del actor (puerto a PyTorch de ../wann-cpp/memristor_noise.hpp).
+"""Memristor noise in the synaptic layers of the actor (PyTorch port of ../wann_snn/include/wann/memristor_noise.hpp).
 
-Cada peso w de una `NoisyLinear` se mapea a un par diferencial de conductancias,
+Each weight w of a `NoisyLinear` is mapped to a differential pair of conductances,
     w = (G+ - G-) * (w_max / g_max),    G+ = max(w, 0) · g_max/w_max,  G- = max(-w, 0) · g_max/w_max,
-y el ruido tiene dos partes de distinta naturaleza temporal (igual que en wann-cpp):
-  1. PROGRAMACIÓN (escritura): se muestrea UNA vez por "chip" (`Chip.program`) y queda fijo.
-     En PCM también se sortea ahí el coeficiente de deriva `nu` de cada dispositivo.
-  2. LECTURA: ruido nuevo en cada lectura (`Chip.read(t)`), más la deriva a `t` segundos de la
-     programación. Una lectura fija los pesos efectivos hasta la siguiente (un chip se lee, luego
-     corre episodios), que es el protocolo de `wann_car_noise` (`--reads-per-chip`).
+and the noise has two parts of different temporal nature (same as in wann_snn):
+  1. PROGRAMMING (write): sampled ONCE per "chip" (`Chip.program`) and stays fixed.
+     In PCM the drift coefficient `nu` of each device is also drawn there.
+  2. READ: new noise at each read (`Chip.read(t)`), plus the drift at `t` seconds after
+     programming. A read fixes the effective weights until the next one (a chip is read, then
+     runs episodes), which is the protocol of `wann_car_noise` (`--reads-per-chip`).
 
-Modelos (fórmulas de aihwkit, MIT, vía el puerto C++; ver las citas en memristor_noise.hpp):
-  simple    dos coeficientes, sin calibrar (sólo barridos genéricos de sensibilidad)
-  pcm       aihwkit PCMLikeNoiseModel (Nandakumar et al. 2019): programación, deriva y ruido 1/f
-  reram     aihwkit ReRamWan2022NoiseModel (Wan et al., Nature 2022): t ∈ {1 s, 1 día, 2 días}
-  reramcmo  aihwkit ReRamCMONoiseModel (Falcone et al.): g_max/g_min sin valor por defecto fiable
+Models (aihwkit formulas, MIT, via the C++ port; see the citations in memristor_noise.hpp):
+  simple    two coefficients, uncalibrated (only generic sensitivity sweeps)
+  pcm       aihwkit PCMLikeNoiseModel (Nandakumar et al. 2019): programming, drift and 1/f noise
+  reram     aihwkit ReRamWan2022NoiseModel (Wan et al., Nature 2022): t ∈ {1 s, 1 day, 2 days}
+  reramcmo  aihwkit ReRamCMONoiseModel (Falcone et al.): g_max/g_min without a reliable default value
 
-Los sesgos (`bias`) se quedan digitales, sin ruido (como `digital_bias` de aihwkit). Sólo las capas
-`NoisyLinear` del actor llevan ruido; el crítico es un MLP digital.
+Biases (`bias`) stay digital, noise-free (like aihwkit's `digital_bias`). Only the actor's
+`NoisyLinear` layers carry noise; the critic is a digital MLP.
 
-Entrenamiento con ruido (Joshi et al. 2020): el ruido se suma al peso en el forward y el gradiente
-pasa por el peso nominal (`w + delta.detach()`). Se resortea un chip nuevo cada iteración de PPO
-(no en cada forward): así la política es la misma en el rollout y en las épocas de actualización y
-la razón de PPO vale 1 al empezar.
+Training with noise (Joshi et al. 2020): the noise is added to the weight in the forward pass and the gradient
+goes through the nominal weight (`w + delta.detach()`). A new chip is redrawn every PPO iteration
+(not at every forward): this way the policy is the same in the rollout and in the update epochs and
+the PPO ratio is 1 at the start.
 """
 from __future__ import annotations
 
@@ -38,15 +38,15 @@ NOISE_MODELS = ("none", "simple", "pcm", "reram", "reramcmo")
 
 
 # --------------------------------------------------------------------------------------------
-# Modelos de dispositivo. Trabajan sobre tensores de conductancia (una rama del par diferencial).
-# `program(g_target, gen) -> estado` y `read(estado, t, gen) -> conductancia leída`.
+# Device models. They work on conductance tensors (one branch of the differential pair).
+# `program(g_target, gen) -> state` and `read(state, t, gen) -> read conductance`.
 # --------------------------------------------------------------------------------------------
 def _randn(like: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
     return torch.randn(like.shape, generator=gen, device=like.device, dtype=like.dtype)
 
 
 def _quantize(g: torch.Tensor, g_max: float, n_levels: int) -> torch.Tensor:
-    """Asienta la conductancia ya escrita en uno de `n_levels` niveles (<=1: continua)."""
+    """Settles the already-written conductance into one of `n_levels` levels (<=1: continuous)."""
     if n_levels <= 1:
         return g
     step = g_max / (n_levels - 1)
@@ -54,7 +54,7 @@ def _quantize(g: torch.Tensor, g_max: float, n_levels: int) -> torch.Tensor:
 
 
 def _poly_noise(g_target, coeff, g_max, g_max_ref, scale, gen):
-    """Ruido de programación polinómico de aihwkit (PCM y ReRAM-Wan): g + scale·σ(u)·N(0,1), >= 0."""
+    """aihwkit's polynomial programming noise (PCM and ReRAM-Wan): g + scale·σ(u)·N(0,1), >= 0."""
     u = g_target / g_max
     mat, sig = torch.ones_like(g_target), torch.full_like(g_target, coeff[0])
     for c in coeff[1:]:
@@ -104,7 +104,7 @@ class PCMModel:
 
     def program(self, g_t, gen):
         g = _poly_noise(g_t, self.prog_coeff, self.g_max, self.prog_coeff_g_max_reference, self.prog_noise_scale, gen)
-        # nu se sortea a partir del target original (pre-ruido), como generate_drift_coefficients
+        # nu is drawn from the original (pre-noise) target, like generate_drift_coefficients
         lg = torch.log((g_t.abs() / self.g_max).clamp_min(1e-7))
         mu = (-0.0155 * lg + 0.0244).clamp(0.049, 0.1)
         sig = (-0.0125 * lg - 0.0059).clamp(0.008, 0.045)
@@ -140,13 +140,13 @@ class ReRamWanModel:
 
     def read(self, st, t, gen):
         if t not in self.coeff_dic:
-            raise ValueError(f"reram: t_inference debe ser una de {sorted(self.coeff_dic)} s (no hay interpolación), no {t}")
+            raise ValueError(f"reram: t_inference must be one of {sorted(self.coeff_dic)} s (there is no interpolation), not {t}")
         return _poly_noise(st["g"], self.coeff_dic[t], self.g_max, self.coeff_g_max_reference, self.noise_scale, gen)
 
 
 @dataclass
 class ReRamCMOModel:
-    g_max: float = 25.0  # µS; sin valor por defecto en aihwkit: ni este ni g_min son de Falcone et al.
+    g_max: float = 25.0  # µS; no default in aihwkit: neither this one nor g_min are Falcone et al.'s
     g_min: float = 1.0
     prog_noise_scale: float = 1.0
     read_noise_scale: float = 1.0
@@ -166,7 +166,7 @@ class ReRamCMOModel:
     def program(self, g_t, gen):
         coeff = self.prog_coeff.get(self.acceptance_range, self.prog_coeff[min(self.prog_coeff)])
         mat, sig = torch.ones_like(g_t), torch.full_like(g_t, coeff[0])
-        for c in coeff[1:]:  # lineal en g_target CRUDO (sin normalizar por g_max), como aihwkit
+        for c in coeff[1:]:  # linear in the RAW g_target (not normalised by g_max), like aihwkit
             mat = mat * g_t
             sig = sig + mat * c
         g = (g_t + self.prog_noise_scale * sig * _randn(g_t, gen)).clamp(0.0, self.g_max)
@@ -174,7 +174,7 @@ class ReRamCMOModel:
 
     def read(self, st, t, gen):
         g = st["g"]
-        if t == 0.0:  # bypass total, igual que aihwkit
+        if t == 0.0:  # total bypass, same as aihwkit
             return g
         lt = math.log(t)
         g_mean = g + self.decay_mean * lt * self.drift_scale
@@ -186,21 +186,21 @@ class ReRamCMOModel:
 
 
 # --------------------------------------------------------------------------------------------
-# Configuración
+# Configuration
 # --------------------------------------------------------------------------------------------
 @dataclass
 class NoiseConfig:
-    """Equivale a las flags de `wann_car_noise`. `noise_scale` escala todos los mecanismos y
-    `prog_/read_noise_scale`, `drift_scale` los sobrescriben uno a uno (ablación)."""
+    """Equivalent to the flags of `wann_car_noise`. `noise_scale` scales all mechanisms and
+    `prog_/read_noise_scale`, `drift_scale` override them one by one (ablation)."""
 
     model: str = "none"
     noise_scale: float = 1.0
     prog_noise_scale: Optional[float] = None
     read_noise_scale: Optional[float] = None
     drift_scale: Optional[float] = None
-    n_levels: int = 0  # niveles de conductancia al programar (<=1: continua)
-    w_max: Optional[float] = None  # |w| que mapea a g_max; None = max|W| de cada capa
-    t_inference: Optional[float] = None  # s; None = defecto del modelo (0 pcm/simple, 1 reram/reramcmo)
+    n_levels: int = 0  # conductance levels when programming (<=1: continuous)
+    w_max: Optional[float] = None  # |w| that maps to g_max; None = max|W| of each layer
+    t_inference: Optional[float] = None  # s; None = the model's default (0 pcm/simple, 1 reram/reramcmo)
     reramcmo_g_max: float = 25.0
     reramcmo_g_min: float = 1.0
 
@@ -220,7 +220,7 @@ class NoiseConfig:
 
 def build_model(cfg: NoiseConfig):
     if cfg.model not in NOISE_MODELS:
-        raise ValueError(f"modelo de ruido {cfg.model!r}; opciones: {NOISE_MODELS}")
+        raise ValueError(f"noise model {cfg.model!r}; options: {NOISE_MODELS}")
     p, r, d = cfg.scales()
     if cfg.model == "none":
         return None
@@ -228,28 +228,28 @@ def build_model(cfg: NoiseConfig):
         m = SimpleModel(prog_noise_scale=p, read_noise_scale=r, n_levels=cfg.n_levels)
     elif cfg.model == "pcm":
         m = PCMModel(prog_noise_scale=p, read_noise_scale=r, drift_scale=d, n_levels=cfg.n_levels)
-    elif cfg.model == "reram":  # un solo valor para programación, deriva y lectura
+    elif cfg.model == "reram":  # a single value for programming, drift and read
         m = ReRamWanModel(noise_scale=p, n_levels=cfg.n_levels)
     else:
         m = ReRamCMOModel(g_max=cfg.reramcmo_g_max, g_min=cfg.reramcmo_g_min, prog_noise_scale=p,
                           read_noise_scale=r, drift_scale=d, n_levels=cfg.n_levels)
         if not (0.0 <= m.g_min < m.g_max):
-            raise ValueError("reramcmo: hace falta 0 <= g_min < g_max")
+            raise ValueError("reramcmo: 0 <= g_min < g_max is needed")
     return m
 
 
 def add_noise_args(ap, prefix: str = ""):
-    """Flags de ruido; con `prefix="train-"` quedan como `--train-noise-model`, etc."""
+    """Noise flags; with `prefix="train-"` they become `--train-noise-model`, etc."""
     d = NoiseConfig()
-    g = ap.add_argument_group("ruido de memristores" + (" (entrenamiento)" if prefix else ""))
+    g = ap.add_argument_group("memristor noise" + (" (training)" if prefix else ""))
     g.add_argument(f"--{prefix}noise-model", choices=NOISE_MODELS, default=d.model)
     g.add_argument(f"--{prefix}noise-scale", type=float, default=d.noise_scale,
-                   help="escala de todos los mecanismos (0 = sin ruido, 1 = valores del modelo)")
+                   help="scale of all mechanisms (0 = no noise, 1 = the model's values)")
     g.add_argument(f"--{prefix}prog-noise-scale", type=float, default=None)
     g.add_argument(f"--{prefix}read-noise-scale", type=float, default=None)
     g.add_argument(f"--{prefix}drift-scale", type=float, default=None)
     g.add_argument(f"--{prefix}n-levels", type=int, default=d.n_levels)
-    g.add_argument(f"--{prefix}w-max", type=float, default=None, help="def. max|W| de cada capa")
+    g.add_argument(f"--{prefix}w-max", type=float, default=None, help="default: max|W| of each layer")
     g.add_argument(f"--{prefix}reramcmo-g-max", type=float, default=d.reramcmo_g_max)
     g.add_argument(f"--{prefix}reramcmo-g-min", type=float, default=d.reramcmo_g_min)
     return g
@@ -267,7 +267,7 @@ def config_from_args(a, prefix: str = "", **overrides) -> NoiseConfig:
 # Crossbar y capa
 # --------------------------------------------------------------------------------------------
 class Crossbar:
-    """Par diferencial G+/G- de una matriz de pesos; `program` una vez, `read` en cada lectura."""
+    """Differential pair G+/G- of a weight matrix; `program` once, `read` at each read."""
 
     def __init__(self, weight: torch.Tensor, w_max: float, model):
         self.model, self.w_max = model, float(w_max)
@@ -281,16 +281,16 @@ class Crossbar:
 
     def read(self, t: float, gen) -> torch.Tensor:
         if self.state is None:
-            raise RuntimeError("Crossbar.read antes de program()")
+            raise RuntimeError("Crossbar.read before program()")
         gp, gn = (self.model.read(s, t, gen) for s in self.state)
         return (gp - gn) * (self.w_max / self.model.g_max)
 
 
 class NoisyLinear(nn.Linear):
-    """`nn.Linear` cuyos pesos pueden leerse con ruido de memristor (el sesgo es digital).
+    """`nn.Linear` whose weights can be read with memristor noise (the bias is digital).
 
-    Sin chip asociado se comporta exactamente como `nn.Linear`. Con un `Chip` activo usa
-    `weight + delta` con `delta` constante (straight-through): el gradiente va al peso nominal.
+    Without an associated chip it behaves exactly like `nn.Linear`. With an active `Chip` it uses
+    `weight + delta` with a constant `delta` (straight-through): the gradient goes to the nominal weight.
     """
 
     def __init__(self, *a, **kw):
@@ -316,7 +316,7 @@ class NoisyLinear(nn.Linear):
 
     @torch.no_grad()
     def read(self, t: float, gen):
-        """Fija los pesos efectivos con una lectura nueva; devuelve (Σ error² normalizado, nº pesos)."""
+        """Sets the effective weights with a new read; returns (Σ normalised error², number of weights)."""
         w = self.weight.detach()
         noisy = self._xbar.read(t, gen)
         self._delta = noisy - w
@@ -327,17 +327,17 @@ class NoisyLinear(nn.Linear):
 
 
 class Chip:
-    """Un chip simulado: sus `NoisyLinear` comparten un generador (semilla reproducible).
+    """A simulated chip: its `NoisyLinear` share a generator (reproducible seed).
 
         chip = Chip(agent.actor, NoiseConfig("pcm"), seed=0)
-        chip.program()              # ruido de escritura, una vez
-        rmse = chip.read(t=3600.0)  # lectura nueva a 1 h; los pesos efectivos quedan fijos
+        chip.program()              # write noise, once
+        rmse = chip.read(t=3600.0)  # new read at 1 h; the effective weights stay fixed
     """
 
     def __init__(self, module: nn.Module, cfg: NoiseConfig, seed: int = 0):
         self.layers = [m for m in module.modules() if isinstance(m, NoisyLinear)]
         if not self.layers:
-            raise ValueError("el módulo no tiene capas NoisyLinear")
+            raise ValueError("the module has no NoisyLinear layers")
         self.cfg, self.model = cfg, build_model(cfg)
         self.gen = torch.Generator(device=self.layers[0].weight.device)
         self.gen.manual_seed(int(seed))
@@ -349,7 +349,7 @@ class Chip:
             l.program(self.cfg, self.model, self.gen)
 
     def read(self, t: Optional[float] = None) -> float:
-        """RMSE de los pesos realizados frente a los nominales, normalizado por w_max de cada capa."""
+        """RMSE of the realised weights against the nominal ones, normalised by each layer's w_max."""
         if self.model is None:
             for l in self.layers:
                 l.clear_noise()
@@ -362,7 +362,7 @@ class Chip:
         return math.sqrt(sq / n)
 
     def resample(self, t: Optional[float] = None) -> float:
-        """Chip nuevo (programación + lectura): lo que hace el entrenamiento en cada iteración."""
+        """New chip (programming + read): what training does at each iteration."""
         self.program()
         return self.read(t)
 
@@ -379,7 +379,7 @@ class Chip:
 
 @contextmanager
 def noise_disabled(module: nn.Module):
-    """Pesos nominales dentro del bloque (p. ej. evaluar durante el entrenamiento con ruido)."""
+    """Nominal weights inside the block (e.g. to evaluate during training with noise)."""
     layers = [m for m in module.modules() if isinstance(m, NoisyLinear)]
     prev = [l._enabled for l in layers]
     for l in layers:

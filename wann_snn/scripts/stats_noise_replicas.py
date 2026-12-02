@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """
-Contraste estadístico A NIVEL DE RED para lo que produce `run_noise_compare.py --replicas` (las 11 semillas
-de revalidación de cada método). Aquí la unidad de réplica es la RED ENTRENADA, no el chip: por eso, a
-diferencia de stats_noise_compare.py (un modelo por método, chips como réplicas), estos contrastes sí hablan
-de MÉTODOS —WANN frente a SGRL— y no solo de modelos concretos.
+Statistical contrast AT THE NETWORK LEVEL for what `run_noise_compare.py --replicas` produces (the 11 revalidation seeds
+of each method). Here the replica unit is the TRAINED NETWORK, not the chip: therefore, unlike
+stats_noise_compare.py (one model per method, chips as replicas), these contrasts do speak
+of METHODS —WANN versus SGRL— and not only of specific models.
 
-Por red y celda (dispositivo, mecanismo, escala, tiempo): retención = (retorno medio sobre los chips - piso) /
-(retorno sin ruido de ESA red - piso) * 100. Por celda y método SGRL, se compara su vector de 11 retenciones con el
-de WANN (11 redes, cada una con su mejor peso compartido):
-  - Mann-Whitney U (prueba principal, sin supuestos de normalidad con n = 11), t de Welch como chequeo;
-  - efecto: diferencia de medianas y de medias (método - WANN, en puntos de retención), IC 95 % de la diferencia
-    de medias por bootstrap sobre redes, y probabilidad de superioridad P(método > WANN) (0,5 = sin diferencia);
-  - corrección Benjamini-Hochberg (FDR) sobre todas las celdas × métodos de la tarea.
-Efecto de cuantizar: cada red cuantizada frente a SU red en float (misma semilla de entrenamiento), prueba de
-Wilcoxon de rangos con signo pareada (n = 11) + BH.
+Per network and cell (device, mechanism, scale, time): retention = (mean return over chips - floor) /
+(noise-free return of THAT network - floor) * 100. Per cell and SGRL method, its vector of 11 retentions is compared with that
+of WANN (11 networks, each with its best shared weight):
+  - Mann-Whitney U (main test, no normality assumptions with n = 11), Welch's t as a check;
+  - effect: difference of medians and of means (method - WANN, in retention points), 95 % CI of the difference
+    of means by bootstrap over networks, and probability of superiority P(method > WANN) (0.5 = no difference);
+  - Benjamini-Hochberg (FDR) correction over all the cells × methods of the task.
+Effect of quantizing: each quantized network against ITS float network (same training seed), paired signed-rank
+Wilcoxon test (n = 11) + BH.
 
-Limitaciones: n = 11 por grupo da poca potencia (el mínimo p exacto de Mann-Whitney con 11 vs 11 es ~1e-6, pero
-diferencias moderadas con dispersión alta no se detectan); WANN usa para cada semilla el peso de mejor
-revalidación (sesgo de selección dentro de cada red, a favor de WANN); las 11 semillas son de UNA configuración
-(el mejor rank/trial de cada familia), no de todas.
+Limitations: n = 11 per group gives little power (the minimum exact Mann-Whitney p with 11 vs 11 is ~1e-6, but
+moderate differences with high dispersion are not detected); WANN uses for each seed the weight of best
+revalidation (selection bias within each network, in favour of WANN); the 11 seeds are of ONE configuration
+(the best rank/trial of each family), not of all of them.
 
-Salida: <data-dir>/stats_replicas_vs_wann.csv y stats_replicas_quant.csv, y un resumen en pantalla.
+Output: <data-dir>/stats_replicas_vs_wann.csv and stats_replicas_quant.csv, and an on-screen summary.
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_snn/
@@ -36,26 +36,26 @@ import pandas as pd
 from scipy import stats
 
 CELL = ["noise_model", "mechanism", "scale", "t_inference"]
-SELECT_SEED = 999      # semilla reservada para elegir el mejor nivel ODIN de WANN sin ruido (ver run_noise_compare.py)
+SELECT_SEED = 999      # seed reserved to choose WANN's best ODIN level without noise (see run_noise_compare.py)
 METHODS = ("sgrl", "sgrl_con", "sgrl_neu", "sgrlq", "sgrlq_con", "sgrlq_neu")
-WANN_SRC = ("wann", "wann_fs")     # wann: nivel ODIN tal cual (w_max = 7); wann_fs: el mismo peso en fondo de escala (w_max = nivel)
+WANN_SRC = ("wann", "wann_fs")     # wann: ODIN level as is (w_max = 7); wann_fs: the same weight at full scale (w_max = level)
 FLOAT_OF = {"sgrlq": "sgrl", "sgrlq_con": "sgrl_con", "sgrlq_neu": "sgrl_neu"}
 
 
 def network_table(data_dir: Path, wann_view: str = "best"):
-    """Una fila por (red, celda): retorno medio sobre chips, retención y retorno sin ruido de la red.
+    """One row per (network, cell): mean return over chips, retention and noise-free return of the network.
 
-    WANN trae varios pesos compartidos por red: los niveles ODIN enteros 1..7 (weight_value en models.csv; modo
-    por defecto) o los de WEIGHT_VALS (is_best_weight). Vista de WANN:
-      best  UN peso por semilla, elegido SIN ruido: con niveles ODIN, el de mayor retorno en la celda `none` con la
-            semilla reservada 999 (episodios independientes de todas las demás celdas); con WEIGHT_VALS, el de la
-            revalidación original. Fijado antes de ver el ruido (def.);
-      mean  el promedio de los pesos de cada semilla: robustez de la red sin elegir peso.
-    En ambos casos hay UNA fila por red (semilla) y celda: la unidad de réplica es la red."""
+    WANN brings several shared weights per network: the integer ODIN levels 1..7 (weight_value in models.csv; default
+    mode) or those of WEIGHT_VALS (is_best_weight). WANN view:
+      best  ONE weight per seed, chosen WITHOUT noise: with ODIN levels, the one with the highest return in the `none` cell with the
+            reserved seed 999 (episodes independent of all the other cells); with WEIGHT_VALS, the one of the
+            original revalidation. Fixed before seeing the noise (default);
+      mean  the average of each seed's weights: robustness of the network without choosing a weight.
+    In both cases there is ONE row per network (seed) and cell: the replica unit is the network."""
     df = pd.read_csv(data_dir / "sweep_all.csv")
     models = pd.read_csv(data_dir / "models.csv")
-    sel = df[df.seed == SELECT_SEED].groupby("model_id")["ret"].mean()      # retorno sin ruido para ELEGIR nivel
-    df = df[df.seed != SELECT_SEED]                                          # el resto del análisis no la usa
+    sel = df[df.seed == SELECT_SEED].groupby("model_id")["ret"].mean()      # noise-free return to CHOOSE the level
+    df = df[df.seed != SELECT_SEED]                                          # the rest of the analysis does not use it
     proto = json.loads((data_dir / "protocol.json").read_text()) if (data_dir / "protocol.json").is_file() else {}
     floor = float(proto.get("ret_floor", 0.0))
     chip = df.groupby(["model_id", "source"] + CELL + ["seed", "chip"], sort=False)["ret"].mean().reset_index()
@@ -73,13 +73,13 @@ def network_table(data_dir: Path, wann_view: str = "best"):
         w = is_w
         if odin and wann_view == "best":
             if sel.empty:
-                raise ValueError("no hay celdas `none` con la semilla 999 para elegir el nivel ODIN de WANN")
+                raise ValueError("there are no `none` cells with seed 999 to choose WANN's ODIN level")
             pick = (pd.DataFrame({"model_id": sel.index, "sel": sel.values}).merge(models[["model_id", "replica_seed"]])
                     .sort_values("sel", ascending=False).drop_duplicates("replica_seed"))
             levels = {int(r.replica_seed): float(models.set_index("model_id").weight_value[r.model_id])
                       for r in pick.itertuples()}
-            # wann_fs usa el MISMO nivel que wann en cada semilla (la red y su desempeño sin ruido son idénticos:
-            # el mapeo solo importa con ruido), así que la elección se hace una vez con las celdas `none` de wann
+            # wann_fs uses the SAME level as wann in each seed (the network and its noise-free performance are identical:
+            # the mapping only matters with noise), so the choice is made once with wann's `none` cells
             keep = [(int(rs) in levels and float(wv) == levels[int(rs)]) if pd.notna(rs) else False
                     for rs, wv in zip(net.replica_seed, net.weight_value)]
             net = net[~w | pd.Series(keep, index=net.index)]
@@ -110,7 +110,7 @@ def methods_vs_wann(task, net, a) -> pd.DataFrame:
     for cell in net[CELL].drop_duplicates().itertuples(index=False, name=None):
         if cell[2] == 0 and cell[0] in ("pcm", "reram"):
             continue
-        for wsrc in WANN_SRC:                          # cada método contra cada escenario de WANN
+        for wsrc in WANN_SRC:                          # each method against each WANN scenario
             x = groups.get((wsrc,) + cell)
             if x is None or len(x) < 3:
                 continue
@@ -129,7 +129,7 @@ def methods_vs_wann(task, net, a) -> pd.DataFrame:
                                  prob_superiority=u.statistic / (len(x) * len(y)), p_mwu=u.pvalue, p_welch=pw))
     out = pd.DataFrame(rows)
     if out.empty:
-        sys.exit(f"Error [{task}]: ninguna celda con >= 3 redes por método.")
+        sys.exit(f"Error [{task}]: no cell with >= 3 networks per method.")
     out["q_bh"] = stats.false_discovery_control(out.p_mwu.fillna(1.0).to_numpy(), method="bh")
     out["sig"] = out.q_bh < a.alpha
     out["relevant"] = out.sig & (out.diff_mean_pp.abs() >= a.min_effect)
@@ -138,8 +138,8 @@ def methods_vs_wann(task, net, a) -> pd.DataFrame:
 
 
 def mapping_effect(task, net, a) -> pd.DataFrame | None:
-    """Efecto del supuesto de mapeo sobre WANN: la MISMA red (semilla) y el mismo nivel, en fondo de escala (wann_fs)
-    frente a nivel ODIN tal cual (wann). Wilcoxon de rangos con signo pareado por semilla (n = 11) + BH."""
+    """Effect of the mapping assumption on WANN: the SAME network (seed) and the same level, at full scale (wann_fs)
+    against the ODIN level as is (wann). Wilcoxon signed-rank paired by seed (n = 11) + BH."""
     if not {"wann", "wann_fs"} <= set(net.source):
         return None
     pv = net[net.source.isin(WANN_SRC)].pivot_table(index=["replica_seed"] + CELL, columns="source", values="ret_pct")
@@ -168,7 +168,7 @@ def mapping_effect(task, net, a) -> pd.DataFrame | None:
 
 def quant_effect(task, net, base, a) -> pd.DataFrame | None:
     if "ref_model_id" not in net.columns or not net.source.isin(FLOAT_OF).any():
-        return None                       # corrida sin modelos cuantizados
+        return None                       # run without quantized models
     ref = net[net.source.isin(FLOAT_OF)][["model_id", "source", "ref_model_id"] + CELL + ["ret_pct"]]
     if ref.empty:
         return None
@@ -201,36 +201,36 @@ def main():
     ap.add_argument("--data-dir", type=Path, nargs="+", default=[Path(f"eval_results/{t}_replicas") for t in ("car", "disc_mc", "acrobot")])
     ap.add_argument("--alpha", type=float, default=0.05)
     ap.add_argument("--wann-view", choices=["best", "mean"], default="best",
-                    help="best = un peso por red elegido sin ruido (def.); mean = promedio de los pesos de cada red")
-    ap.add_argument("--min-effect", type=float, default=5.0, help="|diferencia de medias| mínima (pp) para 'relevante'")
+                    help="best = one weight per network chosen without noise (default); mean = average of each network's weights")
+    ap.add_argument("--min-effect", type=float, default=5.0, help="minimum |difference of means| (pp) for 'relevant'")
     ap.add_argument("--boot", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     for d in a.data_dir:
         if not (d / "sweep_all.csv").is_file():
-            sys.exit(f"Error: no existe {d / 'sweep_all.csv'}")
+            sys.exit(f"Error: does not exist: {d / 'sweep_all.csv'}")
         task = d.name.replace("_replicas", "")
         net, base, floor = network_table(d, a.wann_view)
         suf = "" if a.wann_view == "best" else f"_{a.wann_view}"
         out = methods_vs_wann(task, net, a)
         out.to_csv(d / f"stats_replicas_vs_wann{suf}.csv", index=False)
-        print(f"\n=== {task} (WANN: {a.wann_view}): {len(out)} contrastes de red (n=11 vs 11), {out.sig.mean() * 100:.0f} % significativos (BH {a.alpha})")
+        print(f"\n=== {task} (WANN: {a.wann_view}): {len(out)} network contrasts (n=11 vs 11), {out.sig.mean() * 100:.0f} % significant (BH {a.alpha})")
         t = out.groupby(["wann_source", "noise_model", "method"]).apply(lambda g: pd.Series({
-            "celdas": len(g), "WANN>método": int((g.direction == "WANN > method").sum()),
-            "método>WANN": int((g.direction == "method > WANN").sum()), "n.s.": int((g.direction == "n.s.").sum()),
-            "relevantes": int(g.relevant.sum())}), include_groups=False)
+            "cells": len(g), "WANN>method": int((g.direction == "WANN > method").sum()),
+            "method>WANN": int((g.direction == "method > WANN").sum()), "n.s.": int((g.direction == "n.s.").sum()),
+            "relevant": int(g.relevant.sum())}), include_groups=False)
         print(t.to_string())
         me = mapping_effect(task, net, a)
         if me is not None and a.wann_view == "best":
             me.to_csv(d / "stats_replicas_mapping.csv", index=False)
-            print(f"    efecto del mapeo en WANN (fondo de escala vs nivel ODIN, Wilcoxon pareado): "
-                  f"{int(me.sig.sum())}/{len(me)} celdas significativas, media de la mejora "
+            print(f"    effect of the mapping on WANN (full scale vs ODIN level, paired Wilcoxon): "
+                  f"{int(me.sig.sum())}/{len(me)} cells significant, mean improvement "
                   f"{me.mean_diff_pp.mean():+.1f} pp")
         qe = quant_effect(task, net, base, a)
         if qe is not None:
             if a.wann_view == "best":
                 qe.to_csv(d / "stats_replicas_quant.csv", index=False)
-            print(f"    efecto de cuantizar (Wilcoxon pareado): {int(qe.sig.sum())}/{len(qe)} celdas significativas")
+            print(f"    effect of quantizing (paired Wilcoxon): {int(qe.sig.sum())}/{len(qe)} cells significant")
         print(f"    -> {d / f'stats_replicas_vs_wann{suf}.csv'}")
 
 

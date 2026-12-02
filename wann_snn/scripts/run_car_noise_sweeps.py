@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 """
-Orquesta los barridos de ruido de memristores de wann_car_noise (ver
-BINARIOS.md §4d) y genera las figuras correspondientes de una sola vez:
+Orchestrates the memristor-noise sweeps of wann_car_noise (see
+apps/README.md) and generates the corresponding figures in one go:
 
-  1. Barrido de INTENSIDAD (--noise-scale, t_inference fijo) ->
+  1. INTENSITY sweep (--noise-scale, fixed t_inference) ->
      plot_car_noise.py -> "<prefix>_noise_robustness.png"
-  2. Barrido de TIEMPO (--t-inference, noise_scale fijo en 1.0, sin el
-     modelo "simple" porque no depende del tiempo) ->
+  2. TIME sweep (--t-inference, noise_scale fixed at 1.0, without the
+     "simple" model because it does not depend on time) ->
      plot_car_noise_time.py -> "<prefix>_time_robustness.png"
-  3. Con --grid: una grilla completa escala×tiempo (pcm/reram/reramcmo, no
-     "simple") -> plot_car_noise_heatmap.py -> "<prefix>_heatmap_<modelo>.png"
+  3. With --grid: a full scale×time grid (pcm/reram/reramcmo, not
+     "simple") -> plot_car_noise_heatmap.py -> "<prefix>_heatmap_<model>.png"
 
-Solo evalúa episodios con una red ya entrenada (vía wann_car_noise) — nunca
-entrena. Requiere el binario compilado: cd build && ninja wann_car_noise (o
+It only evaluates episodes with an already trained network (via wann_car_noise) — it never
+trains. Requires the compiled binary: cd build && ninja wann_car_noise (or
 ./build.sh).
 
---noise-scale es un escalar por invocación del binario, así que el barrido de
-intensidad hace una llamada por (modelo, valor de escala). --t-inference en
-cambio acepta una lista separada por comas en UNA sola invocación, así que el
-barrido de tiempo (y cada fila de la grilla) hace solo una llamada por
-(modelo, escala) con la lista completa de tiempos.
+--noise-scale is a scalar per binary invocation, so the intensity
+sweep makes one call per (model, scale value). --t-inference, on the other hand,
+accepts a comma-separated list in a SINGLE invocation, so the
+time sweep (and each row of the grid) makes only one call per
+(model, scale) with the full list of times.
 
-Con --weight-indices (en vez de --weight-index) se repiten los barridos de
-arriba para cada peso compartido de la lista, concatenados en el mismo CSV
-(la columna `weight` ya los distingue) — la premisa de WANN es desempeño
-estable *a través* de pesos, así que vale la pena ver si eso también se
-sostiene bajo ruido, no solo para un peso fijo.
+With --weight-indices (instead of --weight-index) the sweeps above
+are repeated for each shared weight of the list, concatenated in the same CSV
+(the `weight` column already distinguishes them) — WANN's premise is stable
+performance *across* weights, so it is worth seeing whether that also
+holds under noise, not only for a fixed weight.
 
-Uso:
+Usage:
   python wann_snn/scripts/run_car_noise_sweeps.py
   python wann_snn/scripts/run_car_noise_sweeps.py --noise-scales 0,1,2,3,4,5 --jobs 8
   python wann_snn/scripts/run_car_noise_sweeps.py --weight-indices 1,3,5
   python wann_snn/scripts/run_car_noise_sweeps.py --grid --noise-scales 0,1,2,3,4,5
-  python wann_snn/scripts/run_car_noise_sweeps.py --net log/otra_red.out \
-      --weight-index 2 --prefix otra_red
-  python wann_snn/scripts/run_car_noise_sweeps.py --skip-plots   # solo genera los CSV
+  python wann_snn/scripts/run_car_noise_sweeps.py --net log/other_net.out \
+      --weight-index 2 --prefix other_net
+  python wann_snn/scripts/run_car_noise_sweeps.py --skip-plots   # only generates the CSVs
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_snn/
@@ -50,9 +50,9 @@ from pathlib import Path
 
 import pandas as pd
 
-# Sin esto, el orden de los mensajes de progreso sale mezclado al capturar
-# stdout de un proceso que a su vez lanza subprocesos (el buffering por
-# bloques de Python cuando stdout no es una terminal).
+# Without this, the order of the progress messages comes out mixed when capturing the
+# stdout of a process that in turn launches subprocesses (Python's block
+# buffering when stdout is not a terminal).
 print = functools.partial(builtins.print, flush=True)
 
 # CWD = workspace runs/wann_snn/ (see wasnn_paths.py); scripts are imported from this directory.
@@ -76,7 +76,7 @@ def base_cmd(args, weight_index: int) -> list[str]:
 
 
 def run_one(label: str, cmd: list[str], timeout: int) -> tuple[str, str]:
-    """Corre un wann_car_noise y devuelve (label, stdout crudo)."""
+    """Runs one wann_car_noise and returns (label, raw stdout)."""
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -87,16 +87,16 @@ def run_one(label: str, cmd: list[str], timeout: int) -> tuple[str, str]:
 
 
 def combine_csv(outputs: list[tuple[str, str]], out_path: Path) -> None:
-    """Concatena varios stdout de wann_car_noise (cada uno con su propio
-    encabezado) en un solo CSV, imprimiendo progreso a medida que llegan."""
+    """Concatenates several stdouts of wann_car_noise (each with its own
+    header) into a single CSV, printing progress as they arrive."""
     parts = []
     for label, stdout in outputs:
-        print(f"  ok: {label} ({len(stdout.splitlines()) - 1} filas)")
+        print(f"  ok: {label} ({len(stdout.splitlines()) - 1} rows)")
         parts.append(stdout)
     df = pd.concat([pd.read_csv(io.StringIO(p)) for p in parts], ignore_index=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out_path, index=False)
-    print(f"Guardado: {out_path} ({len(df)} filas)")
+    print(f"Saved: {out_path} ({len(df)} rows)")
 
 
 def run_many(jobs_list: list[tuple[str, list[str]]], jobs: int, timeout: int,
@@ -124,22 +124,22 @@ def intensity_sweep(args) -> list[tuple[str, list[str]]]:
                 if model == "reram":
                     cmd += ["--t-inference", "1"]
                 elif model == "reramcmo":
-                    # t_inference=0 es un bypass total en este modelo (ver
-                    # memristor_noise.hpp) — 1s para ejercitar deriva+lectura.
+                    # t_inference=0 is a total bypass in this model (see
+                    # memristor_noise.hpp) — 1s to exercise drift+read.
                     cmd += ["--t-inference", "1"]
                 jobs_list.append((f"intensity wi={wi} model={model} scale={scale}", cmd))
     return jobs_list
 
 
-# Modelos con eje de tiempo continuo (cualquier t_inference sirve) — ReRAM
-# Wan2022 queda afuera de esta lista porque solo acepta sus 3 claves exactas,
-# se maneja aparte en time_sweep()/grid_sweep().
+# Models with a continuous time axis (any t_inference works) — ReRAM
+# Wan2022 is left out of this list because it only accepts its 3 exact keys,
+# it is handled separately in time_sweep()/grid_sweep().
 CONTINUOUS_TIME_MODELS = ["pcm", "reramcmo"]
 
 
 def time_sweep(args) -> list[tuple[str, list[str]]]:
-    # "simple" no depende de t_inference (no modela deriva) — se excluye,
-    # igual que en plot_car_noise_time.py.
+    # "simple" does not depend on t_inference (it does not model drift) — it is excluded,
+    # just as in plot_car_noise_time.py.
     jobs_list = []
     for wi in weight_indices(args):
         for model in CONTINUOUS_TIME_MODELS:
@@ -154,10 +154,10 @@ def time_sweep(args) -> list[tuple[str, list[str]]]:
 
 
 def grid_sweep(args) -> list[tuple[str, list[str]]]:
-    # Grilla completa escala×tiempo: una llamada por (modelo, escala), cada
-    # una con la LISTA completa de tiempos de ese modelo (--t-inference
-    # acepta CSV) — no una por (modelo,escala,tiempo), que sería N veces más
-    # invocaciones para el mismo dato.
+    # Full scale×time grid: one call per (model, scale), each
+    # with the FULL list of times of that model (--t-inference
+    # accepts CSV) — not one per (model,scale,time), which would be N times more
+    # invocations for the same data.
     jobs_list = []
     for wi in weight_indices(args):
         model_times = [("pcm", args.time_points_pcm), ("reram", args.time_points_reram),
@@ -178,49 +178,49 @@ def main():
     ap.add_argument("--override", "-p", default=None)
     ap.add_argument("--weight-index", type=int, default=5)
     ap.add_argument("--weight-indices", default=None,
-                     help="CSV de índices (0..5) — si se da, reemplaza --weight-index y repite "
-                          "cada barrido para cada uno, concatenados (columna 'weight' los distingue)")
+                     help="CSV of indices (0..5) — if given, it replaces --weight-index and repeats "
+                          "each sweep for each one, concatenated ('weight' column distinguishes them)")
     ap.add_argument("--mode", default="per-synapse", choices=["shared", "per-synapse"])
     ap.add_argument("--n-chips", type=int, default=30)
     ap.add_argument("--reads-per-chip", type=int, default=1)
     ap.add_argument("--seeds", default="0,1")
     ap.add_argument("--noise-scales", default="0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0",
-                     help="CSV de valores de --noise-scale (una llamada al binario por valor)")
+                     help="CSV of --noise-scale values (one call to the binary per value)")
     ap.add_argument("--time-points-pcm",
                      default="0,60,300,3600,21600,86400,604800,2592000,31536000",
-                     help="CSV de --t-inference para PCM (ley continua: cualquier valor sirve). "
-                          "Grilla log de 60 s a 1 año, más el 0 como referencia 'recién programado' "
-                          "(convención de Le Gallo et al. 2023 para evaluar drift de aihwkit)")
+                     help="CSV of --t-inference for PCM (continuous law: any value works). "
+                          "Log grid from 60 s to 1 year, plus 0 as the 'just programmed' reference "
+                          "(convention of Le Gallo et al. 2023 for evaluating aihwkit drift)")
     ap.add_argument("--time-points-reram", default="1,86400,172800",
-                     help="CSV de --t-inference para ReRAM (debe ser EXACTAMENTE estas 3 claves)")
+                     help="CSV of --t-inference for ReRAM (must be EXACTLY these 3 keys)")
     ap.add_argument("--time-points-reramcmo",
                      default="0,60,300,3600,21600,86400,604800,2592000,31536000",
-                     help="CSV de --t-inference para ReRAM CMO/HfOx (deriva continua, igual que PCM; "
-                          "t_inference=0 es un bypass total en este modelo, ver memristor_noise.hpp)")
+                     help="CSV of --t-inference for ReRAM CMO/HfOx (continuous drift, same as PCM; "
+                          "t_inference=0 is a total bypass in this model, see memristor_noise.hpp)")
     ap.add_argument("--reramcmo-g-max", type=float, default=25.0,
-                     help="g_max (µS) de ReRAM CMO/HfOx — sin default confiable en aihwkit, "
-                          "pasar mediciones reales si se tienen")
+                     help="g_max (µS) of ReRAM CMO/HfOx — no reliable default in aihwkit, "
+                          "pass real measurements if you have them")
     ap.add_argument("--reramcmo-g-min", type=float, default=1.0,
-                     help="g_min (µS) de ReRAM CMO/HfOx — sin default confiable en aihwkit; "
-                          "al ser > 0, la rama 'apagada' de cada par diferencial siempre queda "
-                          "flotando en al menos g_min, aun sin ruido")
+                     help="g_min (µS) of ReRAM CMO/HfOx — no reliable default in aihwkit; "
+                          "being > 0, the 'off' branch of each differential pair always "
+                          "floats at at least g_min, even without noise")
     ap.add_argument("--prefix", default="car_ttfs_first_spike",
-                     help="prefijo para los CSV (log/) y PNG (graficos/Racing Car/)")
+                     help="prefix for the CSVs (log/) and PNGs (graficos/Racing Car/)")
     ap.add_argument("--log-dir", default="log")
     ap.add_argument("--graficos-dir", default="graficos/Racing Car")
-    ap.add_argument("--jobs", type=int, default=4, help="invocaciones de wann_car_noise en paralelo")
-    ap.add_argument("--timeout", type=int, default=1800, help="segundos por invocación")
+    ap.add_argument("--jobs", type=int, default=4, help="parallel wann_car_noise invocations")
+    ap.add_argument("--timeout", type=int, default=1800, help="seconds per invocation")
     ap.add_argument("--grid", action="store_true",
-                     help="además, corre la grilla completa escala×tiempo y genera los heatmaps")
+                     help="in addition, runs the full scale×time grid and generates the heatmaps")
     ap.add_argument("--skip-intensity", action="store_true")
     ap.add_argument("--skip-time", action="store_true")
-    ap.add_argument("--skip-plots", action="store_true", help="solo generar los CSV, no las figuras")
-    ap.add_argument("--dry-run", action="store_true", help="solo imprimir los comandos, no correr nada")
+    ap.add_argument("--skip-plots", action="store_true", help="only generate the CSVs, not the figures")
+    ap.add_argument("--dry-run", action="store_true", help="only print the commands, do not run anything")
     args = ap.parse_args()
 
     if not args.dry_run and not Path(BINARY).is_file():
-        sys.exit(f"Error: no existe {BINARY}. Compilar primero: cd build && ninja wann_car_noise "
-                  f"(o ./build.sh).")
+        sys.exit(f"Error: {BINARY} does not exist. Build first: cd build && ninja wann_car_noise "
+                  f"(or ./build.sh).")
 
     noise_csv = Path(args.log_dir) / f"{args.prefix}_noise_sweep.csv"
     time_csv = Path(args.log_dir) / f"{args.prefix}_time_sweep.csv"
@@ -229,19 +229,19 @@ def main():
     time_png = Path(args.graficos_dir) / f"{args.prefix}_time_robustness.png"
 
     if not args.skip_intensity:
-        print("== Barrido de intensidad (--noise-scale) ==")
+        print("== Intensity sweep (--noise-scale) ==")
         outputs = run_many(intensity_sweep(args), args.jobs, args.timeout, args.dry_run)
         if outputs:
             combine_csv(outputs, noise_csv)
 
     if not args.skip_time:
-        print("== Barrido de tiempo (--t-inference) ==")
+        print("== Time sweep (--t-inference) ==")
         outputs = run_many(time_sweep(args), args.jobs, args.timeout, args.dry_run)
         if outputs:
             combine_csv(outputs, time_csv)
 
     if args.grid:
-        print("== Grilla escala×tiempo ==")
+        print("== Scale×time grid ==")
         outputs = run_many(grid_sweep(args), args.jobs, args.timeout, args.dry_run)
         if outputs:
             combine_csv(outputs, grid_csv)
@@ -249,7 +249,7 @@ def main():
     if args.dry_run or args.skip_plots:
         return
 
-    print("== Figuras ==")
+    print("== Figures ==")
     title = f"{args.prefix} ({Path(args.net).stem}, {args.mode})"
     if noise_csv.is_file():
         subprocess.run([sys.executable, str(SCRIPTS / "plot_car_noise.py"),

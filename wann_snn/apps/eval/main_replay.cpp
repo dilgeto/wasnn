@@ -1,10 +1,10 @@
-// wann_car_replay – carga la mejor red del Car, corre un episodio y exporta
-// la trayectoria a CSV para visualización.
+// wann_car_replay – loads the best Car network, runs one episode and exports
+// the trajectory to CSV for visualisation.
 //
-// Uso:
+// Usage:
 //   ./wann_car_replay
 //   ./wann_car_replay -f log/snn_car_best.out -d p/car_snn.json -w 5.0 -s 0
-//   ./wann_car_replay -w best   (prueba los 6 pesos y elige el mejor)
+//   ./wann_car_replay -w best   (tries the 6 weights and picks the best)
 
 #include "wann/Hyperparams.h"
 #include "wann/Ind.h"
@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
         else if (arg == "-o" && i+1 < argc) { outFile    = argv[++i]; }
         else {
             std::cerr << "Uso: wann_car_replay [-f best.out] [-d config.json]"
-                         " [-w peso|best] [-s seed] [-o salida.csv]\n";
+                         " [-w weight|best] [-s seed] [-o output.csv]\n";
             return 1;
         }
     }
@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
     try {
         hyp = wann::loadHyp(configFile);
     } catch (const std::exception& e) {
-        std::cerr << "Error cargando config: " << e.what() << '\n';
+        std::cerr << "Error loading config: " << e.what() << '\n';
         return 1;
     }
 
@@ -56,19 +56,19 @@ int main(int argc, char* argv[]) {
 
     double chosenWeight;
     if (weightArg == "best") {
-        // Evalúa todos los pesos y elige el que da mayor reward
+        // Evaluates all the weights and picks the one that gives the highest reward
         auto rewards = task.getDistFitness(wVec, aVec, seed);
         int  best_i  = 0;
         for (int i = 1; i < static_cast<int>(rewards.size()); ++i)
             if (rewards[i] > rewards[best_i]) best_i = i;
         chosenWeight = task.weightVal(best_i);
-        std::cout << "Peso seleccionado automáticamente: " << chosenWeight
+        std::cout << "Automatically selected weight: " << chosenWeight
                   << "  (reward=" << rewards[best_i] << ")\n";
     } else {
         chosenWeight = std::stod(weightArg);
     }
 
-    std::cout << "Corriendo episodio — peso=" << chosenWeight
+    std::cout << "Running episode — weight=" << chosenWeight
               << "  seed=" << seed << '\n';
 
     task.exportTrajectory(wVec, aVec, chosenWeight, seed, outFile);

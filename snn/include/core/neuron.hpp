@@ -3,22 +3,22 @@
 
 #include <random>
 
-// Los primeros 6 son las clases corticales/talámicas clásicas de Izhikevich
-// (Fig. 2 de Izhikevich, "Which Model to Use for Cortical Spiking Neurons?",
-// IEEE Trans. Neural Networks 15(5), 2004). Los siguientes 19 cubren los 20
-// patrones de disparo de la Fig. 1 del mismo trabajo (RESONATOR ya cubre el
-// patrón "Resonator" de esa figura, con (a,b,c,d) casi idénticos, así que no
-// se duplica).
+// The first 6 are Izhikevich's classic cortical/thalamic classes
+// (Fig. 2 of Izhikevich, "Which Model to Use for Cortical Spiking Neurons?",
+// IEEE Trans. Neural Networks 15(5), 2004). The following 19 cover the 20
+// firing patterns of Fig. 1 of the same work (RESONATOR already covers the
+// "Resonator" pattern of that figure, with almost identical (a,b,c,d), so it
+// is not duplicated).
 //
-// Nota: algunos pares comparten (a,b,c,d) exactos en la tabla original de
-// Izhikevich — el comportamiento distinto que da nombre a cada uno depende
-// del protocolo de corriente de entrada (pulso breve, rampa, pulso negativo
-// seguido de liberación), no solo de los parámetros del modelo. Con la
-// corriente que efectivamente reciban de la red evolucionada pueden
-// comportarse de forma idéntica a su par:
-//   SPIKE_LATENCY == TONIC_SPIKING (mismos a,b,c,d)
-//   INTEGRATOR == CLASS1_EXCITABLE (mismos a,b,c,d)
-//   THRESHOLD_VARIABILITY == REBOUND_SPIKE (mismos a,b,c,d)
+// Note: some pairs share exactly the same (a,b,c,d) in Izhikevich's original table
+// — the different behaviour that gives each its name depends on the
+// input current protocol (brief pulse, ramp, negative pulse
+// followed by release), not only on the model parameters. With the
+// current they actually receive from the evolved network they may
+// behave identically to their pair:
+//   SPIKE_LATENCY == TONIC_SPIKING (same a,b,c,d)
+//   INTEGRATOR == CLASS1_EXCITABLE (same a,b,c,d)
+//   THRESHOLD_VARIABILITY == REBOUND_SPIKE (same a,b,c,d)
 enum class NeuronType {
     REGULAR_SPIKING,
     FAST_SPIKING,
@@ -47,41 +47,64 @@ enum class NeuronType {
     INHIBITION_INDUCED_BURSTING
 };
 
+// Izhikevich neuron, ported from ANNarchy.
+//
+// The model is the Izhikevich (2003, 2004) neuron as it is defined in ANNarchy
+// (Vitay, Dinkelbach & Hamker, 2015, Front. Neuroinform. 9:19,
+// doi:10.3389/fninf.2015.00019), and in particular the IZHIKEVICH neuron of
+// ANNarchy-NEAT (bastianloyola), the spiking NEAT implementation whose
+// encoders are also ported in encoding/rlEncoder.hpp:
+//
+//   I         = g_exc - g_inh + i_offset + noise * Uniform(-0.5, 0.5)
+//   dv/dt     = 0.04*v*v + 5*v + 140 - u + I
+//   du/dt     = a*(b*v - u)
+//   tau_exc * dg_exc/dt = -g_exc,   tau_inh * dg_inh/dt = -g_inh
+//   spike: v >= 30    reset: v = c, u += d
+//
+// The variable and parameter names (g_exc, g_inh, i_offset, noise) follow ANNarchy's.
+// Differences from the ANNarchy-NEAT neuron:
+//   * separate excitatory/inhibitory time constants (defaults 5 / 10 ms;
+//     ANNarchy-NEAT uses a single tau_I = 10 ms for both);
+//   * v and u are integrated with explicit Euler in two dt/2 sub-steps
+//     (as in Izhikevich's original code), with the conductances decayed
+//     exactly (g *= exp(-dt/tau)) once per step;
+//   * v/u are clamped to a wide numerical safety range (see V_SAFETY_*);
+//   * the (a, b, c, d) presets of NeuronType come from Izhikevich (2004).
 class IzhikevichNeuron {
 private:
-    // Parámetros de las ecuaciones diferenciales
-    double a; // Velocidad de recuperación
-    double b; // Sensibilidad a v
-    double c; // Reset del voltaje
-    double d; // Aumento de u tras la espiga
-    double v; // Potencial de membrana (voltaje)
-    double u; // Recuperación
-    double i_offset; // Corriente de offset constante (mA)
-    double noise;    // Amplitud de ruido uniforme [-0.5, 0.5] * noise
-    bool spiked;     // Indica si la neurona se dispara o no
-    bool enabled;    // false = deshabilitada (WANN: no participa en simulación)
-    double g_exc;   // Conductancia excitatoria (AMPA)
-    double g_inh;   // Conductancia inhibitoria (GABA)
-    double tau_exc; // Constante de tiempo AMPA (ms)
-    double tau_inh; // Constante de tiempo GABA (ms)
+    // Parameters of the differential equations
+    double a; // Recovery rate
+    double b; // Sensitivity to v
+    double c; // Voltage reset
+    double d; // Increase of u after the spike
+    double v; // Membrane potential (voltage)
+    double u; // Recovery
+    double i_offset; // Constant offset current (mA)
+    double noise;    // Amplitude of uniform noise [-0.5, 0.5] * noise
+    bool spiked;     // Indicates whether the neuron fires or not
+    bool enabled;    // false = disabled (WANN: does not take part in the simulation)
+    double g_exc;   // Excitatory conductance (AMPA)
+    double g_inh;   // Inhibitory conductance (GABA)
+    double tau_exc; // AMPA time constant (ms)
+    double tau_inh; // GABA time constant (ms)
 
     static constexpr double V_THRESHOLD = 30.0;
-    // Red de seguridad numérica (NO el límite de disparo — eso sigue siendo
-    // V_THRESHOLD): algunas combinaciones (a,b,c,d) — p.ej. BISTABILITY
-    // (a=1, b=1.5) — pueden hacer que el término 0.04*v*v del modelo de
-    // Izhikevich diverja a Inf/NaN bajo Euler con dt=1ms. v/u se clampean a
-    // estos rangos tras cada sub-paso SOLO para cortar esa divergencia.
-    // Deliberadamente muy por fuera de cualquier trayectoria normal — un
-    // spike sano puede pasarse de V_THRESHOLD por unas pocas decenas dentro
-    // de un sub-paso (verificado con los 6 tipos originales: conteo de
-    // spikes y v idénticos con y sin este clamp) y estas cotas no lo tocan.
-    // No usar V_THRESHOLD como cota superior: eso SÍ altera la dinámica de
-    // neuronas bien portadas cerca del umbral (probado empíricamente).
+    // Numerical safety net (NOT the firing threshold — that is still
+    // V_THRESHOLD): some combinations (a,b,c,d) — e.g. BISTABILITY
+    // (a=1, b=1.5) — can make the 0.04*v*v term of the Izhikevich
+    // model diverge to Inf/NaN under Euler with dt=1ms. v/u are clamped to
+    // these ranges after each sub-step ONLY to cut that divergence.
+    // Deliberately far outside any normal trajectory — a healthy
+    // spike can overshoot V_THRESHOLD by a few tens within
+    // a sub-step (verified with the 6 original types: spike count
+    // and v identical with and without this clamp) and these bounds do not touch it.
+    // Do not use V_THRESHOLD as the upper bound: that DOES alter the dynamics of
+    // well-behaved neurons near the threshold (tested empirically).
     static constexpr double V_SAFETY_MAX = 1.0e4;
     static constexpr double V_SAFETY_MIN = -1.0e4;
     static constexpr double U_SAFETY_LIMIT = 1.0e6;
 
-    // Generador de ruido (thread-local para evitar condiciones de carrera)
+    // Noise generator (thread-local to avoid race conditions)
     static thread_local std::mt19937 rng;
     static thread_local std::uniform_real_distribution<double> uniform;
 
@@ -93,8 +116,8 @@ public:
                      double tau_exc = 5.0, double tau_inh = 10.0);
 
     void step(double dt);
-    void addExcConductance(double g);  // Conductancia excitatoria: g_exc += g
-    void addInhConductance(double g);  // Conductancia inhibitoria: g_inh += g
+    void addExcConductance(double g);  // Excitatory conductance: g_exc += g
+    void addInhConductance(double g);  // Inhibitory conductance: g_inh += g
     void reset();
 
     bool hasSpiked() const { return spiked; }

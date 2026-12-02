@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """
-weight_agnosticism.py — curva reward-vs-peso compartido de TODAS las redes
-originales de fase 3 (4 run_keys × 11 seeds por tarea), incluidos pesos FUERA
-de la grilla de entrenamiento, para compararla con el agnosticismo de pesos del
-paper original de WANN (Gaier & Ha, 2019, Tabla 1 y Fig. 4).
+weight_agnosticism.py — reward-vs-shared-weight curve of ALL the original
+phase 3 networks (4 run_keys × 11 seeds per task), including weights OUTSIDE
+the training grid, to compare it with the weight agnosticism of the original
+WANN paper (Gaier & Ha, 2019, Table 1 and Fig. 4).
 
-No entrena nada: solo llama a wann_eval_weights_<task> con --weights (evaluación
-de la red guardada con una lista arbitraria de pesos compartidos).
+Trains nothing: it only calls wann_eval_weights_<task> with --weights (evaluation
+of the saved network with an arbitrary list of shared weights).
 
-Por qué fuera de la grilla: el paper entrena con 6 pesos fijos pero mide el
-"random shared weight" con pesos continuos U(-2,2) que la red NO vio al buscar.
-Evaluar solo en los 6 pesos de entrenamiento (lo que guarda eval_p3_weights.py)
-es una medida dentro de muestra y sobreestima el agnosticismo.
+Why outside the grid: the paper trains with 6 fixed weights but measures the
+"random shared weight" with continuous weights U(-2,2) that the network did NOT see during the search.
+Evaluating only at the 6 training weights (what eval_p3_weights.py saves)
+is an in-sample measure and overestimates agnosticism.
 
-Las seeds de evaluación (EVAL_SEED0..) son distintas de las del bootstrap/
-ablation (0..99) para no reusar episodios con los que se eligió a la ganadora.
+The evaluation seeds (EVAL_SEED0..) are different from those of the bootstrap/
+ablation (0..99) so as not to reuse episodes with which the winner was chosen.
 
-Subcomandos:
-  run      barre los pesos DENSE de cada red (paralelo; escribe
-           eval_results/weight_agnosticism/<task>_sweep.csv, formato largo)
-  analyze  tablas (CSV + markdown) y figuras (graficos/...)
+Subcommands:
+  run      sweeps the DENSE weights of each network (parallel; writes
+           eval_results/weight_agnosticism/<task>_sweep.csv, long format)
+  analyze  tables (CSV + markdown) and figures (graficos/...)
 
-Uso:
+Usage:
   python wann_snn/scripts/weight_agnosticism.py run --jobs 10
   python wann_snn/scripts/weight_agnosticism.py analyze
 """
@@ -45,14 +45,14 @@ from plot_style import setup_publication_style  # noqa: E402
 OUT_DIR = Path("eval_results/weight_agnosticism")
 EVAL_SEED0 = 1000
 N_SEEDS = 50
-# Grilla densa común a las 3 tareas. Contiene los 6 pesos de entrenamiento de
-# cada tarea (acrobot 0.5..3 paso .5; car/mountain_car 0.5,1,2,3,5,8) más pesos
-# intermedios y extrapolados (0.25, 3.5, 4, 6, 7, 10, ...).
+# Dense grid common to the 3 tasks. It contains the 6 training weights of
+# each task (acrobot 0.5..3 step .5; car/mountain_car 0.5,1,2,3,5,8) plus
+# intermediate and extrapolated weights (0.25, 3.5, 4, 6, 7, 10, ...).
 DENSE = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0,
          5.0, 6.0, 7.0, 8.0, 10.0]
 
-# run_keys originales (los 4 de eval_results/eval_p3_weights/*_best.csv).
-# Las variantes posteriores (_40ms, _pop1024, _wide, ...) quedan fuera a propósito.
+# original run_keys (the 4 of eval_results/eval_p3_weights/*_best.csv).
+# The later variants (_40ms, _pop1024, _wide, ...) are left out on purpose.
 RUN_KEYS = {
     "acrobot":      ["acrobot_small_first_spike", "acrobot_small_rate_argmax",
                      "acrobot_ttfs_first_spike", "acrobot_ttfs_rate_argmax"],
@@ -61,24 +61,24 @@ RUN_KEYS = {
     "car":          ["car_small_first_spike", "car_small_rate",
                      "car_ttfs_first_spike", "car_ttfs_rate"],
 }
-META = {  # graf: carpeta de graficos/; floor: reward de fallo total (norm = 0)
+META = {  # graf: graficos/ folder; floor: reward of total failure (norm = 0)
     "acrobot":      {"graf": "Acrobot",      "title": "Acrobot",                   "floor": -500.0, "ceil": 0.0},
     "mountain_car": {"graf": "Mountain Car", "title": "Mountain Car (discrete)",   "floor": -200.0, "ceil": 0.0},
     "car":          {"graf": "Racing Car",   "title": "Racing Car",                "floor": 0.0,    "ceil": 1462.0},
 }
-# Paper, Tabla 1 (WANN): random shared weight / tuned shared weight (media, 100 trials).
+# Paper, Table 1 (WANN): random shared weight / tuned shared weight (mean, 100 trials).
 PAPER = {"Swing Up": (515, 723), "CarRacing": (375, 608), "Biped": (51, 261)}
 
 
 def RK_SHORT(rk: str) -> str:
-    """run_key sin el prefijo de tarea (car_/acrobot_/mountain_car_)."""
+    """run_key without the task prefix (car_/acrobot_/mountain_car_)."""
     for pre in ("mountain_car_", "acrobot_", "car_"):
         if rk.startswith(pre):
             return rk[len(pre):]
     return rk
 
 
-RUNKEY_COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7"]  # Okabe-Ito, orden fijo
+RUNKEY_COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7"]  # Okabe-Ito, fixed order
 
 
 def norm(task: str, r):
@@ -118,12 +118,12 @@ def cmd_run(a):
     for task in a.tasks:
         out = OUT_DIR / f"{task}_sweep.csv"
         if out.exists() and not a.force:
-            print(f"[{task}] {out} ya existe (usa --force para rehacer)")
+            print(f"[{task}] {out} already exists (use --force to redo)")
             continue
         groups = best_config_per_run_key(TASKS[task]["screening_prefix"], set(RUN_KEYS[task]))
         models = [m for rk in RUN_KEYS[task] for m in groups.get(rk, [])]
-        print(f"[{task}] {len(models)} redes × {len(DENSE)} pesos × {N_SEEDS} seeds "
-              f"({len(models) * len(DENSE) * N_SEEDS} episodios)", flush=True)
+        print(f"[{task}] {len(models)} networks × {len(DENSE)} weights × {N_SEEDS} seeds "
+              f"({len(models) * len(DENSE) * N_SEEDS} episodes)", flush=True)
         frames = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as ex:
             futs = {ex.submit(sweep_one, task, m, a.omp, a.timeout): m for m in models}
@@ -137,12 +137,12 @@ def cmd_run(a):
         print(f"[{task}] -> {out}")
 
 
-# ── Análisis ────────────────────────────────────────────────────────────────
+# ── Analysis ────────────────────────────────────────────────────────────────
 def zones(task: str):
     g = TASKS[task]["weight_vals"]
     lo, hi = min(g), max(g)
-    inside = [w for w in DENSE if lo <= w <= hi and w not in g]   # interpolación
-    outside = [w for w in DENSE if (w < lo or w > hi)]            # extrapolación
+    inside = [w for w in DENSE if lo <= w <= hi and w not in g]   # interpolation
+    outside = [w for w in DENSE if (w < lo or w > hi)]            # extrapolation
     return g, inside, outside
 
 
@@ -158,10 +158,10 @@ def per_net(task: str, df: pd.DataFrame) -> pd.DataFrame:
             "task": task, "run_key": rk, "seed_idx": si,
             "best_weight": n.idxmax(), "best_reward": prof.max(),
             "best_norm": best,
-            "ratio_grid": ratio(g),                 # dentro de muestra (6 pesos de entrenamiento)
-            "ratio_interp": ratio(inside),          # fuera de grilla pero dentro del rango entrenado
+            "ratio_grid": ratio(g),                 # in-sample (6 training weights)
+            "ratio_interp": ratio(inside),          # off-grid but within the trained range
             "ratio_range": ratio([w for w in DENSE if min(g) <= w <= max(g)]),
-            "ratio_all": ratio(DENSE),              # todo, incluida extrapolación
+            "ratio_all": ratio(DENSE),              # everything, including extrapolation
             "frac_ok_range": float((n[[w for w in DENSE if min(g) <= w <= max(g)]] >= 0.5 * best).mean())
                               if best > 0 else np.nan,
             "frac_ok_all": float((n >= 0.5 * best).mean()) if best > 0 else np.nan,
@@ -240,20 +240,20 @@ def cmd_analyze(a):
     for task in a.tasks:
         f = OUT_DIR / f"{task}_sweep.csv"
         if not f.exists():
-            print(f"[{task}] falta {f}; corre `run` primero", file=sys.stderr)
+            print(f"[{task}] {f} is missing; run `run` first", file=sys.stderr)
             continue
         df = pd.read_csv(f)
         nets = per_net(task, df)
         allnets.append(nets)
         plot_task(task, df, Path("graficos") / META[task]["graf"] / f"{task}_weight_agnosticism.png")
         prof = df.groupby("weight").reward.mean()
-        print(f"\n== {task}  ({len(nets)} redes)")
+        print(f"\n== {task}  ({len(nets)} networks)")
         print(nets.groupby("run_key")[["ratio_grid", "ratio_interp", "ratio_range", "ratio_all",
                                        "frac_ok_range"]].median().round(2).to_string())
-        print("TOTAL mediana:", nets[["ratio_grid", "ratio_interp", "ratio_range", "ratio_all",
+        print("TOTAL median:", nets[["ratio_grid", "ratio_interp", "ratio_range", "ratio_all",
                                       "frac_ok_range", "frac_ok_all"]].median().round(2).to_dict())
-        print("best_weight (conteo):", nets.best_weight.value_counts().sort_index().to_dict())
-        print("reward medio por peso (todas las redes):", prof.round(1).to_dict())
+        print("best_weight (count):", nets.best_weight.value_counts().sort_index().to_dict())
+        print("mean reward per weight (all the networks):", prof.round(1).to_dict())
     if allnets:
         nets = pd.concat(allnets, ignore_index=True)
         nets.to_csv(OUT_DIR / "per_network_summary.csv", index=False)

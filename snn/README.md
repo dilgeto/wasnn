@@ -16,7 +16,7 @@ snn/
 
 | Part | Files | What it does |
 |---|---|---|
-| Neurons | `core/neuron.hpp` | `IzhikevichNeuron`: 25 neuron types, the firing patterns of Izhikevich (2004, *Which model to use for cortical spiking neurons?*); `NeuronType` selects the `(a, b, c, d)` parameters |
+| Neurons | `core/neuron.hpp` | `IzhikevichNeuron`: the Izhikevich neuron as defined in [ANNarchy](https://github.com/ANNarchy/ANNarchy) (Vitay et al., 2015), ported from the `IZHIKEVICH` neuron of ANNarchy-NEAT (conductances `g_exc`/`g_inh` with exponential decay, `i_offset`, `noise`); 25 neuron types, the firing patterns of Izhikevich (2004, *Which model to use for cortical spiking neurons?*); `NeuronType` selects the `(a, b, c, d)` parameters |
 | Synapses and network | `core/synapse.hpp`, `core/network.hpp` | conductance-based synapses (AMPA/GABA-like decay), per-synapse weights, fixed time step |
 | Engine | `core/simulator.hpp` | drives a network for a given duration and collects spikes |
 | Encoders | `encoding/` | observation → input spikes: Poisson, rate and time-to-first-spike encoders, and `RLEncoder` (deterministic and fast, for continuous observations: population, rate, temporal, `small` = 2 neurons per variable, `large` = N neurons per variable, interval) |
@@ -41,6 +41,19 @@ libraries, `snn_core`, `snn_encoding` and `snn_engine`, plus two optional demos 
 The simulator is compiled with `-O3 -march=native` in Release mode (its original flags). The library target
 flags are scoped to this directory and do not affect `wann_snn/` or `wann_ann/`.
 
-**Known test failure.** `snn_tests` case *"FS: sin adaptación significativa de frecuencia"* (fast-spiking neuron
+**Known test failure.** `snn_tests` case *"FS: no significant frequency adaptation"* (fast-spiking neuron
 shows no significant spike-frequency adaptation) fails. It fails identically in the simulator's original,
 pre-built test binaries, so it predates this repository; the rest of the suite (19 of 20 cases) passes.
+
+## References
+
+* **Neuron model.** `IzhikevichNeuron` ports the Izhikevich neuron of ANNarchy, through the `IZHIKEVICH`
+  neuron of ANNarchy-NEAT (bastianloyola), which is also the source of the `small` and `large` encoders of
+  `RLEncoder`. The differences from that neuron are listed in the comment above the class in
+  `include/core/neuron.hpp`.
+  - J. Vitay, H. Ü. Dinkelbach, F. H. Hamker. *ANNarchy: a code generation approach to neural simulations on
+    parallel hardware.* Frontiers in Neuroinformatics 9:19, 2015. doi:[10.3389/fninf.2015.00019](https://doi.org/10.3389/fninf.2015.00019)
+* **Neuron dynamics and firing patterns.**
+  - E. M. Izhikevich. *Simple model of spiking neurons.* IEEE Transactions on Neural Networks 14(6):1569–1572, 2003.
+  - E. M. Izhikevich. *Which model to use for cortical spiking neurons?* IEEE Transactions on Neural Networks
+    15(5):1063–1070, 2004.

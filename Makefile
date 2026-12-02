@@ -33,7 +33,7 @@ debug:  ## same as build, in Debug mode
 odin:  ## also build the ODIN hardware backend (only meaningful on the ZCU104/PYNQ board)
 	CMAKE_ARGS="-DWASNN_ODIN_HW=ON" $(MAKE) build
 
-test: build  ## C++ unit tests (ctest). Known pre-existing failure: snn_tests "FS: sin adaptación significativa de frecuencia"
+test: build  ## C++ unit tests (ctest). Known pre-existing failure: snn_tests "FS: no significant frequency adaptation"
 	ctest --test-dir build --output-on-failure -j$(JOBS)
 
 # ------------------------------------------------------------------------------------------------ run / check

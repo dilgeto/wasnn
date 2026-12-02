@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compila sgrl/_rlt_envs*.so con el CMake raíz de wasnn (solo este objetivo).
-#   PYTHON   intérprete del venv de sg/ (def. python); su versión fija la extensión .so
-#   BUILD    directorio de compilación (def. <raíz>/build_sg)
-# Requiere pybind11 en ese intérprete y el submódulo third_party/rl-tools inicializado.
+# Builds sgrl/_rlt_envs*.so with wasnn's root CMake (only this target).
+#   PYTHON   interpreter of sg/'s venv (default python); its version fixes the .so extension
+#   BUILD    build directory (default <root>/build_sg)
+# Requires pybind11 in that interpreter and the third_party/rl-tools submodule initialised.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PYTHON:-python}"

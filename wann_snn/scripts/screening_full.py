@@ -450,14 +450,14 @@ def run_final_validation(
     summary = pd.read_csv(p3_path)
     valid   = summary.dropna(subset=["mean"])
     if len(valid) == 0:
-        print("ERROR: no hay resultados válidos en p3_summary.csv.", file=sys.stderr)
+        print("ERROR: there are no valid results in p3_summary.csv.", file=sys.stderr)
         sys.exit(1)
 
     best    = valid.loc[valid["mean"].idxmax()]
     hp_cols = [c for c in summary.columns
                if c not in {"rank", "mean", "std", "min", "max", "n_ok"}]
 
-    # Restaurar tipos: int para parámetros enteros
+    # Restore types: int for integer parameters
     params: dict = {}
     for col in hp_cols:
         val = best[col]
@@ -465,12 +465,12 @@ def run_final_validation(
         params[col] = int(round(val)) if kind == "int" else float(val)
 
     print(f"\n{'='*66}")
-    print(f"  Validación final — run: {run_key}")
-    print(f"  Mejor config Phase 3: rank {int(best['rank'])}  "
+    print(f"  Final validation — run: {run_key}")
+    print(f"  Best Phase 3 config: rank {int(best['rank'])}  "
           f"(mean={best['mean']:.4f} ± {best['std']:.4f}, "
-          f"n={int(best['n_ok'])} seeds anteriores)")
-    print(f"  Seeds a correr: {n_seeds}   parallel: {jobs}   OMP={omp}")
-    print(f"  Hiperparámetros seleccionados:")
+          f"n={int(best['n_ok'])} previous seeds)")
+    print(f"  Seeds to run: {n_seeds}   parallel: {jobs}   OMP={omp}")
+    print(f"  Selected hyperparameters:")
     for col, val in params.items():
         fmt = str(val) if isinstance(val, int) else f"{val:.4f}"
         print(f"    {col:<36} {fmt}")
@@ -513,13 +513,13 @@ def run_final_validation(
     df.to_csv(csv_path, index=False)
 
     ok = df.dropna(subset=["peak_fitness"])
-    print(f"\nValidación final: {len(ok)}/{n_seeds} exitosos")
+    print(f"\nFinal validation: {len(ok)}/{n_seeds} successful")
     if len(ok) > 0:
         print(f"  mean = {ok['peak_fitness'].mean():.4f}")
         print(f"  std  = {ok['peak_fitness'].std():.4f}")
         print(f"  min  = {ok['peak_fitness'].min():.4f}")
         print(f"  max  = {ok['peak_fitness'].max():.4f}")
-    print(f"Resultados → {csv_path}")
+    print(f"Results → {csv_path}")
 
 
 # ── Analysis ──────────────────────────────────────────────────────────────────
@@ -654,8 +654,8 @@ def run_post_eval(task: str, run_key: str, args: argparse.Namespace) -> bool:
     --skip-revalidation to reuse eval_results/<run_key>/<task>_best.csv)."""
     script = POST_EVAL_SCRIPT.get(task)
     if script is None:
-        print(f"\n── Post-eval: omitido, --task {task} no tiene pipeline de "
-              f"evaluación/bootstrap (solo {', '.join(POST_EVAL_SCRIPT)}). ──")
+        print(f"\n── Post-eval: skipped, --task {task} has no evaluation/bootstrap "
+              f"pipeline (only {', '.join(POST_EVAL_SCRIPT)}). ──")
         return False
 
     cmd = [sys.executable, script, "--run-key", run_key,
@@ -668,12 +668,12 @@ def run_post_eval(task: str, run_key: str, args: argparse.Namespace) -> bool:
     if args.eval_omp is not None:
         cmd += ["--eval-omp", str(args.eval_omp)]
 
-    print(f"\n── Post-eval: evaluación de pesos + bootstrap ({run_key}) ──")
+    print(f"\n── Post-eval: weight evaluation + bootstrap ({run_key}) ──")
     print("  " + " ".join(cmd) + "\n", flush=True)
     rc = subprocess.run(cmd).returncode
     if rc != 0:
-        print(f"\nWARNING: post-eval falló (exit {rc}). Los resultados de Phase 3 "
-              f"están intactos; reintentar con:\n  {' '.join(cmd)}",
+        print(f"\nWARNING: post-eval failed (exit {rc}). The Phase 3 results "
+              f"are intact; retry with:\n  {' '.join(cmd)}",
               file=sys.stderr)
         return False
     return True

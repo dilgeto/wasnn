@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Barrido de ruido de memristores para las figuras del paper: ReRAM-CMO con el rango de Falcone et al. (8-90 uS),
-# 11 redes por método (WANN, SGRL con las mismas conexiones, SGRL con las mismas neuronas), SIN cuantización y SIN
-# las redes SGRL 64x64. SOLO EVALÚA (no entrena). Hay que correrlo donde estén ./build/wann_*_noise, el venv de
-# runs/sg y los checkpoints (p. ej. el clúster).
+# Memristor noise sweep for the paper figures: ReRAM-CMO with Falcone et al.'s range (8-90 uS),
+# 11 networks per method (WANN, SGRL with the same connections, SGRL with the same neurons), WITHOUT quantization and WITHOUT
+# the 64x64 SGRL networks. ONLY EVALUATES (does not train). It must be run where ./build/wann_*_noise, the venv of
+# runs/sg and the checkpoints are (e.g. the cluster).
 #
-# Qué calcula y qué reutiliza
-#   * Simula únicamente el dispositivo ReRAM-CMO (g_max 90, g_min 8 uS) + la celda sin ruido (`none`, barata), con el
-#     MISMO protocolo de las réplicas anteriores (30 chips x 1 lectura, semilla 0, 12 celdas por red).
-#   * PCM NO se recalcula: no depende del rango de CMO y ya está en eval_results/<tarea>_replicas/sweep_all.csv.
-#     plot_paper_noise.py une ambas fuentes.
-#   * Salida: eval_results/paper_noise/<tarea>_replicas/{parts/,sweep_all.csv,models.csv}. No toca eval_results/
-#     <tarea>_replicas/ (CMO 1-25 uS, supuesto anterior).
-#   * Reanudable: relanzar el mismo comando salta lo ya hecho; los fallos quedan en failed_jobs.txt.
+# What it computes and what it reuses
+#   * Simulates only the ReRAM-CMO device (g_max 90, g_min 8 uS) + the noise-free cell (`none`, cheap), with the
+#     SAME protocol as the earlier replicas (30 chips x 1 read, seed 0, 12 cells per network).
+#   * PCM is NOT recomputed: it does not depend on the CMO range and is already in eval_results/<task>_replicas/sweep_all.csv.
+#     plot_paper_noise.py joins both sources.
+#   * Output: eval_results/paper_noise/<task>_replicas/{parts/,sweep_all.csv,models.csv}. It does not touch eval_results/
+#     <task>_replicas/ (CMO 1-25 uS, earlier assumption).
+#   * Resumable: relaunching the same command skips what is already done; failures stay in failed_jobs.txt.
 #
-# Estimación (--dry-run, cota superior): 3795 trabajos de 30 filas; ~20 h CPU de WANN + ~18 h CPU de SGRL;
-# con 300 procesos ≈ 8 min de pared; hasta 0.5 GB de RAM por proceso de SGRL (JOBS_SGRL).
+# Estimate (--dry-run, upper bound): 3795 jobs of 30 rows; ~20 h CPU of WANN + ~18 h CPU of SGRL;
+# with 300 processes ≈ 8 min wall-clock; up to 0.5 GB of RAM per SGRL process (JOBS_SGRL).
 #
-# Uso (desde cualquier directorio):
+# Usage (from any directory):
 #   bash wann_snn/scripts/run_paper_noise_falcone.sh                    # JOBS=300 JOBS_SGRL=100
 #   JOBS=190 JOBS_SGRL=60 bash wann_snn/scripts/run_paper_noise_falcone.sh
-#   DRY=1 bash wann_snn/scripts/run_paper_noise_falcone.sh              # solo el plan, no simula
-# Luego, en cualquier máquina con los CSV:   python wann_snn/scripts/plot_paper_noise.py
+#   DRY=1 bash wann_snn/scripts/run_paper_noise_falcone.sh              # only the plan, does not simulate
+# Then, on any machine with the CSVs:   python wann_snn/scripts/plot_paper_noise.py
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/workspace.sh"
 

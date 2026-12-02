@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-bootstrap_compare_disc_mc_auto.py — Mountain Car discreto: WANN con ANN clásica vs PPO. Se compara el retorno original (−1 por paso, sin shaping).
+bootstrap_compare_disc_mc_auto.py — Discrete Mountain Car: WANN with classical ANN vs PPO. The original return (−1 per step, no shaping) is compared.
 
-Revalida los modelos de Fase 3 del run_key, elige el (seed, peso) ganador, lo compara por
-bootstrap contra el baseline (PPO + VecNormalize, Stable-Baselines3) y genera los gráficos del ganador. Toda la lógica es
-compartida con las otras tareas (bootstrap_auto_lib.py); acá solo vive la evaluación del
-baseline. Sin baseline disponible (falta el binario/modelo/venv) se calcula solo el IC bootstrap
-de la media del WANN. No se entrena nada.
+Revalidates the Phase 3 models of the run_key, picks the winning (seed, weight), compares it by
+bootstrap against the baseline (PPO + VecNormalize, Stable-Baselines3) and generates the winner's plots. All the logic is
+shared with the other tasks (bootstrap_auto_lib.py); only the evaluation of the
+baseline lives here. Without an available baseline (binary/model/venv missing) only the bootstrap CI
+of the WANN mean is computed. Nothing is trained.
 
-Uso:
-  python wann_ann/scripts/bootstrap_compare_disc_mc_auto.py --run-key disc_mc            # run_key por defecto: disc_mc
+Usage:
+  python wann_ann/scripts/bootstrap_compare_disc_mc_auto.py --run-key disc_mc            # default run_key: disc_mc
   python wann_ann/scripts/bootstrap_compare_disc_mc_auto.py --run-key disc_mc_v2 --seeds 21 --nreps 21 --n 200
   python wann_ann/scripts/bootstrap_compare_disc_mc_auto.py --skip-revalidation --no-graphs
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-# CWD = workspace runs/wann_ann/ (ver wasnn_paths.py): funciona desde cualquier directorio
+# CWD = workspace runs/wann_ann/ (see wasnn_paths.py): works from any directory
 _REPO_ROOT = WS
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,7 +34,7 @@ PPO_MODEL_ZIP    = str(WASNN_REPO.parent / "ppo-MountainCar-v0" / "ppo-MountainC
 PPO_VECNORM_PATH = str(WASNN_REPO.parent / "ppo-MountainCar-v0" / "vec_normalize.pkl")
 GYM_ENV_ID       = "MountainCar-v0"
 
-# Este PPO se entrenó con VecNormalize (norm_obs=True): hay que envolver el entorno igual al evaluar.
+# This PPO was trained with VecNormalize (norm_obs=True): the environment must be wrapped the same way when evaluating.
 _RUNNER = """
 import gymnasium as gym
 from stable_baselines3 import PPO
@@ -62,16 +62,16 @@ print(",".join(str(r) for r in rewards))
 
 def make_eval_baseline(venv_py: str, model_zip: str, vecnorm_path: str, env_id: str):
     def eval_baseline(n: int, seed0: int, timeout: int | None) -> np.ndarray:
-        """n episodios del baseline (Stable-Baselines3) en un venv aparte con sb3+gymnasium+shimmy."""
+        """n episodes of the baseline (Stable-Baselines3) in a separate venv with sb3+gymnasium+shimmy."""
         needed = [venv_py, model_zip, vecnorm_path]
         missing = [p for p in needed if not Path(p).exists()]
         if missing:
-            raise BaselineUnavailable("no existe " + ", ".join(missing))
+            raise BaselineUnavailable("does not exist: " + ", ".join(missing))
         script = _RUNNER.format(model_zip=model_zip, env_id=env_id, n=n, seed0=seed0, vecnorm_path=vecnorm_path)
         proc = subprocess.run([venv_py, "-c", script], capture_output=True, text=True, timeout=timeout)
         if proc.returncode != 0:
             print(proc.stderr, file=sys.stderr)
-            raise RuntimeError("Falló la evaluación del baseline")
+            raise RuntimeError("The baseline evaluation failed")
         return np.array([float(x) for x in proc.stdout.strip().splitlines()[-1].split(",")], dtype=float)
     return eval_baseline
 

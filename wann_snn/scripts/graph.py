@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Visualización de resultados WANN+SNN.
+Visualisation of WANN+SNN results.
 
-Uso:
+Usage:
     python wann_snn/scripts/graph.py
     python wann_snn/scripts/graph.py --prefix log/snn_mountain_car --nInput 2 --nOutput 1
     python wann_snn/scripts/graph.py --prefix log/snn_car --nInput 9 --nOutput 2 --save
@@ -16,7 +16,7 @@ import os
 import re
 import numpy as np
 import matplotlib
-matplotlib.use("TkAgg")          # cambiar a "Agg" si no hay display (servidor)
+matplotlib.use("TkAgg")          # change to "Agg" if there is no display (server)
 import matplotlib.pyplot as plt
 import collections
 import graphviz
@@ -25,21 +25,21 @@ from matplotlib.colors import Normalize
 from matplotlib.cm import ScalarMappable
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Argumentos
+# Arguments
 # ─────────────────────────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
 parser.add_argument("--prefix",  default="log/snn_mountain_car",
-                    help="Prefijo de los archivos de log")
+                    help="Prefix of the log files")
 parser.add_argument("--nInput",  type=int, default=2,
-                    help="Número de entradas del WANN (sin bias)")
+                    help="Number of WANN inputs (without bias)")
 parser.add_argument("--nOutput", type=int, default=1,
-                    help="Número de salidas del WANN")
+                    help="Number of WANN outputs")
 parser.add_argument("--save",    action="store_true",
-                    help="Guardar figuras como PNG en lugar de mostrarlas")
+                    help="Save figures as PNG instead of showing them")
 parser.add_argument("--n-snap", type=int, default=5, dest="n_snap",
-                    help="Cantidad de snapshots (generaciones) a dibujar en la evolución del frente de Pareto")
+                    help="Number of snapshots (generations) to draw in the evolution of the Pareto front")
 parser.add_argument("--title",   default=None,
-                    help="Prefijo a mostrar en los títulos de los gráficos (por defecto, se deriva de --prefix)")
+                    help="Prefix to show in the plot titles (by default, derived from --prefix)")
 args = parser.parse_args()
 
 PREFIX   = args.prefix
@@ -50,15 +50,15 @@ TASK     = args.title if args.title is not None else os.path.basename(PREFIX)
 AXIS_LABEL_FONTSIZE = 13
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. Curvas de entrenamiento
+# 1. Training curves
 # ─────────────────────────────────────────────────────────────────────────────
 stats_file = PREFIX + "_stats.out"
 if not os.path.exists(stats_file):
-    print(f"No se encontró {stats_file}")
+    print(f"Not found: {stats_file}")
     exit(1)
 
 stats = np.loadtxt(stats_file, delimiter=",")
-# columnas: evals, fitMed, fitMax(elite), fitTop(best), fitPeak, nodeMed, connMed
+# columns: evals, fitMed, fitMax(elite), fitTop(best), fitPeak, nodeMed, connMed
 gens      = np.arange(len(stats))
 fit_med   = stats[:, 1]
 fit_elite = stats[:, 2]
@@ -67,10 +67,10 @@ fit_peak  = stats[:, 4]
 node_med  = stats[:, 5]
 conn_med  = stats[:, 6]
 
-# Acercamiento a la región inicial donde ocurre la mejora: el resto del
-# entrenamiento suele quedar plano y no aporta información visual,
-# comprimiendo la parte relevante de la curva de fitness. Se evalúa antes de
-# armar la figura para saber si hace falta la fila de abajo con el zoom.
+# Zoom into the initial region where the improvement happens: the rest of
+# training is usually flat and adds no visual information,
+# compressing the relevant part of the fitness curve. It is evaluated before
+# building the figure to know whether the bottom row with the zoom is needed.
 init_val, final_val = fit_best[0], fit_best[-1]
 imp_rng = final_val - init_val
 zoom_end = None
@@ -87,27 +87,27 @@ if zoom_end is not None:
 else:
     fig = plt.figure(figsize=(13, 4))
     gs  = fig.add_gridspec(1, 2)
-fig.suptitle(f"{TASK} — Curvas de entrenamiento", fontsize=12)
+fig.suptitle(f"{TASK} — Training curves", fontsize=12)
 
 ax = fig.add_subplot(gs[0, 0])
-ax.plot(gens, fit_med,   label="Mediana población", color="steelblue",  alpha=0.5, linewidth=1)
-ax.plot(gens, fit_elite, label="Elite (mejor gen.)", color="darkorange", linewidth=1.2)
-ax.plot(gens, fit_best,  label="Best (récord)",      color="green",      linewidth=1.5)
-ax.plot(gens, fit_peak,  label="Peak (mejor peso)",  color="red",        linewidth=1.5, linestyle="--")
-ax.set_xlabel("Generación", fontsize=AXIS_LABEL_FONTSIZE)
+ax.plot(gens, fit_med,   label="Population median", color="steelblue",  alpha=0.5, linewidth=1)
+ax.plot(gens, fit_elite, label="Elite (best of gen.)", color="darkorange", linewidth=1.2)
+ax.plot(gens, fit_best,  label="Best (record)",      color="green",      linewidth=1.5)
+ax.plot(gens, fit_peak,  label="Peak (best weight)", color="red",        linewidth=1.5, linestyle="--")
+ax.set_xlabel("Generation", fontsize=AXIS_LABEL_FONTSIZE)
 ax.set_ylabel("Fitness (reward)", fontsize=AXIS_LABEL_FONTSIZE)
-ax.set_title("Fitness a lo largo de la evolución")
+ax.set_title("Fitness over the evolution")
 ax.legend(fontsize=13)
 ax.grid(True, alpha=0.3)
 
 ax  = fig.add_subplot(gs[0, 1])
 ax2 = ax.twinx()
-ln1 = ax.plot( gens, node_med, label="Nodos (mediana)", color="purple", linewidth=1.5)
-ln2 = ax2.plot(gens, conn_med, label="Conns (mediana)", color="teal",   linewidth=1.5, linestyle="--")
-ax.set_xlabel("Generación", fontsize=AXIS_LABEL_FONTSIZE)
-ax.set_ylabel("Nodos", color="purple", fontsize=AXIS_LABEL_FONTSIZE)
+ln1 = ax.plot( gens, node_med, label="Nodes (median)", color="purple", linewidth=1.5)
+ln2 = ax2.plot(gens, conn_med, label="Conns (median)", color="teal",   linewidth=1.5, linestyle="--")
+ax.set_xlabel("Generation", fontsize=AXIS_LABEL_FONTSIZE)
+ax.set_ylabel("Nodes", color="purple", fontsize=AXIS_LABEL_FONTSIZE)
 ax2.set_ylabel("Conexiones", color="teal", fontsize=AXIS_LABEL_FONTSIZE)
-ax.set_title("Complejidad de la red (mediana poblacional)")
+ax.set_title("Network complexity (population median)")
 lns = ln1 + ln2
 ax.legend(lns, [l.get_label() for l in lns], fontsize=13)
 ax.grid(True, alpha=0.3)
@@ -115,26 +115,26 @@ ax.grid(True, alpha=0.3)
 if zoom_end is not None:
     sl   = slice(0, zoom_end + 1)
     ax_z = fig.add_subplot(gs[1, :])
-    ax_z.plot(gens[sl], fit_med[sl],   label="Mediana población", color="steelblue",  alpha=0.5, linewidth=1)
-    ax_z.plot(gens[sl], fit_elite[sl], label="Elite (mejor gen.)", color="darkorange", linewidth=1.2)
-    ax_z.plot(gens[sl], fit_best[sl],  label="Best (récord)",      color="green",      linewidth=1.5)
-    ax_z.plot(gens[sl], fit_peak[sl],  label="Peak (mejor peso)",  color="red",        linewidth=1.5, linestyle="--")
+    ax_z.plot(gens[sl], fit_med[sl],   label="Population median", color="steelblue",  alpha=0.5, linewidth=1)
+    ax_z.plot(gens[sl], fit_elite[sl], label="Elite (best of gen.)", color="darkorange", linewidth=1.2)
+    ax_z.plot(gens[sl], fit_best[sl],  label="Best (record)",      color="green",      linewidth=1.5)
+    ax_z.plot(gens[sl], fit_peak[sl],  label="Peak (best weight)", color="red",        linewidth=1.5, linestyle="--")
     ax_z.set_xlim(0, zoom_end)
-    ax_z.set_xlabel("Generación", fontsize=AXIS_LABEL_FONTSIZE)
+    ax_z.set_xlabel("Generation", fontsize=AXIS_LABEL_FONTSIZE)
     ax_z.set_ylabel("Fitness (reward)", fontsize=AXIS_LABEL_FONTSIZE)
-    ax_z.set_title(f"Acercamiento a las primeras {zoom_end} generaciones", fontsize=11)
+    ax_z.set_title(f"Zoom on the first {zoom_end} generations", fontsize=11)
     ax_z.legend(fontsize=11)
     ax_z.grid(True, alpha=0.3)
 
 plt.tight_layout()
 if args.save:
     out = PREFIX + "_training.png"
-    plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+    plt.savefig(out, dpi=150); print(f"Saved: {out}")
 else:
     plt.show()
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Evolución del frente de Pareto
+# 2. Evolution of the Pareto front
 # ─────────────────────────────────────────────────────────────────────────────
 pareto_dir   = PREFIX + "_pareto"
 pareto_files = sorted(glob.glob(os.path.join(pareto_dir, "*.out"))) \
@@ -147,8 +147,8 @@ if pareto_files:
     colors    = plt.cm.viridis(np.linspace(0.1, 0.9, n_snap))
 
     def pareto_front(x, y, min_x=False):
-        """Puntos no dominados maximizando y (y x, o minimizando x si min_x).
-        Devuelve (x, y) del frente ordenado por x."""
+        """Non-dominated points maximising y (and x, or minimising x if min_x).
+        Returns (x, y) of the front sorted by x."""
         pts = np.column_stack([-x if min_x else x, y])
         order = np.lexsort((-pts[:, 1], -pts[:, 0]))   # x desc, y desc
         front, best_y = [], -np.inf
@@ -163,8 +163,8 @@ if pareto_files:
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     panels = [
-        (axes[0], 2, "nConn",                        True,  "Fitness medio vs nConn (min nConn)"),
-        (axes[1], 1, "Peak fitness (mejor peso)",    False, "Fitness medio vs peak (max ambos)"),
+        (axes[0], 2, "nConn",                        True,  "Mean fitness vs nConn (min nConn)"),
+        (axes[1], 1, "Peak fitness (best weight)",   False, "Mean fitness vs peak (max both)"),
     ]
     for col, fpath in zip(colors, snapshots):
         gen_num = int(re.search(r"(\d+)\.out$", fpath).group(1))
@@ -179,19 +179,19 @@ if pareto_files:
 
     for ax, _, xlabel, _, title in panels:
         ax.set_xlabel(xlabel, fontsize=AXIS_LABEL_FONTSIZE)
-        ax.set_ylabel("Fitness medio", fontsize=AXIS_LABEL_FONTSIZE)
+        ax.set_ylabel("Mean fitness", fontsize=AXIS_LABEL_FONTSIZE)
         ax.set_title(title)
         ax.legend(fontsize=13 if n_snap <= 6 else 9)
         ax.grid(True, alpha=0.3)
-    fig.suptitle(f"{TASK} — Evolución del frente de Pareto")
+    fig.suptitle(f"{TASK} — Evolution of the Pareto front")
     plt.tight_layout()
     if args.save:
         out = PREFIX + "_pareto_evolution.png"
-        plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+        plt.savefig(out, dpi=150); print(f"Saved: {out}")
     else:
         plt.show()
 
-    # ── Frente acumulado: todos los individuos de todos los snapshots guardados ──
+    # ── Cumulative front: all individuals of all the saved snapshots ──
     all_d = []
     for fpath in pareto_files:
         d = np.loadtxt(fpath, delimiter=",")
@@ -201,7 +201,7 @@ if pareto_files:
     all_d = np.vstack(all_d)                       # fit, fitMax, nConn, nNodes, gen
 
     def front_idx(x, y, min_x):
-        """Índices (en x, y) de los puntos no dominados; maximiza y."""
+        """Indices (in x, y) of the non-dominated points; maximises y."""
         px = -x if min_x else x
         order = np.lexsort((-y, -px))              # px desc, y desc
         idx, best_y = [], -np.inf
@@ -212,12 +212,12 @@ if pareto_files:
         return idx[np.argsort(x[idx])]
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-    fig.suptitle(f"{TASK} — Frente de Pareto acumulado "
-                 f"({len(pareto_files)} snapshots, {len(all_d)} individuos)")
+    fig.suptitle(f"{TASK} — Cumulative Pareto front "
+                 f"({len(pareto_files)} snapshots, {len(all_d)} individuals)")
     gmin, gmax = all_d[:, 4].min(), all_d[:, 4].max()
     for ax, xcol, xlabel, min_x, title in [
-            (axes[0], 2, "nConn",                     True,  "Fitness medio vs nConn (min nConn)"),
-            (axes[1], 1, "Peak fitness (mejor peso)", False, "Fitness medio vs peak (max ambos)")]:
+            (axes[0], 2, "nConn",                     True,  "Mean fitness vs nConn (min nConn)"),
+            (axes[1], 1, "Peak fitness (best weight)", False, "Mean fitness vs peak (max both)")]:
         x, y, g = all_d[:, xcol], all_d[:, 0], all_d[:, 4]
         ax.scatter(x, y, c=g, cmap="viridis", vmin=gmin, vmax=gmax,
                    s=6, alpha=0.12, rasterized=True)
@@ -227,34 +227,34 @@ if pareto_files:
         sc = ax.scatter(x[fi], y[fi], c=g[fi], cmap="viridis", vmin=gmin, vmax=gmax,
                         s=45, edgecolors="k", linewidths=0.8, zorder=4)
         b = fi[np.argmax(y[fi])]
-        ax.annotate(f"mejor fit. medio: {y[b]:.0f} (gen {int(g[b])})",
+        ax.annotate(f"best mean fit.: {y[b]:.0f} (gen {int(g[b])})",
                     (x[b], y[b]), textcoords="offset points", xytext=(-8, -14),
                     ha="right", fontsize=10)
         ax.set_xlabel(xlabel, fontsize=AXIS_LABEL_FONTSIZE)
-        ax.set_ylabel("Fitness medio", fontsize=AXIS_LABEL_FONTSIZE)
+        ax.set_ylabel("Mean fitness", fontsize=AXIS_LABEL_FONTSIZE)
         ax.set_title(title)
         ax.grid(True, alpha=0.3)
-        plt.colorbar(sc, ax=ax, label="Generación del individuo")
+        plt.colorbar(sc, ax=ax, label="Generation of the individual")
     plt.tight_layout()
     if args.save:
         out = PREFIX + "_pareto_cumulative.png"
-        plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+        plt.savefig(out, dpi=150); print(f"Saved: {out}")
     else:
         plt.show()
 
-    # ── Complejidad del mejor individuo (fitMax) de cada snapshot ──
-    # Por generación guardada: el individuo con mayor fitMax (peak, mejor peso);
-    # si hay empate en fitMax se toma el de mayor fitness medio.
+    # ── Complexity of the best individual (fitMax) of each snapshot ──
+    # For each saved generation: the individual with the highest fitMax (peak, best weight);
+    # if there is a tie in fitMax the one with the highest mean fitness is taken.
     best_rows = []
     for g in np.unique(all_d[:, 4]):
         pop_g = all_d[all_d[:, 4] == g]
-        i = np.lexsort((-pop_g[:, 0], -pop_g[:, 1]))[0]   # fitMax desc, fit medio desc
+        i = np.lexsort((-pop_g[:, 0], -pop_g[:, 1]))[0]   # fitMax desc, mean fit desc
         best_rows.append(pop_g[i])
     best_rows = np.array(best_rows)                # fit, fitMax, nConn, nNodes, gen
     g_b = best_rows[:, 4]
 
-    # Mejor histórico: récord de fitMax hasta cada snapshot (mejora estricta;
-    # en empate se conserva el individuo más antiguo).
+    # Historical best: record of fitMax up to each snapshot (strict improvement;
+    # on a tie the oldest individual is kept).
     hist_rows, cur = [], best_rows[0]
     for r in best_rows:
         if r[1] > cur[1]:
@@ -263,16 +263,16 @@ if pareto_files:
     hist_rows = np.array(hist_rows)
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 4.5), sharex=True)
-    fig.suptitle(f"{TASK} — Complejidad del mejor individuo (fitMax)")
+    fig.suptitle(f"{TASK} — Complexity of the best individual (fitMax)")
     for ax, rows, title in [
-            (axes[0], best_rows, "Mejor de cada generación"),
-            (axes[1], hist_rows, "Mejor histórico hasta esa generación")]:
+            (axes[0], best_rows, "Best of each generation"),
+            (axes[1], hist_rows, "Historical best up to that generation")]:
         ax2 = ax.twinx()
-        ln1 = ax.plot( g_b, rows[:, 3], label="Nodos", color="purple", linewidth=1.5)
-        ln2 = ax2.plot(g_b, rows[:, 2], label="Conexiones", color="teal",
+        ln1 = ax.plot( g_b, rows[:, 3], label="Nodes", color="purple", linewidth=1.5)
+        ln2 = ax2.plot(g_b, rows[:, 2], label="Connections", color="teal",
                        linewidth=1.5, linestyle="--")
-        ax.set_xlabel("Generación", fontsize=AXIS_LABEL_FONTSIZE)
-        ax.set_ylabel("Nodos", color="purple", fontsize=AXIS_LABEL_FONTSIZE)
+        ax.set_xlabel("Generation", fontsize=AXIS_LABEL_FONTSIZE)
+        ax.set_ylabel("Nodes", color="purple", fontsize=AXIS_LABEL_FONTSIZE)
         ax2.set_ylabel("Conexiones", color="teal", fontsize=AXIS_LABEL_FONTSIZE)
         ax.set_title(title)
         lns = ln1 + ln2
@@ -281,12 +281,12 @@ if pareto_files:
     plt.tight_layout()
     if args.save:
         out = PREFIX + "_best_complexity.png"
-        plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+        plt.savefig(out, dpi=150); print(f"Saved: {out}")
     else:
         plt.show()
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Visualización del mejor individuo
+# 3. Visualisation of the best individual
 # ─────────────────────────────────────────────────────────────────────────────
 best_file = PREFIX + "_best.out"
 if os.path.exists(best_file):
@@ -325,7 +325,7 @@ if os.path.exists(best_file):
     n_conn = int(np.sum(~np.isnan(W) & (W != 0.0)))
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    fig.suptitle(f"{TASK} — Mejor individuo (N={N} nodos, {n_conn} conexiones)", fontsize=12)
+    fig.suptitle(f"{TASK} — Best individual (N={N} nodes, {n_conn} connections)", fontsize=12)
 
     # Heatmap
     ax = axes[0]
@@ -336,14 +336,14 @@ if os.path.exists(best_file):
             if np.isnan(W[r, c]):
                 ax.add_patch(plt.Rectangle((c - 0.5, r - 0.5), 1, 1,
                              facecolor="lightgrey", edgecolor="none"))
-    plt.colorbar(im, ax=ax, label="Peso (gris = sin conexión)")
+    plt.colorbar(im, ax=ax, label="Weight (grey = no connection)")
     ax.set_xticks(range(N)); ax.set_xticklabels(node_labels[:N], rotation=45, ha="right", fontsize=7)
     ax.set_yticks(range(N)); ax.set_yticklabels(node_labels[:N], fontsize=7)
-    ax.set_xlabel("Nodo destino", fontsize=AXIS_LABEL_FONTSIZE)
-    ax.set_ylabel("Nodo origen", fontsize=AXIS_LABEL_FONTSIZE)
-    ax.set_title("Matriz de conexiones")
+    ax.set_xlabel("Target node", fontsize=AXIS_LABEL_FONTSIZE)
+    ax.set_ylabel("Source node", fontsize=AXIS_LABEL_FONTSIZE)
+    ax.set_title("Connection matrix")
 
-    # Grafo por capas — Graphviz con profundidad topológica real
+    # Layered graph — Graphviz with real topological depth
     node_type = {0: "bias"}
     for i in range(1, 1 + N_INPUT):
         node_type[i] = "input"
@@ -356,7 +356,7 @@ if os.path.exists(best_file):
     layer_fill = {"bias": "gold", "input": "cornflowerblue",
                   "hidden": "mediumseagreen", "output": "tomato"}
 
-    # Longest-path depth por orden topológico (Kahn)
+    # Longest-path depth by topological order (Kahn)
     succs_map = [[] for _ in range(N)]
     in_deg    = [0] * N
     for src in range(N):
@@ -375,12 +375,12 @@ if os.path.exists(best_file):
             if in_deg[v] == 0:
                 queue.append(v)
 
-    # Las salidas siempre van al frente, más allá de cualquier nodo no-salida
+    # The outputs always go to the front, beyond any non-output node
     max_pre = max((depth[n] for n in range(N) if n not in output_set), default=0)
     for n in output_set:
         depth[n] = max_pre + 1
 
-    # Agrupar nodos por su profundidad
+    # Group nodes by their depth
     layer_groups: dict[int, list] = collections.defaultdict(list)
     for node in range(N):
         layer_groups[depth[node]].append(node)
@@ -409,7 +409,7 @@ if os.path.exists(best_file):
             pw    = f"{max(0.5, 3.0 * abs(w) / max_w):.2f}"
             dot.edge(str(src), str(dst), color=color, penwidth=pw)
 
-    # Pedir posiciones al engine de Graphviz sin rasterizar (formato plain)
+    # Ask the Graphviz engine for positions without rasterising (plain format)
     plain = dot.pipe(format="plain").decode()
     node_pos  = {}
     node_size = {}
@@ -419,15 +419,15 @@ if os.path.exists(best_file):
             try:
                 n = int(parts[1])
                 node_pos[n]  = (float(parts[2]), float(parts[3]))
-                node_size[n] = float(parts[4]) / 2.0   # radio = ancho / 2 (pulgadas)
+                node_size[n] = float(parts[4]) / 2.0   # radius = width / 2 (inches)
             except ValueError:
                 pass
 
     ax = axes[1]
     ax.axis("off")
-    ax.set_title("Topología de la red")
+    ax.set_title("Network topology")
 
-    # Aristas (debajo de los nodos)
+    # Edges (below the nodes)
     for src in range(N):
         for dst in range(N):
             w = W[src, dst]
@@ -455,7 +455,7 @@ if os.path.exists(best_file):
                         arrowprops=dict(arrowstyle="->", color=color, lw=lw,
                                         mutation_scale=8))
 
-    # Nodos (encima de las aristas)
+    # Nodes (above the edges)
     for idx, (x, y) in sorted(node_pos.items()):
         r      = node_size.get(idx, 0.25)
         fcolor = layer_fill[node_type.get(idx, "hidden")]
@@ -485,12 +485,12 @@ if os.path.exists(best_file):
     plt.tight_layout()
     if args.save:
         out = PREFIX + "_network.png"
-        plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+        plt.savefig(out, dpi=150); print(f"Saved: {out}")
     else:
         plt.show()
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. Distribución final de la población
+# 4. Final distribution of the population
 # ─────────────────────────────────────────────────────────────────────────────
 if pareto_files:
     last_file = pareto_files[-1]
@@ -500,19 +500,19 @@ if pareto_files:
     fitness = d[:, 0]; fitmax = d[:, 1]; nconn = d[:, 2]
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    fig.suptitle(f"{TASK} — Población final (gen {gen_last})", fontsize=12)
+    fig.suptitle(f"{TASK} — Final population (gen {gen_last})", fontsize=12)
 
     h = axes[0].hist2d(nconn, fitness, bins=20, cmap="YlOrRd")
-    plt.colorbar(h[3], ax=axes[0], label="Individuos")
+    plt.colorbar(h[3], ax=axes[0], label="Individuals")
     axes[0].set_xlabel("nConn", fontsize=AXIS_LABEL_FONTSIZE)
-    axes[0].set_ylabel("Fitness medio", fontsize=AXIS_LABEL_FONTSIZE)
-    axes[0].set_title("Densidad: fitness vs conectividad")
+    axes[0].set_ylabel("Mean fitness", fontsize=AXIS_LABEL_FONTSIZE)
+    axes[0].set_title("Density: fitness vs connectivity")
 
     sc = axes[1].scatter(fitness, fitmax, s=8, alpha=0.4, c=nconn, cmap="viridis")
     plt.colorbar(sc, ax=axes[1], label="nConn")
-    axes[1].set_xlabel("Fitness medio (todos los pesos)", fontsize=AXIS_LABEL_FONTSIZE)
-    axes[1].set_ylabel("Peak fitness (mejor peso)", fontsize=AXIS_LABEL_FONTSIZE)
-    axes[1].set_title("Fitness medio vs peak (color = nConn)")
+    axes[1].set_xlabel("Mean fitness (all weights)", fontsize=AXIS_LABEL_FONTSIZE)
+    axes[1].set_ylabel("Peak fitness (best weight)", fontsize=AXIS_LABEL_FONTSIZE)
+    axes[1].set_title("Mean fitness vs peak (colour = nConn)")
     axes[1].grid(True, alpha=0.3)
     diag = np.linspace(min(fitness.min(), fitmax.min()),
                        max(fitness.max(), fitmax.max()), 50)
@@ -522,6 +522,6 @@ if pareto_files:
     plt.tight_layout()
     if args.save:
         out = PREFIX + "_final_pop.png"
-        plt.savefig(out, dpi=150); print(f"Guardado: {out}")
+        plt.savefig(out, dpi=150); print(f"Saved: {out}")
     else:
         plt.show()

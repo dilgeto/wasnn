@@ -5,8 +5,8 @@
 #include <vector>
 #include "core/neuron.hpp"
 
-// Simula una neurona con corriente de offset constante (como en el paper de Izhikevich).
-// Devuelve los tiempos de spike en ms.
+// Simulates a neuron with constant offset current (as in Izhikevich's paper).
+// Returns the spike times in ms.
 static std::vector<double> simulate(NeuronType type, double i_offset,
                                     double duration, double dt = 1.0) {
     IzhikevichNeuron neuron(type, i_offset);
@@ -18,7 +18,7 @@ static std::vector<double> simulate(NeuronType type, double i_offset,
     return spike_times;
 }
 
-// Calcula los intervalos inter-spike (ISI) a partir de los tiempos de spike.
+// Computes the inter-spike intervals (ISI) from the spike times.
 static std::vector<double> computeISIs(const std::vector<double>& spikes) {
     std::vector<double> isis;
     isis.reserve(spikes.size());
@@ -27,51 +27,51 @@ static std::vector<double> computeISIs(const std::vector<double>& spikes) {
     return isis;
 }
 
-// ─── 1. Disparo tónico ────────────────────────────────────────────────────────
+// ─── 1. Tonic firing ──────────────────────────────────────────────────────────
 
-TEST_CASE("RS: disparo tónico con corriente suficiente") {
+TEST_CASE("RS: tonic firing with sufficient current") {
     auto spikes = simulate(NeuronType::REGULAR_SPIKING, 10.0, 500.0);
     REQUIRE(spikes.size() >= 5);
 }
 
-TEST_CASE("FS: disparo tónico con corriente suficiente") {
+TEST_CASE("FS: tonic firing with sufficient current") {
     auto spikes = simulate(NeuronType::FAST_SPIKING, 10.0, 500.0);
     REQUIRE(spikes.size() >= 5);
 }
 
-TEST_CASE("IB: disparo con corriente suficiente") {
+TEST_CASE("IB: firing with sufficient current") {
     auto spikes = simulate(NeuronType::INTRINSICALLY_BURSTING, 10.0, 500.0);
     REQUIRE(spikes.size() >= 5);
 }
 
-TEST_CASE("CH: disparo con corriente suficiente") {
+TEST_CASE("CH: firing with sufficient current") {
     auto spikes = simulate(NeuronType::CHATTERING, 10.0, 500.0);
     REQUIRE(spikes.size() >= 5);
 }
 
-// ─── 2. Silencio sin corriente ────────────────────────────────────────────────
+// ─── 2. Silence without current ───────────────────────────────────────────────
 
-TEST_CASE("RS: sin corriente no hay spikes") {
+TEST_CASE("RS: no spikes without current") {
     auto spikes = simulate(NeuronType::REGULAR_SPIKING, 0.0, 500.0);
     REQUIRE(spikes.empty());
 }
 
-TEST_CASE("FS: sin corriente no hay spikes") {
+TEST_CASE("FS: no spikes without current") {
     auto spikes = simulate(NeuronType::FAST_SPIKING, 0.0, 500.0);
     REQUIRE(spikes.empty());
 }
 
-// ─── 3. Adaptación de frecuencia en RS ───────────────────────────────────────
-// El parámetro d=8 (alto) aumenta u tras cada spike, reduciendo la tasa de disparo.
-// → Los ISIs deben crecer con el tiempo (último ISI > primer ISI).
+// ─── 3. Frequency adaptation in RS ───────────────────────────────────────────
+// The parameter d=8 (high) increases u after each spike, reducing the firing rate.
+// → The ISIs must grow over time (last ISI > first ISI).
 
-TEST_CASE("RS: adaptación de frecuencia (ISIs crecientes)") {
+TEST_CASE("RS: frequency adaptation (increasing ISIs)") {
     auto spikes = simulate(NeuronType::REGULAR_SPIKING, 10.0, 1000.0);
     REQUIRE(spikes.size() >= 6);
 
     auto isis = computeISIs(spikes);
 
-    // Comparar la media de los primeros 3 ISIs con los 3 últimos
+    // Compare the mean of the first 3 ISIs with the last 3
     double early_mean = (isis[0] + isis[1] + isis[2]) / 3.0;
     double late_mean  = (isis[isis.size()-3] + isis[isis.size()-2] + isis[isis.size()-1]) / 3.0;
 
@@ -79,11 +79,11 @@ TEST_CASE("RS: adaptación de frecuencia (ISIs crecientes)") {
     REQUIRE(late_mean > early_mean);
 }
 
-// ─── 4. Sin adaptación en FS ─────────────────────────────────────────────────
-// FS: a=0.1 (recuperación rápida), d=2 (poca adaptación por spike).
-// → Los ISIs deben mantenerse estables: cociente último/primero < 1.5
+// ─── 4. No adaptation in FS ──────────────────────────────────────────────────
+// FS: a=0.1 (fast recovery), d=2 (little adaptation per spike).
+// → The ISIs must stay stable: ratio last/first < 1.5
 
-TEST_CASE("FS: sin adaptación significativa de frecuencia") {
+TEST_CASE("FS: no significant frequency adaptation") {
     auto spikes = simulate(NeuronType::FAST_SPIKING, 10.0, 1000.0);
     REQUIRE(spikes.size() >= 10);
 
@@ -94,10 +94,10 @@ TEST_CASE("FS: sin adaptación significativa de frecuencia") {
     REQUIRE(ratio < 1.5);
 }
 
-// ─── 5. FS dispara más rápido que RS ─────────────────────────────────────────
-// FS tiene a=0.1 y d=2 vs RS a=0.02 y d=8 → mayor tasa de disparo sostenida.
+// ─── 5. FS fires faster than RS ──────────────────────────────────────────────
+// FS has a=0.1 and d=2 vs RS a=0.02 and d=8 → higher sustained firing rate.
 
-TEST_CASE("FS dispara más rápido que RS con la misma corriente") {
+TEST_CASE("FS fires faster than RS with the same current") {
     auto rs_spikes = simulate(NeuronType::REGULAR_SPIKING, 10.0, 500.0);
     auto fs_spikes = simulate(NeuronType::FAST_SPIKING,    10.0, 500.0);
 
@@ -105,31 +105,31 @@ TEST_CASE("FS dispara más rápido que RS con la misma corriente") {
     REQUIRE(fs_spikes.size() > rs_spikes.size());
 }
 
-// ─── 6. IB: burst inicial ────────────────────────────────────────────────────
-// IB: c=-55 → el voltaje se resetea más alto tras cada spike, lo que causa
-// que los primeros spikes del episodio estén muy próximos entre sí (burst).
-// → Al menos uno de los primeros ISIs debe ser muy corto (< 10 ms).
+// ─── 6. IB: initial burst ────────────────────────────────────────────────────
+// IB: c=-55 → the voltage resets higher after each spike, which causes
+// the first spikes of the episode to be very close to each other (burst).
+// → At least one of the first ISIs must be very short (< 10 ms).
 
-TEST_CASE("IB: burst inicial con ISIs cortos") {
+TEST_CASE("IB: initial burst with short ISIs") {
     auto spikes = simulate(NeuronType::INTRINSICALLY_BURSTING, 10.0, 500.0);
     REQUIRE(spikes.size() >= 4);
 
     auto isis = computeISIs(spikes);
 
-    // Buscar al menos un ISI muy corto en los primeros 5 intervalos
+    // Look for at least one very short ISI in the first 5 intervals
     size_t n = std::min(isis.size(), size_t(5));
     double min_early_isi = *std::min_element(isis.begin(), isis.begin() + n);
 
-    INFO("Mínimo ISI temprano: " << min_early_isi << " ms");
+    INFO("Minimum early ISI: " << min_early_isi << " ms");
     REQUIRE(min_early_isi < 10.0);
 }
 
-// ─── 7. CH: bursting rítmico ─────────────────────────────────────────────────
-// CH: c=-50 → reset aún más alto → bursts rítmicos.
-// El patrón alterna ISIs intra-burst (cortos) e inter-burst (largos).
-// → El cociente entre el ISI máximo y el mínimo debe ser alto (distribución bimodal).
+// ─── 7. CH: rhythmic bursting ────────────────────────────────────────────────
+// CH: c=-50 → even higher reset → rhythmic bursts.
+// The pattern alternates intra-burst (short) and inter-burst (long) ISIs.
+// → The ratio between the maximum and the minimum ISI must be high (bimodal distribution).
 
-TEST_CASE("CH: bursting rítmico (ISIs bimodales)") {
+TEST_CASE("CH: rhythmic bursting (bimodal ISIs)") {
     auto spikes = simulate(NeuronType::CHATTERING, 10.0, 1000.0);
     REQUIRE(spikes.size() >= 8);
 
@@ -141,11 +141,11 @@ TEST_CASE("CH: bursting rítmico (ISIs bimodales)") {
     REQUIRE(max_isi / min_isi > 3.0);
 }
 
-// ─── 8. IB: adaptación hacia disparo tónico ──────────────────────────────────
-// Tras el burst inicial, IB se estabiliza en disparo tónico regular.
-// → Los ISIs tardíos deben ser mayores que los primeros (burst → tónico).
+// ─── 8. IB: adaptation towards tonic firing ──────────────────────────────────
+// After the initial burst, IB settles into regular tonic firing.
+// → The late ISIs must be larger than the first ones (burst → tonic).
 
-TEST_CASE("IB: transición de burst inicial a disparo tónico") {
+TEST_CASE("IB: transition from initial burst to tonic firing") {
     auto spikes = simulate(NeuronType::INTRINSICALLY_BURSTING, 10.0, 1000.0);
     REQUIRE(spikes.size() >= 8);
 
@@ -158,18 +158,18 @@ TEST_CASE("IB: transición de burst inicial a disparo tónico") {
     REQUIRE(late_mean > early_min * 2.0);
 }
 
-// ─── 9. Consistencia de setNeuronType ────────────────────────────────────────
-// Cambiar el tipo en caliente debe producir el mismo comportamiento
-// que construir directamente con ese tipo.
+// ─── 9. Consistency of setNeuronType ─────────────────────────────────────────
+// Changing the type on the fly must produce the same behaviour
+// as building directly with that type.
 
-TEST_CASE("setNeuronType: comportamiento equivalente al constructor") {
-    // RS → FS en caliente
+TEST_CASE("setNeuronType: behaviour equivalent to the constructor") {
+    // RS → FS on the fly
     IzhikevichNeuron n1(NeuronType::FAST_SPIKING, 10.0);
     IzhikevichNeuron n2(NeuronType::REGULAR_SPIKING, 10.0);
     n2.setNeuronType(NeuronType::FAST_SPIKING);
     n2.setIOffset(10.0);
 
-    // Ambas neuronas deben producir la misma secuencia de spikes
+    // Both neurons must produce the same spike sequence
     std::vector<bool> spikes1, spikes2;
     for (int i = 0; i < 200; i++) {
         n1.step(1.0);

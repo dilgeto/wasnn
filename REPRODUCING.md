@@ -17,7 +17,7 @@ into `runs/`, never committed.
 ```bash
 git clone --recursive <repository> && cd wasnn
 make build         # ./build/{wann_*, ann_*, snn_*, ...}; ~1 min on 12 cores
-make test          # unit tests (known failure: snn_tests "FS: sin adaptación significativa de frecuencia", also fails in the original simulator)
+make test          # unit tests (known failure: snn_tests "FS: no significant frequency adaptation", also fails in the original simulator)
 make venv          # .venv with requirements.txt (numpy, pandas, scipy, matplotlib, optuna, scikit-learn, graphviz)
 make stage         # copy data/ into runs/wann_snn, runs/wann_ann and runs/sg
 make smoke         # one shipped network per task evaluated with the fresh binaries
@@ -130,7 +130,7 @@ pipeline (`wann_ann/scripts/run_all.sh`). A single training run, with the hyperp
 
 ```bash
 OMP_NUM_THREADS=64 ./run_in.sh wann_snn ./build/wann_car -d p/car_snn.json \
-    -p screening_full/car_ttfs_first_spike_discrete/p3_configs/rank00_seed00.json -o mi_corrida -s 0
+    -p screening_full/car_ttfs_first_spike_discrete/p3_configs/rank00_seed00.json -o my_run -s 0
 ```
 
 (the screening additionally passes `early_stop_patience 100`, which the saved configurations do not carry).

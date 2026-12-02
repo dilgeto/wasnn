@@ -74,12 +74,12 @@ public:
                  double weight, int nEpisodes,
                  int baseSeed) const;
 
-    // Como evalEpisodes(), pero cada conexión habilitada recibe su propia
-    // magnitud desde synapseMagnitudes (mismo layout N×N disperso que wVec,
-    // posición i*N+j) en vez de un escalar compartido — para el análisis de
-    // robustez a ruido de memristores (memristor_noise.hpp / main_car_noise.cpp
-    // compilado con NOISE_TASK_*). El signo lo sigue dando wVec; de
-    // synapseMagnitudes solo se usa el valor absoluto.
+    // Like evalEpisodes(), but each enabled connection receives its own
+    // magnitude from synapseMagnitudes (same sparse N×N layout as wVec,
+    // position i*N+j) instead of a shared scalar — for the
+    // memristor-noise robustness analysis (memristor_noise.hpp / main_car_noise.cpp
+    // compiled with NOISE_TASK_*). The sign is still given by wVec; of
+    // synapseMagnitudes only the absolute value is used.
     std::pair<std::vector<double>,std::vector<double>>
     evalEpisodesPerSynapse(const std::vector<double>& wVec,
                            const std::vector<int>&    aVec,
@@ -115,16 +115,16 @@ private:
 
     static NeuronType wannActToNeuronType(int actId);
 
-    // synapseMagnitudes (opcional): layout N×N disperso igual a wVec; si no es
-    // null, fija además net.setSynapseWeight(sid, fabs(synapseMagnitudes[i*N+j]))
-    // por cada sinapsis creada (ver evalEpisodesPerSynapse()).
+    // synapseMagnitudes (optional): sparse N×N layout like wVec; if not
+    // null, it additionally sets net.setSynapseWeight(sid, fabs(synapseMagnitudes[i*N+j]))
+    // for each synapse created (see evalEpisodesPerSynapse()).
     Network buildNetwork(const std::vector<double>& wVec,
                          const std::vector<int>&    aVec,
                          const std::vector<double>* synapseMagnitudes = nullptr) const;
 
-    // perSynapseWeights: si true, usa net.step() (pesos por sinapsis ya fijados
-    // por buildNetwork(..., synapseMagnitudes)) en vez de net.step(sharedWeight)
-    // — sharedWeight se ignora en ese caso.
+    // perSynapseWeights: if true, uses net.step() (per-synapse weights already set
+    // by buildNetwork(..., synapseMagnitudes)) instead of net.step(sharedWeight)
+    // — sharedWeight is ignored in that case.
     std::pair<double,double> runEpisode(Network& net, double sharedWeight, long long episodeSeed,
                                         bool perSynapseWeights = false) const;
 };

@@ -217,22 +217,22 @@ void OdinDriver::init(bool verbose) {
     if (verbose) std::cout << "  [1/5] GPIOs limpiados\n";
 
     spiSend40(addrGlobal(0), 1);  // GATE_ACTIVITY=1 (stop)
-    if (verbose) std::cout << "  [2/5] Chip parado (GATE_ACTIVITY=1)\n";
+    if (verbose) std::cout << "  [2/5] Chip halted (GATE_ACTIVITY=1)\n";
 
-    if (verbose) std::cout << "  [3/5] Reseteando 65536 sinapsis (tardara ~30s)...\n";
+    if (verbose) std::cout << "  [3/5] Resetting 65536 synapses (takes ~30s)...\n";
     resetAllSynapses();
-    if (verbose) std::cout << "        Sinapsis limpias.\n";
+    if (verbose) std::cout << "        Synapses cleared.\n";
 
-    if (verbose) std::cout << "  [4/5] Reseteando 256 neuronas (16 bytes c/u)...\n";
+    if (verbose) std::cout << "  [4/5] Resetting 256 neurons (16 bytes each)...\n";
     resetAllNeurons();
-    if (verbose) std::cout << "        Neuronas en estado seguro (thr=255, v_mem=0)\n";
+    if (verbose) std::cout << "        Neurons in safe state (thr=255, v_mem=0)\n";
 
     for (int i = 1; i <= 25; ++i) spiSend40(addrGlobal(i), 0);
     synSignCache_.fill(0);
-    if (verbose) std::cout << "  [5/5] Registros globales limpiados\n";
+    if (verbose) std::cout << "  [5/5] Global registers cleared\n";
 
     if (verbose)
-        std::cout << "\nODIN listo. Tiempo total: "
+        std::cout << "\nODIN ready. Total time: "
                   << elapsedUs(t0) / 1e6 << "s\n";
 }
 

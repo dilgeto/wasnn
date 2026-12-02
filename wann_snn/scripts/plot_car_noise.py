@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
-Grafica la robustez a ruido de memristores de una red car ya barrida con
-wann_car_noise (ver BINARIOS.md §4d): recompensa media ± desvío estándar
-entre chips, en función de uno de los tres ejes de intensidad (--x-col:
-prog_noise_scale por defecto, o read_noise_scale/drift_scale para una
-corrida que ablacionó ESE mecanismo en particular — ver --prog-noise-scale/
---read-noise-scale/--drift-scale de wann_car_noise), una línea por
-noise_model. Para comparar los tres modelos en una unidad común (no
-noise_scale, que no significa lo mismo en cada uno) usar
-plot_car_noise_rmse.py en su lugar.
+Plots the memristor-noise robustness of a car network already swept with
+wann_car_noise (see apps/README.md): mean reward ± standard deviation
+across chips, as a function of one of the three intensity axes (--x-col:
+prog_noise_scale by default, or read_noise_scale/drift_scale for a
+run that ablated THAT specific mechanism — see --prog-noise-scale/
+--read-noise-scale/--drift-scale of wann_car_noise), one line per
+noise_model. To compare the three models in a common unit (not
+noise_scale, which does not mean the same in each one) use
+plot_car_noise_rmse.py instead.
 
-Reusa summarize_car_noise.summarize() para la agregación (mismo cálculo que
-el resumen en texto de ese script), así que un cambio ahí se refleja acá sin
-duplicar la lógica. Texto del gráfico en inglés y estilo de publicación
-(fuentes grandes, dpi 300, paleta segura para daltonismo) vía plot_style.py.
+Reuses summarize_car_noise.summarize() for the aggregation (same computation as
+the text summary of that script), so a change there is reflected here without
+duplicating the logic. Plot text in English and publication style
+(large fonts, dpi 300, colour-blind-safe palette) via plot_style.py.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_car_noise.py \
       --csv log/car_ttfs_first_spike_noise_sweep.csv \
       --out "graficos/Racing Car/car_ttfs_first_spike_noise_robustness.png"
@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(_SCRIPT_DIR))   # para importar summarize_car_noise/plot_style
+sys.path.insert(0, str(_SCRIPT_DIR))   # to import summarize_car_noise/plot_style
 
 import matplotlib
 matplotlib.use("Agg")
@@ -48,15 +48,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", nargs="+", required=True,
-                     help="uno o más CSV crudos de wann_car_noise (se concatenan)")
-    ap.add_argument("--out", required=True, help="ruta del PNG de salida")
+                     help="one or more raw CSVs of wann_car_noise (concatenated)")
+    ap.add_argument("--out", required=True, help="path of the output PNG")
     ap.add_argument("--reward", choices=["shaped", "original"], default="shaped")
     ap.add_argument("--x-col", default="prog_noise_scale",
                      choices=["prog_noise_scale", "read_noise_scale", "drift_scale"],
-                     help="qué eje de intensidad graficar en X (default: prog_noise_scale)")
+                     help="which intensity axis to plot on X (default: prog_noise_scale)")
     ap.add_argument("--title", default="Reward vs. memristor noise intensity")
     ap.add_argument("--show", action="store_true",
-                     help="además de guardar, abrir una ventana interactiva")
+                     help="in addition to saving, open an interactive window")
     args = ap.parse_args()
 
     setup_publication_style()
@@ -86,7 +86,7 @@ def main():
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path)
-    print(f"Guardado: {out_path}")
+    print(f"Saved: {out_path}")
     if args.show:
         plt.show()
 

@@ -5,7 +5,7 @@
 #include <limits>
 #include <omp.h>
 
-// ===== CONSTRUCTORES =====
+// ===== CONSTRUCTORS =====
 
 Simulator::Simulator(const SimulationConfig& cfg)
     : config(cfg) {}
@@ -25,11 +25,11 @@ Simulator::~Simulator() {
     }
 }
 
-// ===== POBLACIÓN =====
+// ===== POPULATION =====
 
 Network* Simulator::getNet(int idx) const {
     if (idx < 0 || idx >= static_cast<int>(networks.size())) {
-        std::cerr << "Simulator: índice de red inválido " << idx << std::endl;
+        std::cerr << "Simulator: invalid network index " << idx << std::endl;
         return nullptr;
     }
     return networks[idx];
@@ -82,7 +82,7 @@ const Network* Simulator::getNetwork(int idx) const {
     return getNet(idx);
 }
 
-// ===== CONFIGURACIÓN =====
+// ===== CONFIGURATION =====
 
 void Simulator::setEncoder(std::unique_ptr<Encoder> enc) {
     encoder = std::move(enc);
@@ -96,7 +96,7 @@ void Simulator::setConfig(const SimulationConfig& cfg) {
     config = cfg;
 }
 
-// ===== SIMULACIÓN (lógica central) =====
+// ===== SIMULATION (core logic) =====
 
 SimulationResult Simulator::runSimulation(
     Network* net,
@@ -144,15 +144,15 @@ SimulationResult Simulator::runSimulationEncoded(
     double duration) {
 
     if (!encoder) {
-        std::cerr << "Error: no hay encoder configurado" << std::endl;
+        std::cerr << "Error: no encoder configured" << std::endl;
         return SimulationResult();
     }
 
     auto encoded_inputs = encoder->encodeVector(input_values, config.encoding_duration, config.dt);
 
     if (encoded_inputs.size() != net->getInputCount()) {
-        std::cerr << "Error: mismatch de entradas. Esperado "
-                  << net->getInputCount() << ", recibido "
+        std::cerr << "Error: input mismatch. Expected "
+                  << net->getInputCount() << ", received "
                   << encoded_inputs.size() << std::endl;
         return SimulationResult();
     }
@@ -198,7 +198,7 @@ SimulationResult Simulator::runSimulationEncoded(
     return result;
 }
 
-// ===== SIMULACIÓN PÚBLICA =====
+// ===== PUBLIC SIMULATION =====
 
 SimulationResult Simulator::simulate(
     int net_idx,
@@ -273,7 +273,7 @@ double Simulator::runEpisode(
 
     Network* net = getNet(net_idx);
     if (!net || !encoder || !decoder) {
-        std::cerr << "Error: red, encoder o decoder no configurados" << std::endl;
+        std::cerr << "Error: network, encoder or decoder not configured" << std::endl;
         return 0.0;
     }
 
@@ -342,7 +342,7 @@ double Simulator::findBestWeight(
     }
 
     if (config.verbose)
-        std::cout << "Mejor peso: " << best_weight << " (fitness: " << best_fitness << ")" << std::endl;
+        std::cout << "Best weight: " << best_weight << " (fitness: " << best_fitness << ")" << std::endl;
 
     return best_weight;
 }
@@ -358,7 +358,7 @@ void Simulator::resetAll() {
     for (Network* net : networks) net->fastReset();
 }
 
-// ===== UTILIDADES =====
+// ===== UTILITIES =====
 
 void Simulator::printStats(const SimulationResult& result) const {
     std::cout << "\n=== Simulation Statistics ===" << std::endl;

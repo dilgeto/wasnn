@@ -26,7 +26,8 @@ using TI     = size_t;
 using DEVICE = rlt::devices::DefaultCPU;
 using RNG    = typename rlt::devices::random::CPU::ENGINE<>;
 
-// Custom parameters matching Gymnasium MountainCar-v0 (discrete).
+// Custom parameters matching Gymnasium MountainCar-v0 (discrete):
+//   https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/classic_control/mountain_car.py
 struct DiscMCParams {
     static constexpr T min_action         = -1.0;
     static constexpr T max_action         =  1.0;
@@ -514,7 +515,7 @@ void SnnDiscMCTask::exportTrajectory(const std::vector<double>& wVec,
         if (rlt::terminated(device, env, params, state, rng)) break;
     }
 
-    std::cout << "Trayectoria guardada en: " << outFile << '\n';
+    std::cout << "Trajectory saved to: " << outFile << '\n';
 }
 
 } // namespace wann

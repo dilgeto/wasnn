@@ -1,9 +1,9 @@
-"""Entrena un actor SNN (LIF de snnTorch, gradientes surrogados) o una ANN con PPO.
+"""Trains an SNN actor (snnTorch LIF, surrogate gradients) or an ANN with PPO.
 
     python -m sgrl.train --env Acrobot --neuron lif --device cuda
-    python -m sgrl.train --env Bottleneck --neuron lif --train-noise-model pcm   # entrenar con ruido
-    python -m sgrl.train --env BipedalWalker --neuron ann     # línea base sin espigas
-Cada tarea de TASKS trae hiperparámetros por defecto (sgrl/tasks.py); los flags los sobrescriben.
+    python -m sgrl.train --env Bottleneck --neuron lif --train-noise-model pcm   # train with noise
+    python -m sgrl.train --env BipedalWalker --neuron ann     # non-spiking baseline
+Each task in TASKS brings default hyperparameters (sgrl/tasks.py); the flags override them.
 """
 from __future__ import annotations
 
@@ -32,21 +32,21 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--env", choices=ENV_NAMES, default="Pendulum")
     ap.add_argument("--neuron", choices=(*NEURONS, "ann"), default="lif")
-    ap.add_argument("--steps", type=int, default=500_000, help="pasos de entorno totales")
+    ap.add_argument("--steps", type=int, default=500_000, help="total environment steps")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--device", default="auto", help="cpu | cuda | cuda:N | auto (cuda si hay)")
-    ap.add_argument("--threads", type=int, default=4, help="hilos de torch")
-    ap.add_argument("--env-threads", type=int, default=1, help="hilos OpenMP del entorno")
-    ap.add_argument("--out", default="runs", help="directorio de resultados")
+    ap.add_argument("--device", default="auto", help="cpu | cuda | cuda:N | auto (cuda if available)")
+    ap.add_argument("--threads", type=int, default=4, help="torch threads")
+    ap.add_argument("--env-threads", type=int, default=1, help="OpenMP threads of the environment")
+    ap.add_argument("--out", default="runs", help="results directory")
     ap.add_argument("--name", default=None)
-    ap.add_argument("--eval-every", type=int, default=20, help="evaluar cada N iteraciones (0 = sólo al final)")
+    ap.add_argument("--eval-every", type=int, default=20, help="evaluate every N iterations (0 = only at the end)")
     ap.add_argument("--eval-episodes", type=int, default=10)
     g = ap.add_argument_group("SNN")
     g.add_argument("--hidden", type=int, nargs="+", default=[64, 64])
-    g.add_argument("--sim-steps", type=int, default=16, help="pasos de simulación neuronal por paso del entorno")
+    g.add_argument("--sim-steps", type=int, default=16, help="neuron simulation steps per environment step")
     g.add_argument("--surrogate", choices=SURROGATES, default="fast_sigmoid")
-    g.add_argument("--alpha", type=float, default=None, help="nitidez del surrogado (def. según surrogado)")
-    g.add_argument("--beta", type=float, default=0.9, help="decaimiento de membrana de las neuronas LIF por paso (exp(-dt/tau))")
+    g.add_argument("--alpha", type=float, default=None, help="surrogate sharpness (default depends on the surrogate)")
+    g.add_argument("--beta", type=float, default=0.9, help="membrane decay of the LIF neurons per step (exp(-dt/tau))")
     g.add_argument("--in-gain", type=float, default=None)
     g.add_argument("--hid-gain", type=float, default=None)
     g = ap.add_argument_group("PPO")
@@ -63,34 +63,34 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--target-kl", type=float, default=d.target_kl)
     g.add_argument("--no-anneal-lr", action="store_true")
     g.add_argument("--reward-shaping", type=float, default=d.reward_shaping,
-                   help="escala del shaping basado en potencial de wann-cpp (Acrobot, MountainCarDiscrete; wann-cpp usa 10). "
-                        "Sólo afecta al entrenamiento: los retornos reportados son los originales. 0 = sin shaping")
+                   help="scale of wann_snn's potential-based shaping (Acrobot, MountainCarDiscrete; wann_snn uses 10). "
+                        "It only affects training: the reported returns are the original ones. 0 = no shaping")
     g.add_argument("--init-std", type=float, default=0.5)
     g.add_argument("--sb3", action="store_true",
-                   help="hiperparámetros por defecto de SB3 PPO (minilote 64, 10 épocas, LR único, sin target_kl/"
-                        "annealing, recorte global, init ortogonal, std 1); los flags explícitos siguen ganando")
+                   help="default hyperparameters of SB3 PPO (minibatch 64, 10 epochs, single LR, no target_kl/"
+                        "annealing, global clipping, orthogonal init, std 1); explicit flags still win")
     add_noise_args(ap, "train-")
-    ap.add_argument("--train-noise-t", type=float, default=None, help="t_inference (s) de la lectura durante el entrenamiento")
-    ap.add_argument("--train-noise-every", type=int, default=1, help="chip nuevo cada N iteraciones de PPO")
+    ap.add_argument("--train-noise-t", type=float, default=None, help="t_inference (s) of the read during training")
+    ap.add_argument("--train-noise-every", type=int, default=1, help="new chip every N PPO iterations")
     return ap
 
 
 def parse_args(argv=None) -> argparse.Namespace:
     ap = build_parser()
     pre = ap.parse_known_args(argv)[0]
-    ap.set_defaults(**PRESETS.get(pre.env, {}))  # los flags explícitos siguen ganando
+    ap.set_defaults(**PRESETS.get(pre.env, {}))  # explicit flags still win
     if pre.sb3:
         ap.set_defaults(**SB3_DEFAULTS)
     a = ap.parse_args(argv)
     if a.device == "auto":
         a.device = "cuda" if torch.cuda.is_available() else "cpu"
     if a.device.startswith("cuda") and not torch.cuda.is_available():
-        raise SystemExit("--device cuda pedido pero torch no ve ninguna GPU (¿build CPU de torch?)")
+        raise SystemExit("--device cuda requested but torch sees no GPU (CPU build of torch?)")
     return a
 
 
 def build(a: argparse.Namespace):
-    """Fija semillas y construye (env, agente, PPO, config PPO, kwargs de la SNN) a partir de los args."""
+    """Sets seeds and builds (env, agent, PPO, PPO config, SNN kwargs) from the args."""
     torch.manual_seed(a.seed)
     np.random.seed(a.seed)
     torch.set_num_threads(a.threads)
@@ -116,7 +116,7 @@ def main(argv=None):
     noise_cfg = config_from_args(a, "train-", t_inference=a.train_noise_t)
     chip = Chip(agent.actor, noise_cfg, seed=a.seed + 777) if noise_cfg.active() else None
 
-    def new_chip(it: int):  # mismo chip en el rollout y en las épocas de la iteración
+    def new_chip(it: int):  # same chip in the rollout and in the epochs of the iteration
         if it % max(a.train_noise_every, 1) == 0:
             chip.resample()
 
@@ -127,8 +127,8 @@ def main(argv=None):
                                                   "obs_dim": env.obs_dim, "act_dim": env.act_dim}, indent=2))
     n_act = sum(p.numel() for p in agent.actor.parameters())
     dev = a.device + (f" ({torch.cuda.get_device_name(torch.device(a.device))})" if a.device.startswith("cuda") else "")
-    print(f"{name}: obs={env.obs_dim} act={env.act_dim} agentes={env.n_agents} acciones={env.n_actions or 'continuas'} "
-          f"actor={n_act} params  {a.steps} pasos  [{dev}]")
+    print(f"{name}: obs={env.obs_dim} act={env.act_dim} agents={env.n_agents} actions={env.n_actions or 'continuous'} "
+          f"actor={n_act} params  {a.steps} steps  [{dev}]")
 
     fields = ["iteration", "steps", "ep_return", "ep_len", "eval_return", "eval_std", "pg", "vf", "kl",
               "clipfrac", "ent", "std", "grad_norm", "explained_var", "sps", "rate_mean", "rates"]
@@ -146,7 +146,7 @@ def main(argv=None):
     def log(info: dict):
         it = info["iteration"]
         if a.eval_every and it % a.eval_every == 0:
-            with noise_disabled(agent.actor):  # evaluación con pesos nominales (con ruido: scripts/noise_eval.py)
+            with noise_disabled(agent.actor):  # evaluation with nominal weights (with noise: scripts/noise_eval.py)
                 ev = evaluate(agent, a.env, ppo.norm, a.eval_episodes, a.seed + 10_000, ppo.device)
             info["eval_return"], info["eval_std"] = ev["return_mean"], ev["return_std"]
             if ev["return_mean"] > best["v"]:
@@ -169,7 +169,7 @@ def main(argv=None):
     final = evaluate(agent, a.env, ppo.norm, max(a.eval_episodes, 20), a.seed + 20_000, ppo.device)
     save("final")
     (run / "final_eval.json").write_text(json.dumps({**final, "train_seconds": time.time() - t0}, indent=2))
-    print(f"final eval ({max(a.eval_episodes, 20)} episodios): {final['return_mean']:.1f} ± {final['return_std']:.1f}  "
+    print(f"final eval ({max(a.eval_episodes, 20)} episodes): {final['return_mean']:.1f} ± {final['return_std']:.1f}  "
           f"[{time.time() - t0:.0f} s]  -> {run}")
     fh.close()
     return final

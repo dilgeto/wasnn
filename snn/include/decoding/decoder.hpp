@@ -3,23 +3,23 @@
 
 #include <vector>
 
-// Decodificador para convertir spikes de salida en acciones
+// Decoder to convert output spikes into actions
 class RLDecoder {
 public:
     enum class DecodingType {
-        SPIKE_COUNT,       // Contar spikes — neurona con más spikes gana
-        FIRST_SPIKE,       // Neurona que disparó primero gana / latencia → valor continuo
-        RATE,              // Frecuencia promedio → valor continuo
-        WINNER_TAKES_ALL,  // Tasa normalizada por ventana (argmax por neurona)
-        VOTING,            // Ventana dividida en sub-ventanas; winner por sub-ventana acumula votos
-        GROUP_SPIKE_COUNT  // Suma spikes de grupos de neuronas por acción, gana el grupo con más
+        SPIKE_COUNT,       // Count spikes — the neuron with the most spikes wins
+        FIRST_SPIKE,       // The neuron that fired first wins / latency → continuous value
+        RATE,              // Average frequency → continuous value
+        WINNER_TAKES_ALL,  // Rate normalised per window (argmax per neuron)
+        VOTING,            // Window divided into sub-windows; winner per sub-window accumulates votes
+        GROUP_SPIKE_COUNT  // Sums spikes of groups of neurons per action, the group with the most wins
     };
 
 private:
     DecodingType type;
-    double window_duration;  // Ventana de observación en ms
-    int vote_windows;        // Número de sub-ventanas para VOTING
-    int neurons_per_group;   // Neuronas por grupo para GROUP_SPIKE_COUNT
+    double window_duration;  // Observation window in ms
+    int vote_windows;        // Number of sub-windows for VOTING
+    int neurons_per_group;   // Neurons per group for GROUP_SPIKE_COUNT
 
 public:
     RLDecoder(DecodingType type = DecodingType::WINNER_TAKES_ALL,
@@ -27,19 +27,19 @@ public:
               int vote_windows = 5,
               int neurons_per_group = 20);
 
-    // Decodificar a acción discreta (e.g., arriba, abajo, izquierda, derecha)
+    // Decode to a discrete action (e.g., up, down, left, right)
     int decodeDiscreteAction(const std::vector<std::vector<double>>& output_spikes) const;
 
-    // Decodificar a acción discreta agrupando neuronas (GROUP_SPIKE_COUNT)
-    // neurons_per_group neuronas por acción; gana el grupo con más spikes totales
+    // Decode to a discrete action grouping neurons (GROUP_SPIKE_COUNT)
+    // neurons_per_group neurons per action; the group with the most total spikes wins
     int decodeGroupedAction(
         const std::vector<std::vector<double>>& output_spikes,
         int neurons_per_group) const;
 
-    // Decodificar a acción continua (e.g., torque, velocidad)
+    // Decode to a continuous action (e.g., torque, velocity)
     double decodeContinuousAction(const std::vector<double>& spike_times) const;
 
-    // Decodificar múltiples outputs continuos
+    // Decode multiple continuous outputs
     std::vector<double> decodeContinuousActions(
         const std::vector<std::vector<double>>& output_spikes) const;
 

@@ -1,9 +1,9 @@
-"""Los entornos Acrobot, MountainCarDiscrete y CarTrack deben ser EXACTAMENTE los de wann-cpp.
+"""The Acrobot, MountainCarDiscrete and CarTrack environments must be EXACTLY those of wann_snn.
 
-Las trayectorias de referencia (semilla 12345, acciones deterministas) se generaron con una réplica de la
-construcción de entornos de wann-cpp (SnnAcrobotTask.cpp, SnnDiscMCTask.cpp, SnnCarTask.cpp): torque ±1 en
-Acrobot, MountainCar-v0 de Gymnasium (fuerza 0.001, meta 0.5, -1 por paso, 200 pasos) y pista de 50 mm.
-Se fijan los primeros pasos (obs antes de actuar, recompensa) y la duración del episodio.
+The reference trajectories (seed 12345, deterministic actions) were generated with a replica of
+wann_snn's environment construction (SnnAcrobotTask.cpp, SnnDiscMCTask.cpp, SnnCarTask.cpp): torque ±1 in
+Acrobot, Gymnasium's MountainCar-v0 (force 0.001, goal 0.5, -1 per step, 200 steps) and a 50 mm track.
+The first steps (obs before acting, reward) and the episode length are pinned.
 """
 import math
 
@@ -13,7 +13,7 @@ import pytest
 from sgrl.envs import VecEnv
 
 SEED = 12345
-# tarea -> (pasos que dura el episodio con estas acciones, ¿termina?, [(recompensa, obs)] de los primeros pasos)
+# task -> (steps the episode lasts with these actions, does it terminate?, [(reward, obs)] of the first steps)
 REF = {
     "Acrobot": (500, False, [
         (-1.0, [0.999935203217444, -0.011383732537662603, 0.9952179495167196, -0.0976792350488893, 0.05415944593159089, 0.02400892557143905]),
@@ -43,7 +43,7 @@ def _actions(task, k):
     if task == "Acrobot":
         return np.array([[math.sin(0.37 * k + 0.5)]])
     if task == "MountainCarDiscrete":
-        return np.array([[(k * 7) % 3]])  # índice -> fuerza índice-1
+        return np.array([[(k * 7) % 3]])  # index -> force index-1
     return np.array([[math.sin(0.37 * k), math.cos(0.23 * k + 0.1)]])
 
 
@@ -56,18 +56,18 @@ def test_env_matches_wann_cpp(task):
         _, rew, term, trunc, final_obs, finished = env.step(_actions(task, k))
         if k < len(head):
             r_ref, o_ref = head[k]
-            np.testing.assert_allclose(obs[0], o_ref, rtol=1e-6, atol=1e-9, err_msg=f"{task} obs paso {k}")
-            assert rew[0] == pytest.approx(r_ref, rel=1e-6, abs=1e-9), f"{task} recompensa paso {k}"
+            np.testing.assert_allclose(obs[0], o_ref, rtol=1e-6, atol=1e-9, err_msg=f"{task} obs step {k}")
+            assert rew[0] == pytest.approx(r_ref, rel=1e-6, abs=1e-9), f"{task} reward step {k}"
         if term[0] or trunc[0]:
             break
         obs = final_obs
-    assert k + 1 == length, f"{task}: el episodio dura {k + 1} pasos y wann-cpp {length}"
+    assert k + 1 == length, f"{task}: the episode lasts {k + 1} steps and wann_snn {length}"
     assert bool(term[0]) == terminates
     assert bool(trunc[0]) == (not terminates)
 
 
-# --- reward shaping basado en potencial (escala 10, como wann-cpp/p/acrobot_snn.json y disc_mc_snn.json) ---
-# F = 10·(φ(s') - φ(s)) por paso, de la fórmula de SnnAcrobotTask.cpp / SnnDiscMCTask.cpp (semilla 12345).
+# --- potential-based reward shaping (scale 10, as in wann_snn/p/acrobot_snn.json and disc_mc_snn.json) ---
+# F = 10·(φ(s') - φ(s)) per step, from the formula of SnnAcrobotTask.cpp / SnnDiscMCTask.cpp (seed 12345).
 SHAPING_REF = {
     "Acrobot": [-0.03170075118769433, -0.026243726122059385, 0.06384638122540864, 0.2285891696011655],
     "MountainCarDiscrete": [-0.0011461647778132633, -0.0011139640541157902, -0.0002206406715132836, -0.001075410041930791],
@@ -98,9 +98,9 @@ def test_shaping_trains_on_shaped_reward_but_reports_original_return():
                                     reward_shaping=10.0, normalize_reward=False))
     batch, _ = ppo.collect()
     assert len(ppo.recent) > 0
-    assert all(ret == -length for ret, length in ppo.recent)  # Acrobot: -1 por paso, sin shaping en lo reportado
+    assert all(ret == -length for ret, length in ppo.recent)  # Acrobot: -1 per step, no shaping in what is reported
     assert not np.allclose(batch["ret"].cpu().numpy(), batch["val"].cpu().numpy())
-    # el aprendizaje sí ve el shaping: con la misma semilla, la recompensa de entrenamiento difiere de -1
+    # learning does see the shaping: with the same seed, the training reward differs from -1
     torch.manual_seed(0)
     env0 = VecEnv("Acrobot", 2, seed=0)
     ppo0 = PPO(ActorCritic(env0.obs_dim, env0.act_dim, "ann", (8, 8)), env0,
@@ -116,5 +116,5 @@ def test_shaping_not_available_for_tasks_without_potential():
 
     env = VecEnv("CarTrack", 1, seed=0)
     agent = ActorCritic(env.obs_dim, env.act_dim, "ann", (8, 8))
-    with pytest.raises(ValueError, match="potencial"):
+    with pytest.raises(ValueError, match="potential"):
         PPO(agent, env, PPOConfig(num_envs=1, reward_shaping=10.0))

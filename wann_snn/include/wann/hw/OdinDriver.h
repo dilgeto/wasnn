@@ -121,7 +121,7 @@ public:
     // Global register 18 (SPI_BURST_TIMEREF). Must be != 0 (1023 is ODIN's
     // own recommended value) for any IZH neuron using spk_ref != 0
     // (CHATTERING/INTRINSICALLY_BURSTING in OdinExport's izhParamsFor) —
-    // without it those neurons "quedan enganchadas" (get stuck) instead of
+    // without it those neurons "get stuck" instead of
     // bursting. init() zeroes this along with every other global register,
     // so call this again after loadConfig().
     void setBurstTimeref(int value = 1023);

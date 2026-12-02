@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-Mapa de calor escala de ruido × tiempo desde la programación, para UN modelo
-de ruido (pcm, reram o reramcmo — "simple" no depende del tiempo, no aplica).
-Muestra interacciones que dos curvas 1D por separado (plot_car_noise.py,
-plot_car_noise_time.py) no pueden: por ejemplo, si la deriva solo empieza a
-importar cuando el ruido de programación ya es alto.
+Heat map of noise scale × time since programming, for ONE noise model
+(pcm, reram or reramcmo — "simple" does not depend on time, does not apply).
+It shows interactions that two separate 1D curves (plot_car_noise.py,
+plot_car_noise_time.py) cannot: for example, whether drift only starts to
+matter when the programming noise is already high.
 
-Necesita un CSV de grilla completa (wann_car_noise corrido con la lista
-completa de --t-inference en cada valor de --noise-scale) — ver
-run_car_noise_sweeps.py --grid. Texto del gráfico en inglés y estilo de
-publicación (fuentes grandes, dpi 300) vía plot_style.py — viridis ya es
-seguro para daltonismo, no hace falta cambiarlo.
+It needs a full-grid CSV (wann_car_noise run with the full list of
+--t-inference at each --noise-scale value) — see
+run_car_noise_sweeps.py --grid. Plot text in English and publication
+style (large fonts, dpi 300) via plot_style.py — viridis is already
+colour-blind safe, no need to change it.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_car_noise_heatmap.py \
       --csv log/car_ttfs_first_spike_grid_sweep.csv --noise-model pcm \
       --out "graficos/Racing Car/car_ttfs_first_spike_heatmap_pcm.png"
@@ -40,13 +40,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", nargs="+", required=True,
-                     help="uno o más CSV crudos de wann_car_noise con grilla completa (se concatenan)")
+                     help="one or more raw CSVs of wann_car_noise with the full grid (concatenated)")
     ap.add_argument("--noise-model", required=True, choices=["pcm", "reram", "reramcmo"])
-    ap.add_argument("--out", required=True, help="ruta del PNG de salida")
+    ap.add_argument("--out", required=True, help="path of the output PNG")
     ap.add_argument("--reward", choices=["shaped", "original"], default="shaped")
     ap.add_argument("--weight", type=float, default=None,
-                     help="si el CSV tiene varios pesos (--weight-indices), elegir cuál graficar; "
-                          "por defecto usa el primero que encuentra")
+                     help="if the CSV has several weights (--weight-indices), choose which one to plot; "
+                          "by default it uses the first one it finds")
     ap.add_argument("--title", default=None)
     ap.add_argument("--show", action="store_true")
     args = ap.parse_args()
@@ -55,13 +55,13 @@ def main():
     df = load_rows(args.csv)
     df = df[df["noise_model"] == args.noise_model]
     if df.empty:
-        sys.exit(f"Error: no hay filas con noise_model={args.noise_model} en el CSV.")
+        sys.exit(f"Error: there are no rows with noise_model={args.noise_model} in the CSV.")
 
     weights = sorted(df["weight"].unique())
     weight = args.weight if args.weight is not None else weights[0]
     if len(weights) > 1 and args.weight is None:
-        print(f"Aviso: el CSV tiene varios pesos {weights}; graficando weight={weight} "
-              f"(pasar --weight para elegir otro)", file=sys.stderr)
+        print(f"Warning: the CSV has several weights {weights}; plotting weight={weight} "
+              f"(pass --weight to choose another)", file=sys.stderr)
     df = df[df["weight"] == weight]
 
     summary = summarize(df)
@@ -95,7 +95,7 @@ def main():
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path)
-    print(f"Guardado: {out_path}")
+    print(f"Saved: {out_path}")
     if args.show:
         plt.show()
 

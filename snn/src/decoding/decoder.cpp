@@ -72,8 +72,8 @@ int RLDecoder::decodeDiscreteAction(
     }
 }
 
-// Suma spikes de grupos de neuronas; gana el grupo con más spikes totales
-// Equivale al decoder de cartpole3: left_spikes vs right_spikes sobre 20 neuronas cada uno
+// Sums spikes of groups of neurons; the group with the most total spikes wins
+// Equivalent to the cartpole3 decoder: left_spikes vs right_spikes over 20 neurons each
 int RLDecoder::decodeGroupedAction(
     const std::vector<std::vector<double>>& output_spikes,
     int npg) const {
@@ -108,7 +108,7 @@ double RLDecoder::decodeContinuousAction(const std::vector<double>& spike_times)
     }
 
     switch (type) {
-        // TODO: Revisar SPIKE_COUNT y determinar la diferencia con RATE
+        // TODO: Review SPIKE_COUNT and determine the difference with RATE
         case DecodingType::SPIKE_COUNT:
             return std::min(1.0, spike_times.size() / 10.0) * 2.0 - 1.0;
 

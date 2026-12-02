@@ -1,13 +1,13 @@
-"""Actor espiguiforme con gradientes surrogados, construido sobre snnTorch.
+"""Spiking actor with surrogate gradients, built on snnTorch.
 
-La política es *feed-forward en el tiempo del entorno*: en cada paso del entorno la observación se
-convierte en corriente (codificación directa, una capa lineal analógica), se simulan `steps` pasos
-de la dinámica neuronal con estado inicial en reposo y la acción sale de un integrador leaky (LI)
-no espiguiforme que lee la última capa. El gradiente atraviesa los `steps` pasos (BPTT) y la
-función escalón de cada espiga se sustituye en el backward por un gradiente surrogado de snnTorch.
+The policy is *feed-forward in environment time*: at each environment step the observation is
+converted into current (direct encoding, an analogue linear layer), `steps` steps
+of the neuron dynamics are simulated from a resting initial state and the action comes from a non-spiking
+leaky integrator (LI) that reads the last layer. The gradient goes through the `steps` steps (BPTT) and the
+step function of each spike is replaced in the backward pass by a snnTorch surrogate gradient.
 
-Neurona: `snn.Leaky` (LIF de un estado, reset a cero). Todas las capas lineales son `NoisyLinear`
-(sgrl/noise.py), de modo que se puede inyectar ruido de memristor sin tocar el actor.
+Neuron: `snn.Leaky` (single-state LIF, reset to zero). All linear layers are `NoisyLinear`
+(sgrl/noise.py), so memristor noise can be injected without touching the actor.
 """
 from __future__ import annotations
 
@@ -21,23 +21,23 @@ from torch import nn
 from .noise import NoisyLinear
 
 NEURONS = ("lif",)
-# (se omite `snntorch.surrogate.sigmoid`: su backward da NaN cuando exp(-slope·x) desborda con x muy negativo)
+# (`snntorch.surrogate.sigmoid` is omitted: its backward gives NaN when exp(-slope·x) overflows with very negative x)
 SURROGATES = ("fast_sigmoid", "atan", "triangular", "straight_through")
 
-# Nitidez del surrogado: `slope` en fast_sigmoid (el derivado de SuperSpike), `alpha` en atan;
-# triangular y straight-through no la usan.
+# Surrogate sharpness: `slope` in fast_sigmoid (SuperSpike's derivative), `alpha` in atan;
+# triangular and straight-through do not use it.
 DEFAULT_ALPHA = {"fast_sigmoid": 25.0, "atan": 2.0, "triangular": None, "straight_through": None}
-# Constante de membrana de las capas ocultas y de la lectura: β = exp(-dt/τ) con dt = 1 ms.
+# Membrane constant of the hidden layers and of the readout: β = exp(-dt/τ) with dt = 1 ms.
 DEFAULT_BETA, READOUT_BETA = 0.9, 0.8
-# Escala de la corriente que reciben las neuronas, para que a la inicialización disparen a una
-# tasa razonable (ver scripts/probe_rates.py): (capa de entrada, analógica; capas alimentadas por
-# espigas). La corriente se multiplica además por (1-β) para que el potencial de reposo sea la corriente.
+# Scale of the current the neurons receive, so that at initialisation they fire at a
+# reasonable rate (see scripts/probe_rates.py): (input layer, analogue; spike-fed layers).
+# The current is also multiplied by (1-β) so that the resting potential is the current.
 DEFAULT_GAIN = (10.0, 40.0)
 
 
 def surrogate_fn(name: str, alpha: Optional[float] = None):
     if name not in SURROGATES:
-        raise ValueError(f"surrogado {name!r}; opciones: {SURROGATES}")
+        raise ValueError(f"surrogate {name!r}; options: {SURROGATES}")
     alpha = DEFAULT_ALPHA[name] if alpha is None else alpha
     if name == "fast_sigmoid":
         return _sg.fast_sigmoid(slope=alpha)
@@ -49,7 +49,7 @@ def surrogate_fn(name: str, alpha: Optional[float] = None):
 
 
 class SpikingPopulation(nn.Module):
-    """Población de `size` neuronas LIF sin sinapsis propias: recibe corriente, devuelve espigas."""
+    """Population of `size` LIF neurons without synapses of their own: receives current, returns spikes."""
 
     def __init__(self, size: int, surrogate: str = "fast_sigmoid", alpha: Optional[float] = None,
                  beta: float = DEFAULT_BETA):
@@ -66,7 +66,7 @@ class SpikingPopulation(nn.Module):
 
 
 class SNNActor(nn.Module):
-    """obs -> (media de la acción, tasas de disparo por capa). La desviación va aparte (PPO)."""
+    """obs -> (mean of the action, per-layer firing rates). The deviation is separate (PPO)."""
 
     def __init__(
         self,
@@ -83,7 +83,7 @@ class SNNActor(nn.Module):
     ):
         super().__init__()
         if neuron not in NEURONS:
-            raise ValueError(f"neurona {neuron!r}; opciones: {NEURONS}")
+            raise ValueError(f"neuron {neuron!r}; options: {NEURONS}")
         self.steps, self.neuron = steps, neuron
         d_in, d_hid = DEFAULT_GAIN
         in_gain = d_in if in_gain is None else in_gain
@@ -92,19 +92,19 @@ class SNNActor(nn.Module):
         self.fcs = nn.ModuleList(NoisyLinear(a, b) for a, b in zip(sizes[:-1], sizes[1:]))
         self.pops = nn.ModuleList(SpikingPopulation(h, surrogate, alpha, beta) for h in hidden)
         self.out = NoisyLinear(hidden[-1], act_dim)
-        # Lectura: integrador leaky sin espigas (potencial de membrana, sin reset), promediado en el tiempo.
+        # Readout: non-spiking leaky integrator (membrane potential, no reset), averaged over time.
         self.readout = snn.Leaky(beta=READOUT_BETA, threshold=1e6, reset_mechanism="none", surrogate_disable=True)
         self.in_gain, self.hid_gain = float(in_gain) * (1 - beta), float(hid_gain) * (1 - beta)
         self.out_gain = 1 - READOUT_BETA
         with torch.no_grad():
-            self.out.weight.mul_(0.1)  # acciones iniciales cerca de 0, como en el PPO de RLTools
+            self.out.weight.mul_(0.1)  # initial actions near 0, as in RLTools' PPO
             self.out.bias.zero_()
 
     def forward(self, obs: torch.Tensor):
-        # Pesos efectivos una sola vez por llamada (con ruido de memristor, una lectura por forward).
+        # Effective weights once per call (with memristor noise, one read per forward).
         ws = [fc.effective_weight() for fc in self.fcs]
         w_out = self.out.effective_weight()
-        # Codificación directa: la misma corriente analógica se inyecta en cada paso temporal.
+        # Direct encoding: the same analogue current is injected at every time step.
         drive = torch.nn.functional.linear(obs, ws[0], self.fcs[0].bias) * self.in_gain
         mems = [None] * len(self.pops)
         ro_mem = torch.zeros(obs.shape[0], self.out.out_features, device=obs.device, dtype=obs.dtype)

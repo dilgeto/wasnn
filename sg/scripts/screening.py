@@ -1,35 +1,35 @@
-"""Búsqueda de hiperparámetros con el mismo procedimiento que wann-cpp (screening_reduce.py + screening_full.py).
+"""Hyperparameter search with the same procedure as wann_snn (screening_reduce.py + screening_full.py).
 
-  Fase 1 (reduce)  Rondas de N trials con TPE a BAJA fidelidad (una fracción de los pasos). Tras cada ronda cada
-                   parámetro se divide en K tramos y se eliminan los significativamente peores (Mann-Whitney U
-                   unilateral, p < alpha y mediana del tramo < mediana global, con los resultados ACUMULADOS de todas
-                   las rondas); el rango se encoge a la caja envolvente de los tramos que sobreviven. Se repite hasta
-                   que no cae ningún tramo o se agotan las rondas.
-  Fase 2 (phase2)  TPE a presupuesto COMPLETO en el espacio ya reducido, sin poda.
-  Fase 3 (phase3)  Los mejores K de la fase 2, cada uno con varias semillas nuevas: media ± desviación.
+  Phase 1 (reduce)  Rounds of N trials with TPE at LOW fidelity (a fraction of the steps). After each round each
+                   parameter is divided into K bins and the significantly worse ones are removed (one-sided Mann-Whitney U,
+                   p < alpha and bin median < global median, with the results ACCUMULATED from all
+                   rounds); the range shrinks to the bounding box of the surviving bins. It repeats until
+                   no bin is dropped or the rounds run out.
+  Phase 2 (phase2)  TPE at FULL budget in the already reduced space, without pruning.
+  Phase 3 (phase3)  The best K of phase 2, each with several new seeds: mean ± standard deviation.
 
-Se buscan los 13 hiperparámetros a la vez (PPO + SNN), con rangos de partida amplios que la reducción estrecha; en Acrobot
-y MountainCar son 12, porque sim_steps queda fijo en 20 (en wann-cpp la ventana de esas dos tareas es una constante de 20 ms).
-Cada trial es UNA corrida (como en wann-cpp). Los trials de una ronda se reparten entre `--jobs` procesos que
-comparten el estudio (SQLite); TPE usa constant_liar para tener en cuenta los trials en curso.
+All 13 hyperparameters (PPO + SNN) are searched at once, with wide starting ranges that the reduction narrows; in Acrobot
+and MountainCar there are 12, because sim_steps is fixed at 20 (in wann_snn the window of those two tasks is a constant of 20 ms).
+Each trial is ONE run (as in wann_snn). The trials of a round are split among `--jobs` processes that
+share the study (SQLite); TPE uses constant_liar to take the trials in progress into account.
 
-    python scripts/screening.py --task acrobot --mode all                  # fases 1, 2 y 3
+    python scripts/screening.py --task acrobot --mode all                  # phases 1, 2 and 3
     python scripts/screening.py --task car --mode reduce --rounds 4 --n 30 --jobs 8
-    python scripts/screening.py --task car --mode all --hidden 3 2 --n2 40       # red pequeña (equivalente a una de wann-cpp)
+    python scripts/screening.py --task car --mode all --hidden 3 2 --n2 40       # small network (equivalent to a wann_snn one)
     python scripts/screening.py --task disc_mc --mode both --n2 40 --top 3 --seeds 11 --jobs2 10 --jobs3 11
     python scripts/screening.py --task acrobot --mode analyse
-    python scripts/screening.py --task acrobot --mode all -- --steps 2000000      # lo que va tras -- son flags de sgrl.train
+    python scripts/screening.py --task acrobot --mode all -- --steps 2000000      # what follows -- are sgrl.train flags
 
-Tareas: acrobot (Acrobot, shaping 10), disc_mc (MountainCarDiscrete, shaping 10, 500k pasos), car (CarTrack).
-Resultados (en results.csv y p2_results.csv, la columna minibatch se guarda como exponente k: valor = 2**k):
-screening/<tarea>/{results.csv, space_log.jsonl, p2_results.csv, p3_summary.json, studies.db} y
-runs/<tarea>-p3-rank<R>-s<semilla>/ (las corridas de validación).
+Tasks: acrobot (Acrobot, shaping 10), disc_mc (MountainCarDiscrete, shaping 10, 500k steps), car (CarTrack).
+Results (in results.csv and p2_results.csv, the minibatch column is stored as exponent k: value = 2**k):
+screening/<task>/{results.csv, space_log.jsonl, p2_results.csv, p3_summary.json, studies.db} and
+runs/<task>-p3-rank<R>-s<seed>/ (the validation runs).
 """
 from __future__ import annotations
 
 import os
 
-# Un hilo por proceso en todas las librerías (antes de importar numpy/torch): la paralelización es por procesos.
+# One thread per process in all libraries (before importing numpy/torch): parallelisation is by processes.
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
@@ -51,19 +51,19 @@ from types import SimpleNamespace
 import numpy as np
 import optuna
 
-# tarea -> entorno, shaping de wann-cpp (p/*.json), pasos por defecto (None = los del preset) y parámetros FIJOS que no se
-# buscan. En wann-cpp la ventana de simulación de Acrobot y MountainCar es una constante de 20 ms (SIM_WINDOW_MS en
-# SnnAcrobotTask.h y SnnDiscMCTask.h; el snn_window_ms que se "buscaba" en esas tareas no se leía), y sólo CarTrack la busca.
+# task -> environment, wann_snn shaping (p/*.json), default steps (None = the preset's) and FIXED parameters that are not
+# searched. In wann_snn the simulation window of Acrobot and MountainCar is a constant of 20 ms (SIM_WINDOW_MS in
+# SnnAcrobotTask.h and SnnDiscMCTask.h; the snn_window_ms that was "searched" in those tasks was not read), and only CarTrack searches it.
 TASKS = {
     "acrobot": dict(env="Acrobot", shaping=10, steps=None, fixed=dict(sim_steps=20)),
     "disc_mc": dict(env="MountainCarDiscrete", shaping=10, steps=500_000, fixed=dict(sim_steps=20)),
-    "car": dict(env="CarTrack", shaping=None, steps=None, fidelity=0.5),  # sus curvas despegan tarde: 25 % se queda corto
+    "car": dict(env="CarTrack", shaping=None, steps=None, fidelity=0.5),  # its curves take off late: 25 % falls short
 }
 
-# nombre -> (tipo, mínimo, máximo, paso). Tipos: log (log-uniforme), float (rejilla de `paso`), int, pow2 (entero k,
-# el valor real es 2**k). Rangos amplios a propósito: en la búsqueda anterior los mejores valores se pegaron a los
-# bordes. Se acota el coste de un trial: minibatch >= 128 y epochs <= 15 (el máximo sería 16 x 15 = 240 pasos de
-# gradiente por iteración, unas 3 veces más que 256 x 10).
+# name -> (type, minimum, maximum, step). Types: log (log-uniform), float (grid of `step`), int, pow2 (integer k,
+# the real value is 2**k). Wide ranges on purpose: in the previous search the best values stuck to the
+# edges. The cost of a trial is bounded: minibatch >= 128 and epochs <= 15 (the maximum would be 16 x 15 = 240 gradient
+# steps per iteration, about 3 times more than 256 x 10).
 INITIAL_SPACE: dict[str, tuple] = {
     "actor_lr":       ("log", 1e-4, 1e-2, None),
     "critic_lr":      ("log", 1e-4, 1e-2, None),
@@ -72,7 +72,7 @@ INITIAL_SPACE: dict[str, tuple] = {
     "epochs":         ("int", 2, 15, None),
     "beta":           ("float", 0.50, 0.99, 0.01),
     "alpha":          ("log", 5.0, 100.0, None),
-    "sim_steps":      ("int", 20, 80, None),           # entero, como snn_window_ms en wann-cpp (dt = 1 ms)
+    "sim_steps":      ("int", 20, 80, None),           # integer, as snn_window_ms in wann_snn (dt = 1 ms)
     "in_gain_scale":  ("log", 0.25, 4.0, None),
     "hid_gain_scale": ("log", 0.25, 4.0, None),
     "gae_lambda":     ("float", 0.90, 0.99, 0.01),
@@ -84,11 +84,11 @@ INITIAL_SPACE: dict[str, tuple] = {
 def real_value(name: str, kind: str, v):
     if kind == "pow2":
         return 2 ** int(round(v))
-    return int(round(v)) if kind == "int" else v  # los enteros pueden volver de un CSV como 14.0
+    return int(round(v)) if kind == "int" else v  # integers may come back from a CSV as 14.0
 
 
 def shown(params: dict, space: dict) -> dict:
-    """Valores REALES de los parámetros para imprimirlos (minibatch se muestrea como exponente k: 2**k)."""
+    """REAL values of the parameters to print them (minibatch is sampled as exponent k: 2**k)."""
     return {n: real_value(n, space[n][0], v) for n, v in params.items()}
 
 
@@ -125,7 +125,7 @@ def suggest(trial: optuna.Trial, space: dict) -> dict:
     return out
 
 
-# --- reducción del espacio (port de screening_reduce.reduce_space) ---------------------------------------------
+# --- space reduction (port of screening_reduce.reduce_space) ---------------------------------------------
 def _edges(kind: str, lo: float, hi: float, K: int) -> np.ndarray:
     return np.exp(np.linspace(np.log(lo), np.log(hi), K + 1)) if kind == "log" else np.linspace(lo, hi, K + 1)
 
@@ -152,21 +152,21 @@ def reduce_space(rows: list[dict], space: dict, K: int = 5, alpha: float = 0.05,
         for b in range(K):
             m = bin_of == b
             if m.sum() < min_per_bin or (~m).sum() < 2:
-                continue  # pocos datos: se conserva
+                continue  # few data points: it is kept
             _, p = mannwhitneyu(y[m], y[~m], alternative="less")
             if p < alpha and float(np.median(y[m])) < gmed:
                 eliminated.add(b)
         surviving = [b for b in range(K) if b not in eliminated]
-        if not surviving:  # seguridad: al menos el tramo de mejor mediana
+        if not surviving:  # safety: at least the bin with the best median
             meds = [float(np.median(y[bin_of == b])) if (bin_of == b).any() else -np.inf for b in range(K)]
             surviving = [int(np.argmax(meds))]
-        nlo = lo if min(surviving) == 0 else float(edges[min(surviving)])  # borde sin recorte: exacto (sin ruido de log/exp)
+        nlo = lo if min(surviving) == 0 else float(edges[min(surviving)])  # edge without clipping: exact (no log/exp noise)
         nhi = hi if max(surviving) == K - 1 else float(edges[max(surviving) + 1])
         if kind in ("int", "pow2"):
             nlo, nhi = max(lo, float(math.ceil(nlo))), min(hi, float(math.floor(nhi)))
             if nlo > nhi:
                 nlo, nhi = lo, hi
-        elif kind == "float":  # conservador: hacia fuera hasta la rejilla, sin salirse del rango actual
+        elif kind == "float":  # conservative: outwards to the grid, without leaving the current range
             nlo, nhi = max(lo, _round_out(nlo, step, False)), min(hi, _round_out(nhi, step, True))
         else:
             nlo, nhi = max(lo, nlo), min(hi, nhi)
@@ -176,7 +176,7 @@ def reduce_space(rows: list[dict], space: dict, K: int = 5, alpha: float = 0.05,
     return new_space, report
 
 
-# --- ejecución de trials ---------------------------------------------------------------------------------------
+# --- trial execution -------------------------------------------------------------------------------------
 class _Lock:
     def __init__(self, path):
         self.path = path
@@ -191,7 +191,7 @@ class _Lock:
 
 
 def worker(cfg: dict) -> int:
-    """Un proceso: pide trials al estudio compartido hasta que haya `n`, y los ejecuta (ask/tell con cerrojo: exacto)."""
+    """One process: asks the shared study for trials until there are `n`, and runs them (ask/tell with a lock: exact)."""
     import optuna_search as osr
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     space = {k: tuple(v) for k, v in cfg["space"].items()}
@@ -221,24 +221,24 @@ def worker(cfg: dict) -> int:
             trial.set_user_attr("elapsed_s", round(time.time() - t0, 1))
             study.tell(trial, score)
             best = study.best_value
-            print(f"{datetime.now():%Y-%m-%d %H:%M:%S} · {cfg['tag']} · trial {trial.number} · valor {score:.4g} · "
-                  f"mejor {best:.4g} · {{{', '.join(f'{k}: {v:.4g}' for k, v in shown(params, space).items())}}}", flush=True)
+            print(f"{datetime.now():%Y-%m-%d %H:%M:%S} · {cfg['tag']} · trial {trial.number} · value {score:.4g} · "
+                  f"best {best:.4g} · {{{', '.join(f'{k}: {v:.4g}' for k, v in shown(params, space).items())}}}", flush=True)
             done += 1
         except optuna.TrialPruned:
             study.tell(trial, state=optuna.trial.TrialState.PRUNED)
         except Exception as e:  # noqa: BLE001
             study.tell(trial, state=optuna.trial.TrialState.FAIL)
-            print(f"!! {cfg['tag']} trial {trial.number} falló: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            print(f"!! {cfg['tag']} trial {trial.number} failed: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
     return done
 
 
 def run_trials(a, tag: str, study_name: str, space: dict, n: int, round_idx: int, steps: int, prune: bool,
                base_argv: list[str], out: Path, jobs: int):
-    """Lanza `jobs` procesos sobre un estudio nuevo y devuelve las filas (completados) de este estudio."""
+    """Launches `jobs` processes on a new study and returns the (completed) rows of this study."""
     from sgrl.train import parse_args
     base = parse_args(base_argv)
     n_iter = max(1, math.ceil(steps / (base.num_envs * base.rollout_steps)))
-    every = max(1, n_iter // 8)  # ~8 evaluaciones por trial (wann-cpp: un punto de control cada maxGen/8)
+    every = max(1, n_iter // 8)  # ~8 evaluations per trial (wann_snn: one checkpoint every maxGen/8)
     url = f"sqlite:///{(out / 'studies.db').resolve()}"
     storage = optuna.storages.RDBStorage(url, engine_kwargs={"connect_args": {"timeout": 60}})
     optuna.create_study(study_name=study_name, storage=storage, direction="maximize", load_if_exists=True)
@@ -258,13 +258,13 @@ def run_trials(a, tag: str, study_name: str, space: dict, n: int, round_idx: int
             rows.append(dict(round=round_idx, trial=t.number, score=t.value, elapsed_s=t.user_attrs.get("elapsed_s"),
                              **t.params))
     states = [t.state.name for t in study.trials]
-    print(f"  {tag}: {states.count('COMPLETE')} completos, {states.count('PRUNED')} podados, "
-          f"{states.count('FAIL')} fallidos" + (f" · mejor {max(r['score'] for r in rows):.4g}" if rows else ""),
+    print(f"  {tag}: {states.count('COMPLETE')} completed, {states.count('PRUNED')} pruned, "
+          f"{states.count('FAIL')} failed" + (f" · best {max(r['score'] for r in rows):.4g}" if rows else ""),
           flush=True)
     return rows
 
 
-# --- utilidades de E/S -----------------------------------------------------------------------------------------
+# --- I/O utilities -----------------------------------------------------------------------------------------
 def read_csv(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -295,29 +295,29 @@ def last_space(out: Path):
     return last
 
 
-# --- fases -----------------------------------------------------------------------------------------------------
+# --- phases -----------------------------------------------------------------------------------------------------
 def check_deps():
-    """Falla al arrancar (no tras una hora de trials) si falta scipy en ESTE intérprete."""
+    """Fails at startup (not after an hour of trials) if scipy is missing in THIS interpreter."""
     try:
         from scipy.stats import mannwhitneyu  # noqa: F401
     except ImportError:
-        raise SystemExit(f"falta scipy en el Python que ejecuta el script ({sys.executable}).\n"
-                         f"Instálalo con ese mismo intérprete:  {sys.executable} -m pip install scipy")
+        raise SystemExit(f"scipy is missing in the Python that runs the script ({sys.executable}).\n"
+                         f"Install it with that same interpreter:  {sys.executable} -m pip install scipy")
 
 
 def merge_round(rows: list[dict], r: int, new: list[dict]) -> list[dict]:
-    """Resultados acumulados con los de la ronda r sustituidos por `new`. Si una ejecución anterior se cortó después de
-    guardar results.csv y antes de reducir el espacio, esa ronda ya está en `rows`: añadirla otra vez duplicaría datos."""
+    """Accumulated results with those of round r replaced by `new`. If an earlier run was cut off after
+    saving results.csv and before reducing the space, that round is already in `rows`: adding it again would duplicate data."""
     return [x for x in rows if int(x["round"]) != r] + new
 
 
 def reconcile(last: dict, initial: dict, out: Path) -> dict:
-    """Espacio guardado en space_log.jsonl, si es del MISMO conjunto de parámetros que el de esta tarea; si no, se detiene
-    (reanudar mezclaría estudios de dos espacios distintos)."""
+    """Space saved in space_log.jsonl, if it is for the SAME set of parameters as this task's; otherwise it stops
+    (resuming would mix studies from two different spaces)."""
     saved = {k: tuple(v) for k, v in last["space"].items()}
     if set(saved) != set(initial):
-        raise SystemExit(f"{out} se creó con otro conjunto de parámetros (sobran {sorted(set(saved) - set(initial))}, "
-                         f"faltan {sorted(set(initial) - set(saved))}). Usa otra carpeta (--dir) o bórrala: reanudar mezclaría resultados.")
+        raise SystemExit(f"{out} was created with another set of parameters (extra {sorted(set(saved) - set(initial))}, "
+                         f"missing {sorted(set(initial) - set(saved))}). Use another folder (--dir) or delete it: resuming would mix results.")
     return saved
 
 
@@ -331,53 +331,53 @@ def phase_reduce(a, base_argv, full_steps, out):
     if last:
         space = reconcile(last, a.space0, out)
         start = last["round"] + 1
-        print(f"Reanudando: espacio restaurado de la ronda {last['round']}, {len(rows)} resultados previos.")
+        print(f"Resuming: space restored from round {last['round']}, {len(rows)} previous results.")
         if not any(last["eliminated"].values() if last["eliminated"] else []) and last["round"] >= 0:
-            print("La reducción ya había convergido.")
+            print("The reduction had already converged.")
             return
-    print(f"\n== {a.task} · fase 1 (reducción) · {a.rounds} rondas x {a.n} trials · fidelidad {a.fidelity:.0%} "
-          f"({steps:,} de {full_steps:,} pasos) · {a.jobs} procesos ==", flush=True)
+    print(f"\n== {a.task} · phase 1 (reduction) · {a.rounds} rounds x {a.n} trials · fidelity {a.fidelity:.0%} "
+          f"({steps:,} of {full_steps:,} steps) · {a.jobs} processes ==", flush=True)
     for r in range(start, a.rounds):
-        print(f"\nRonda {r} · espacio:\n{fmt_space(space)}", flush=True)
+        print(f"\nRound {r} · space:\n{fmt_space(space)}", flush=True)
         new = run_trials(a, f"r{r}", f"{a.task}-r{r:02d}", space, a.n, r, steps, True, base_argv, out, a.jobs)
         rows = merge_round(rows, r, new)
         write_csv(out / "results.csv", rows)
         if len(rows) < 3:
-            print("  Muy pocos trials completados para reducir el espacio.")
+            print("  Too few trials completed to reduce the space.")
             continue
         space_before = dict(space)
         space, report = reduce_space(rows, space, K=a.K, alpha=a.alpha)
         with open(out / "space_log.jsonl", "a") as f:
             f.write(json.dumps(dict(round=r, n_trials=len(new), space={k: list(v) for k, v in space.items()},
                                     eliminated={k: v["eliminated"] for k, v in report.items() if v["eliminated"]})) + "\n")
-        print(f"\n── Espacio tras la ronda {r} (K={a.K} tramos, α={a.alpha}) ──")
+        print(f"\n── Space after round {r} (K={a.K} bins, α={a.alpha}) ──")
         changed = False
         for n_, info in report.items():
             if info["eliminated"]:
                 changed = True
                 (lo0, hi0), (lo1, hi1) = info["old"], info["new"]
                 pct = 100 * (1 - (hi1 - lo1) / (hi0 - lo0 + 1e-12))
-                print(f"  {n_:<15s} [{lo0:.4g}, {hi0:.4g}] → [{lo1:.4g}, {hi1:.4g}]  (-{pct:.0f}%)  tramos eliminados: {info['eliminated']}")
+                print(f"  {n_:<15s} [{lo0:.4g}, {hi0:.4g}] → [{lo1:.4g}, {hi1:.4g}]  (-{pct:.0f}%)  eliminated bins: {info['eliminated']}")
         if not changed:
-            print(f"  Ningún tramo eliminado: converge en la ronda {r}.")
+            print(f"  No bin removed: converges in round {r}.")
             break
 
 
 def phase2(a, base_argv, full_steps, out):
     last = last_space(out)
     space = reconcile(last, a.space0, out) if last else dict(a.space0)
-    src = f"ronda {last['round']} de space_log.jsonl" if last else "espacio inicial (no hay reducción)"
+    src = f"round {last['round']} of space_log.jsonl" if last else "initial space (no reduction)"
     n = a.n2
-    print(f"\n== {a.task} · fase 2 · {n} trials a presupuesto completo ({full_steps:,} pasos) · {min(a.jobs2, n)} procesos ==\n"
-          f"  espacio: {src}\n{fmt_space(space)}", flush=True)
+    print(f"\n== {a.task} · phase 2 · {n} trials at full budget ({full_steps:,} steps) · {min(a.jobs2, n)} processes ==\n"
+          f"  space: {src}\n{fmt_space(space)}", flush=True)
     study_name = f"{a.task}-p2"
     rows = run_trials(a, "p2", study_name, space, n, 0, full_steps, False, base_argv, out, a.jobs2)
     rows = sorted(rows, key=lambda r: -r["score"])
     write_csv(out / "p2_results.csv", rows)
     (out / "p2_space.json").write_text(json.dumps({k: list(v) for k, v in space.items()}))
-    print("  mejores:")
+    print("  best:")
     for r in rows[:5]:
-        print(f"    trial {int(r['trial']):3d}  valor {r['score']:9.4g}  " + " ".join(f"{k}={v:.4g}" for k, v in shown({k: r[k] for k in space}, space).items()))
+        print(f"    trial {int(r['trial']):3d}  value {r['score']:9.4g}  " + " ".join(f"{k}={v:.4g}" for k, v in shown({k: r[k] for k in space}, space).items()))
 
 
 def phase3(a, base_argv, full_steps, out):
@@ -386,7 +386,7 @@ def phase3(a, base_argv, full_steps, out):
     from concurrent.futures import ThreadPoolExecutor, as_completed
     rows = read_csv(out / "p2_results.csv")
     if len(rows) < a.top:
-        raise SystemExit(f"hacen falta {a.top} resultados en {out}/p2_results.csv (hay {len(rows)}); ejecuta la fase 2")
+        raise SystemExit(f"{a.top} results are needed in {out}/p2_results.csv (there are {len(rows)}); run phase 2")
     space = {k: tuple(v) for k, v in json.loads((out / "p2_space.json").read_text()).items()}
     top = sorted(rows, key=lambda r: -r["score"])[:a.top]
     base = parse_args(base_argv)
@@ -400,7 +400,7 @@ def phase3(a, base_argv, full_steps, out):
             work.append((rank, seed, f"{a.task}-p3-rank{rank}-s{seed}", argv))
     jobs = a.jobs3 if a.jobs3 > 0 else rep.auto_jobs(len(work), "cpu")
     jobs = max(1, min(jobs, len(work)))
-    print(f"\n== {a.task} · fase 3 · top {a.top} x {a.seeds} semillas = {len(work)} corridas, {jobs} a la vez ==", flush=True)
+    print(f"\n== {a.task} · phase 3 · top {a.top} x {a.seeds} seeds = {len(work)} runs, {jobs} at a time ==", flush=True)
     finals = {rk: {} for rk in range(len(top))}
     failed = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -412,38 +412,38 @@ def phase3(a, base_argv, full_steps, out):
                 print(f"  [{i}/{len(work)}] {name}: {finals[rk][sd]:.1f}", flush=True)
             except Exception as e:  # noqa: BLE001
                 failed.append(name)
-                print(f"  [{i}/{len(work)}] {name}: FALLÓ ({e})", file=sys.stderr, flush=True)
+                print(f"  [{i}/{len(work)}] {name}: FAILED ({e})", file=sys.stderr, flush=True)
     summary = {}
     for rk, r in enumerate(top):
         v = [finals[rk][sd] for sd in sorted(finals[rk])]
         if v:
             summary[rk] = dict(search_value=r["score"], finals=v, mean=float(np.mean(v)), std=float(np.std(v)),
                                trial=int(r["trial"]), flags=shlex.join(to_flags({k: r[k] for k in space}, space)))
-            print(f"rank {rk} (trial {int(r['trial'])}): fase 2 {r['score']:.1f} -> validación {np.mean(v):.1f} ± {np.std(v):.1f} "
-                  f"({len(v)}/{a.seeds} semillas)")
+            print(f"rank {rk} (trial {int(r['trial'])}): phase 2 {r['score']:.1f} -> validation {np.mean(v):.1f} ± {np.std(v):.1f} "
+                  f"({len(v)}/{a.seeds} seeds)")
     (out / "p3_summary.json").write_text(json.dumps(summary, indent=2))
     if summary:
         rep.plot_validation(f"{a.task}-p3", {str(v["trial"]): v for v in summary.values()}, f"{a.runs_dir}/{a.task}-p3-validation.png")
     if failed:
-        raise SystemExit(f"fallaron {len(failed)} corridas: {', '.join(failed)}")
+        raise SystemExit(f"{len(failed)} runs failed: {', '.join(failed)}")
 
 
 def analyse(a, out):
     log = out / "space_log.jsonl"
     if log.exists():
-        print("Evolución del espacio:")
+        print("Evolution of the space:")
         for line in log.read_text().splitlines():
             e = json.loads(line)
-            print(f"  ronda {e['round']}: {e['n_trials']} trials, tramos eliminados: {e['eliminated'] or 'ninguno'}")
-        print("Espacio final:\n" + fmt_space({k: tuple(v) for k, v in json.loads(log.read_text().splitlines()[-1])["space"].items()}))
+            print(f"  round {e['round']}: {e['n_trials']} trials, bins removed: {e['eliminated'] or 'none'}")
+        print("Final space:\n" + fmt_space({k: tuple(v) for k, v in json.loads(log.read_text().splitlines()[-1])["space"].items()}))
     p2 = read_csv(out / "p2_results.csv")
     if p2:
-        print(f"\nFase 2: {len(p2)} trials, mejor {max(r['score'] for r in p2):.4g}")
+        print(f"\nPhase 2: {len(p2)} trials, best {max(r['score'] for r in p2):.4g}")
     s3 = out / "p3_summary.json"
     if s3.exists():
         print("\nFase 3:")
         for k, v in json.loads(s3.read_text()).items():
-            print(f"  rank {k} (trial {v['trial']}): fase 2 {v['search_value']:.1f} -> validación {v['mean']:.1f} ± {v['std']:.1f}")
+            print(f"  rank {k} (trial {v['trial']}): phase 2 {v['search_value']:.1f} -> validation {v['mean']:.1f} ± {v['std']:.1f}")
             print(f"     {v['flags']}")
 
 
@@ -452,26 +452,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", required=True, choices=sorted(TASKS))
     ap.add_argument("--mode", default="all", choices=("reduce", "phase2", "phase3", "both", "all", "analyse"),
-                    help="both = fases 2 y 3; all = 1, 2 y 3")
-    ap.add_argument("--rounds", type=int, default=4, help="rondas máximas de reducción (def. 4, como wann-cpp)")
-    ap.add_argument("--n", type=int, default=30, help="trials por ronda en la fase 1 (def. 30, como wann-cpp)")
-    ap.add_argument("--n2", type=int, default=20, help="trials de la fase 2 (def. 20, como wann-cpp)")
+                    help="both = phases 2 and 3; all = 1, 2 and 3")
+    ap.add_argument("--rounds", type=int, default=4, help="maximum reduction rounds (default 4, as wann_snn)")
+    ap.add_argument("--n", type=int, default=30, help="trials per round in phase 1 (default 30, as wann_snn)")
+    ap.add_argument("--n2", type=int, default=20, help="trials of phase 2 (default 20, as wann_snn)")
     ap.add_argument("--hidden", type=int, nargs="+", default=None,
-                    help="neuronas ocultas del actor, p. ej. --hidden 3 2 (def. el del preset: 64 64). Fijo, no se busca")
-    ap.add_argument("--jobs", type=int, default=8, help="procesos en paralelo en la fase 1 (def. 8)")
+                    help="hidden neurons of the actor, e.g. --hidden 3 2 (default: the preset's: 64 64). Fixed, not searched")
+    ap.add_argument("--jobs", type=int, default=8, help="parallel processes in phase 1 (default 8)")
     ap.add_argument("--jobs2", type=int, default=4,
-                    help="procesos en paralelo en la fase 2 (def. 4): con solo 20 trials, más procesos dejan casi la mitad "
-                         "de los trials sin guía de TPE (wann-cpp usa 3 en esa fase)")
-    ap.add_argument("--jobs3", type=int, default=0, help="corridas simultáneas en la fase 3 (0 = el máximo que cabe)")
+                    help="parallel processes in phase 2 (default 4): with only 20 trials, more processes leave almost half "
+                         "of the trials without TPE guidance (wann_snn uses 3 in that phase)")
+    ap.add_argument("--jobs3", type=int, default=0, help="simultaneous runs in phase 3 (0 = as many as fit)")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--K", type=int, default=5, help="tramos por parámetro en la reducción")
+    ap.add_argument("--K", type=int, default=5, help="bins per parameter in the reduction")
     ap.add_argument("--alpha", type=float, default=0.05)
-    ap.add_argument("--fidelity", type=float, default=None, help="fracción de los pasos en la fase 1 (def. 0.25; 0.5 en car)")
-    ap.add_argument("--top", type=int, default=3, help="trials de la fase 2 que se validan en la fase 3")
-    ap.add_argument("--seeds", type=int, default=11, help="semillas por trial en la fase 3")
+    ap.add_argument("--fidelity", type=float, default=None, help="fraction of the steps in phase 1 (default 0.25; 0.5 in car)")
+    ap.add_argument("--top", type=int, default=3, help="trials of phase 2 that are validated in phase 3")
+    ap.add_argument("--seeds", type=int, default=11, help="seeds per trial in phase 3")
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--dir", default="screening", help="carpeta de resultados")
-    ap.add_argument("--runs-dir", default="runs", dest="runs_dir", help="carpeta de las corridas de la fase 3")
+    ap.add_argument("--dir", default="screening", help="results folder")
+    ap.add_argument("--runs-dir", default="runs", dest="runs_dir", help="folder of the phase 3 runs")
     a, extra = ap.parse_known_args()
     if "--" in extra:
         extra.remove("--")
@@ -484,7 +484,7 @@ def main():
     if t["steps"]:
         base_argv += ["--steps", str(t["steps"])]
     fixed = t.get("fixed", {})
-    a.space0 = {k: v for k, v in INITIAL_SPACE.items() if k not in fixed}   # lo fijo no se busca
+    a.space0 = {k: v for k, v in INITIAL_SPACE.items() if k not in fixed}   # what is fixed is not searched
     for k, v in fixed.items():
         base_argv += [f"--{k.replace('_', '-')}", str(v)]
     if a.hidden:
@@ -492,7 +492,7 @@ def main():
     base_argv += extra
     from sgrl.train import parse_args
     full_steps = parse_args(base_argv).steps
-    if a.mode != "analyse":  # falla ya, y no tras horas de trials, si falta algo
+    if a.mode != "analyse":  # fail now, and not after hours of trials, if something is missing
         import check_env
         if not check_env.run(quiet=True):
             raise SystemExit(1)
@@ -500,8 +500,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     Path(a.runs_dir).mkdir(parents=True, exist_ok=True)
     (out / "base_argv.txt").write_text(shlex.join(base_argv) + "\n")
-    print(f"tarea {a.task} · base: {shlex.join(base_argv)}", flush=True)
-    print(f"  se buscan {len(a.space0)} parámetros" + (f"; fijos (no se buscan): {fixed}" if fixed else ""), flush=True)
+    print(f"task {a.task} · base: {shlex.join(base_argv)}", flush=True)
+    print(f"  searching {len(a.space0)} parameters" + (f"; fixed (not searched): {fixed}" if fixed else ""), flush=True)
     if a.mode == "analyse":
         return analyse(a, out)
     if a.mode in ("reduce", "all"):

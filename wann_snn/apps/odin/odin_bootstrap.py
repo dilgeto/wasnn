@@ -29,11 +29,11 @@ from pynq import Overlay
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print(f"Uso: {sys.argv[0]} /ruta/a/odin.bit", file=sys.stderr)
+        print(f"Usage: {sys.argv[0]} /path/to/odin.bit", file=sys.stderr)
         return 1
 
     bitfile = sys.argv[1]
-    print(f"Cargando overlay: {bitfile}")
+    print(f"Loading overlay: {bitfile}")
     ov = Overlay(bitfile)
 
     # Touching each IP is what makes PYNQ configure its GPIO tri-state
@@ -45,10 +45,10 @@ def main() -> int:
         phys_addr = ov.ip_dict[ip_name]["phys_addr"]
         print(f"  {ip_name}: phys_addr=0x{phys_addr:x}  (ok)")
 
-    print("\nODIN overlay cargado y GPIOs configurados.")
-    print("Copia los phys_addr de arriba a include/wann/hw/OdinRegisters.h "
-          "(ODIN_AER_IN_BASE_ADDR, etc.) si aun no lo hiciste, y deja el "
-          "chip programado corriendo wann_car_odin_eval en otra terminal.")
+    print("\nODIN overlay loaded and GPIOs configured.")
+    print("Copy the phys_addr values above into include/wann/hw/OdinRegisters.h "
+          "(ODIN_AER_IN_BASE_ADDR, etc.) if you have not done so yet, and leave the "
+          "chip programmed while running wann_car_odin_eval in another terminal.")
     return 0
 
 

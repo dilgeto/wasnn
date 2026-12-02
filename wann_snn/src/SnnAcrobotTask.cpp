@@ -344,7 +344,7 @@ std::pair<double,double> SnnAcrobotTask::runEpisode(Network& net, double sharedW
         }
         action = std::clamp(action, -MAX_TORQUE, MAX_TORQUE);
 
-        rlt::set(action_mat, 0, 0, action / MAX_TORQUE);  // normalizar a [-1,1] para rl-tools
+        rlt::set(action_mat, 0, 0, action / MAX_TORQUE);  // normalise to [-1,1] for rl-tools
         rlt::step(device, env, params, state, action_mat, next_state, rng);
         double step_r = rlt::reward(device, env, params, state, action_mat, next_state, rng);
         total_original += step_r;
@@ -625,7 +625,7 @@ void SnnAcrobotTask::exportTrajectory(const std::vector<double>& wVec,
         }
         action = std::clamp(action, -MAX_TORQUE, MAX_TORQUE);
 
-        rlt::set(action_mat, 0, 0, action / MAX_TORQUE);  // normalizar a [-1,1] para rl-tools
+        rlt::set(action_mat, 0, 0, action / MAX_TORQUE);  // normalise to [-1,1] for rl-tools
         rlt::step(device, env, params, state, action_mat, next_state, rng);
         double reward = rlt::reward(device, env, params, state, action_mat, next_state, rng);
 
@@ -645,7 +645,7 @@ void SnnAcrobotTask::exportTrajectory(const std::vector<double>& wVec,
         if (rlt::terminated(device, env, params, state, rng)) break;
     }
 
-    std::cout << "Trayectoria guardada en: " << outFile << '\n';
+    std::cout << "Trajectory saved to: " << outFile << '\n';
 }
 
 } // namespace wann

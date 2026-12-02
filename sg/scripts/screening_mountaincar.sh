@@ -1,7 +1,7 @@
 #!/bin/bash
-# Búsqueda estilo wann-cpp para MountainCar discreto (shaping 10, 500 000 pasos a presupuesto completo).
-#   [JOBS=8 JOBS2=4 JOBS3=0 N2=20 HIDDEN="3 2" SCR_DIR=screening RUNS_DIR=runs] scripts/screening_mountaincar.sh [flags extra de scripts/screening.py]
-# Resultados en screening/disc_mc/ y runs/. La salida de la terminal también va a screening/mountaincar.out.
+# wann_snn-style search for discrete MountainCar (shaping 10, 500 000 steps at full budget).
+#   [JOBS=8 JOBS2=4 JOBS3=0 N2=20 HIDDEN="3 2" SCR_DIR=screening RUNS_DIR=runs] scripts/screening_mountaincar.sh [extra scripts/screening.py flags]
+# Results in screening/disc_mc/ and runs/. The terminal output also goes to screening/mountaincar.out.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/workspace.sh"
 [ -f .venv/bin/activate ] && . .venv/bin/activate

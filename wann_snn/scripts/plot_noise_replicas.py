@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """
-Figuras de `run_noise_compare.py --replicas`: las 11 semillas de revalidación de cada método bajo ruido de
-memristores. Lee <data-dir>/{sweep_all.csv, models.csv, protocol.json} (y, si existen, los contrastes de
-stats_noise_replicas.py); no simula nada.
+Figures of `run_noise_compare.py --replicas`: the 11 revalidation seeds of each method under memristor
+noise. Reads <data-dir>/{sweep_all.csv, models.csv, protocol.json} (and, if they exist, the contrasts of
+stats_noise_replicas.py); it simulates nothing.
 
-Cada punto de dato es UNA RED ENTRENADA (retención media sobre sus chips), no un chip: lo que se dibuja y se
-contrasta es la variación entre semillas de entrenamiento, que es la que permite hablar de métodos. Retención =
-(retorno - piso)/(retorno sin ruido de ESA red - piso)*100 (piso: Car 0, Mountain Car -200, Acrobot -500).
+Each data point is ONE TRAINED NETWORK (mean retention over its chips), not a chip: what is drawn and
+contrasted is the variation between training seeds, which is what allows talking about methods. Retention =
+(return - floor)/(noise-free return of THAT network - floor)*100 (floor: Car 0, Mountain Car -200, Acrobot -500).
 
---group float   WANN y los tres SGRL en float32:        <prefijo>_{intensity,boxplots,drift,ablation}.png
---group quant   WANN y los tres SGRL cuantizados (PTQ); cada media lleva su contraparte float32 punteada, y se añade
-                <prefijo>q_quant_effect.png (cada red cuantizada frente a SU red float, pareado por semilla).
+--group float   WANN and the three SGRLs in float32:        <prefix>_{intensity,boxplots,drift,ablation}.png
+--group quant   WANN and the three quantized SGRLs (PTQ); each mean carries its dotted float32 counterpart, and
+                <prefix>q_quant_effect.png is added (each quantized network against ITS float network, paired by seed).
 
-Figuras
-  intensity   retención y retorno vs. escala de ruido (t por defecto): una línea fina por red, media gruesa con
-              banda IC 95 % bootstrap sobre redes.
-  boxplots    LA figura principal: distribución de las 11 redes por método y dispositivo, a escala 1 y 3. Sobre cada
-              caja de SGRL: significancia frente a WANN (Mann-Whitney, BH-FDR): * q<.05, ** q<.01, *** q<.001, ns.
-  drift       retención vs. tiempo desde la programación (escala 1) en PCM y ReRAM-CMO.
-  ablation    un mecanismo activo a escala 3 (programación / lectura / deriva), distribución entre redes.
-  quant_effect (solo quant) dos filas: retorno sin ruido float -> cuantizado, y retención a escala 3 por dispositivo.
+Figures
+  intensity   retention and return vs. noise scale (default t): one thin line per network, thick mean with
+              95 % bootstrap CI band over networks.
+  boxplots    THE main figure: distribution of the 11 networks per method and device, at scale 1 and 3. Above each
+              SGRL box: significance against WANN (Mann-Whitney, BH-FDR): * q<.05, ** q<.01, *** q<.001, ns.
+  drift       retention vs. time since programming (scale 1) on PCM and ReRAM-CMO.
+  ablation    one mechanism active at scale 3 (programming / read / drift), distribution across networks.
+  quant_effect (quant only) two rows: noise-free return float -> quantized, and retention at scale 3 per device.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_noise_replicas.py --data-dir eval_results/car_replicas --out-dir "graficos/Racing Car" --prefix car_replicas
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
@@ -83,7 +83,7 @@ class Data:
         return f"SGRL {h}{what}{q} ({n} seeds)"
 
     def cell(self, src, nm, mech, scale, t, col="ret_pct"):
-        """Vector (ordenado por semilla) de una celda, una entrada por red."""
+        """Vector (ordered by seed) of a cell, one entry per network."""
         g = self.net[(self.net.source == src) & (self.net.noise_model == nm) & (self.net.mechanism == mech)
                      & np.isclose(self.net.scale, scale) & np.isclose(self.net.t_inference, t)]
         return g.sort_values("replica_seed")[["model_id", "replica_seed", col]].dropna()
@@ -96,7 +96,7 @@ class Data:
         if self.stats is None or src in ("wann", "wann_fs"):
             return ""
         st = self.stats
-        if "wann_source" in st.columns:                    # contraste contra el escenario de WANN elegido
+        if "wann_source" in st.columns:                    # contrast against the chosen WANN scenario
             st = st[st.wann_source == self.star_ref]
         r = st[(st.method == src) & (st.noise_model == nm) & (st.mechanism == mech)
                & np.isclose(st.scale, scale) & np.isclose(st.t_inference, t)]
@@ -131,11 +131,11 @@ def save(fig, out: Path, handles, note, ncol=2):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def draw_series(ax, d: Data, rng, xs, getter, ref=False):
-    """getter(src, x) -> Series (por semilla) o None. Una línea fina por red y la media con banda entre redes."""
+    """getter(src, x) -> Series (per seed) or None. One thin line per network and the mean with a band across networks."""
     for src in d.sources:
         cols = {}
         for x in xs:
@@ -181,7 +181,7 @@ def fig_intensity(d: Data, out: Path, note, rng):
                     return v
                 return d.cell(src, dev, "all", sc, t, col)
             ax = axes[r][j]
-            draw_series(ax, d, rng, scales, getter, ref=refs)      # las referencias float salen de d.net, no de d.sources
+            draw_series(ax, d, rng, scales, getter, ref=refs)      # the float references come from d.net, not from d.sources
             if r == 1:
                 axes[r][j].set_xlabel("Noise scale (1.0 = literature default)")
         axes[0][j].set_title(f"{SHORT[dev]}\n(t = {TIME_TICK_LABELS.get(int(t), t)})", fontsize=14)
@@ -195,18 +195,18 @@ def fig_intensity(d: Data, out: Path, note, rng):
     save(fig, out, legend_handles(d, refs), note)
 
 
-Y_CAP = 150.0   # tope del eje y de las cajas: un valor atípico (p.ej. 527 %) no debe estirar la figura
+Y_CAP = 150.0   # cap of the y axis of the boxes: an outlier (e.g. 527 %) must not stretch the figure
 
 
 def box_ylim(vals):
-    """(abajo, arriba) del eje compartido: hasta el máximo observado, con tope Y_CAP, y sitio para las estrellas."""
+    """(bottom, top) of the shared axis: up to the observed maximum, capped at Y_CAP, with room for the stars."""
     hi = max([112.0] + [min(float(np.max(v)), Y_CAP) for v in vals if len(v)])
     lo = min([0.0] + [float(np.min(v)) for v in vals if len(v)])
     return lo - 3, hi + 12
 
 
 def star_and_clip(ax, x, v, st, color, top):
-    """Estrella sobre la caja; si hay puntos fuera de rango los marca con un triángulo y su valor."""
+    """Star above the box; if there are points out of range it marks them with a triangle and their value."""
     over = v[v > top]
     if len(over):
         ax.scatter([x] * len(over), [top - 1.5] * len(over), marker="^", s=26, color=color, edgecolor="white",
@@ -309,12 +309,12 @@ def fig_ablation(d: Data, out: Path, note):
 def fig_quant_effect(d: Data, out: Path, note):
     fams = [s for s in ("sgrlq", "sgrlq_con", "sgrlq_neu") if s in d.sources]
     if not fams:
-        return print("Sin modelos cuantizados.")
+        return print("No quantized models.")
     rows = [("Noise-free\nmean reward", None)] + [(f"Retention (scale 3)\n{SHORT[dev]}", dev) for dev in DEVICES]
     fig, axes = plt.subplots(len(rows), len(fams), figsize=(5.0 * len(fams), 3.1 * len(rows)), squeeze=False)
     for c, q in enumerate(fams):
         f = FLOAT_OF[q]
-        ref_of = dict(zip(d.models.model_id, d.models.ref_model_id))   # red cuantizada -> su red float (misma semilla)
+        ref_of = dict(zip(d.models.model_id, d.models.ref_model_id))   # quantized network -> its float network (same seed)
         for r, (lab, dev) in enumerate(rows):
             ax = axes[r][c]
             if dev is None:
@@ -348,7 +348,7 @@ def fig_quant_effect(d: Data, out: Path, note):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def main():
@@ -356,12 +356,12 @@ def main():
     ap.add_argument("--data-dir", type=Path, required=True)
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--prefix", default=None)
-    ap.add_argument("--flat", action="store_true", help="no crear la subcarpeta ruido/<tag>/ (organización antigua)")
+    ap.add_argument("--flat", action="store_true", help="do not create the ruido/<tag>/ subfolder (old organisation)")
     ap.add_argument("--group", choices=list(GROUPS), default="float")
     ap.add_argument("--wann-view", choices=["best", "mean"], default="best",
-                    help="WANN: un peso por red elegido sin ruido (def.) o el promedio de sus pesos")
+                    help="WANN: one weight per network chosen without noise (default) or the average of its weights")
     ap.add_argument("--star-ref", choices=["wann", "wann_fs"], default="wann",
-                    help="escenario de WANN contra el que se calculan las estrellas de significancia de las cajas")
+                    help="WANN scenario against which the significance stars of the boxes are computed")
     ap.add_argument("--env-label", default=None)
     a = ap.parse_args()
     proto = json.loads((a.data_dir / "protocol.json").read_text()) if (a.data_dir / "protocol.json").is_file() else {}
@@ -372,9 +372,9 @@ def main():
     setup_publication_style()
     d = Data(a.data_dir, a.group, a.wann_view, a.star_ref)
     if len(d.sources) < 2:
-        sys.exit(f"Error: el grupo {a.group} no tiene métodos suficientes en {a.data_dir / 'models.csv'}.")
+        sys.exit(f"Error: group {a.group} does not have enough methods in {a.data_dir / 'models.csv'}.")
     nets = {s: int(d.models[d.models.source == s].replica_seed.nunique()) for s in d.sources}
-    print(f"[{label}] grupo {a.group}: redes por método {nets}")
+    print(f"[{label}] group {a.group}: networks per method {nets}")
     rng = np.random.default_rng(0)
     note = (f"{label}. One point/line = one trained network (mean over chips); bands: 95% bootstrap CI of the mean "
             f"across networks. Retention relative to each network's own noise-free return"

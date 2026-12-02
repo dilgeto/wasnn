@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-Figuras del estudio de w_max con las 11 redes WANN (salida de wmax_check_all.py), una pareja por tarea:
+Figures of the w_max study with the 11 WANN networks (output of wmax_check_all.py), one pair per task:
 
-  <tarea>_wmax_check_time.png        retención vs. tiempo desde la programación (escala de ruido 1; PCM y ReRAM-CMO),
-                                     una línea por ocupación del rango de conductancia.
-  <tarea>_wmax_check_occupancy.png   retención vs. ocupación de g_max, una línea por condición de ruido.
-  <tarea>_wmax_check_tradeoff.png    ocupación mínima (y ahorro de conductancia estática) con que se conserva >= 95 / 90 %
-                                     de retención, según el tiempo desde la programación.
+  <task>_wmax_check_time.png        retention vs. time since programming (noise scale 1; PCM and ReRAM-CMO),
+                                     one line per occupancy of the conductance range.
+  <task>_wmax_check_occupancy.png   retention vs. occupancy of g_max, one line per noise condition.
+  <task>_wmax_check_tradeoff.png    minimum occupancy (and static conductance saving) with which >= 95 / 90 %
+                                     of retention is kept, according to the time since programming.
 
-Cada punto es la media sobre las 11 redes (la unidad de réplica es la red); la banda es el IC95 % bootstrap sobre
-redes. Retención = (retorno - piso) / (retorno sin ruido - piso) × 100, medida con el nivel ODIN propio de cada red.
-No simula nada: lee eval_results/<tarea>_wmax_check/summary.csv (y networks.csv para --show-networks).
+Each point is the mean over the 11 networks (the replica unit is the network); the band is the 95 % bootstrap CI over
+networks. Retention = (return - floor) / (noise-free return - floor) × 100, measured with each network's own ODIN level.
+It simulates nothing: it reads eval_results/<task>_wmax_check/summary.csv (and networks.csv for --show-networks).
 
-Las figuras van a graficos/<Tarea>/ruido/wmax_check/ (misma convención que el resto de figuras de ruido).
+The figures go to graficos/<Task>/ruido/wmax_check/ (same convention as the rest of the noise figures).
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_wmax_check.py --task all
-  python wann_snn/scripts/plot_wmax_check.py --task car --show-networks     # además, una línea tenue por red
+  python wann_snn/scripts/plot_wmax_check.py --task car --show-networks     # in addition, a faint line per network
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_snn/
@@ -49,7 +49,7 @@ CMO_LABEL = {"reramcmo": "ReRAM CMO (assumed 1-25 µS)", "reramcmo_falcone": "Re
 
 def present(res):
     return [d for d in DEV_ORDER if d in set(res.model)]
-# ocupación -> azul secuencial (más oscuro = más conductancia); se asigna por rango, así sirve para cualquier lista
+# occupancy -> sequential blue (darker = more conductance); it is assigned by rank, so it works for any list
 BLUES = ["#C6DBEF", "#9ECAE1", "#4292C6", "#2171B5", "#08306B"]
 MARKERS = ["o", "s", "^", "D", "v", "P"]
 TICKS = [(0, "0"), (1, "1 s"), (60, "1 min"), (3600, "1 h"), (86400, "1 day"), (604800, "1 week"),
@@ -75,7 +75,7 @@ def foot(label, n, levels, band="95% bootstrap CI over networks"):
 
 
 def ylim_for(values_lo, values_hi, pad_frac=0.05, include=None):
-    """Límites Y ajustados a los datos (con margen), sin recortar nada por encima o por debajo de 100 %."""
+    """Y limits fitted to the data (with margin), without clipping anything above or below 100 %."""
     lo, hi = float(np.nanmin(values_lo)), float(np.nanmax(values_hi))
     if include is not None:
         lo, hi = min(lo, include), max(hi, include)
@@ -84,8 +84,8 @@ def ylim_for(values_lo, values_hi, pad_frac=0.05, include=None):
 
 
 def fig_time(res, label, n, levels, out, nets=None, zoom_floor=60.0):
-    """Fila superior: rango completo (ajustado a medias y bandas, incluso > 100 %). Fila inferior: zoom sobre las
-    curvas que se mantienen por encima de `zoom_floor` % (la zona donde se decide cuánto se puede bajar)."""
+    """Top row: full range (fitted to means and bands, even > 100 %). Bottom row: zoom on the
+    curves that stay above `zoom_floor` % (the zone where it is decided how far it can be lowered)."""
     occs = sorted(res.occ.unique())
     sty = occ_style(occs)
     devs = present(res)
@@ -116,11 +116,11 @@ def fig_time(res, label, n, levels, out, nets=None, zoom_floor=60.0):
             ax.set_xticks([t for t, _ in tk])
             ax.set_xticklabels([l for _, l in tk], rotation=40, ha="right")
             if ts:
-                ax.set_xlim(0, max(ts) * 1.08)        # symlog: sin esto el eje reserva media figura para t < 0
+                ax.set_xlim(0, max(ts) * 1.08)        # symlog: without this the axis reserves half the figure for t < 0
             ax.minorticks_off()
             ax.grid(alpha=0.3)
             ax.tick_params(labelbottom=(r_i == 1))
-    # filas con eje Y compartido entre dispositivos (comparables), ajustado a los datos
+    # rows with a Y axis shared across devices (comparable), fitted to the data
     lo, hi = ylim_for(sub_all.lo, sub_all.hi, include=100.0)
     keep = sub_all[sub_all.ret >= zoom_floor]
     if len(keep):
@@ -136,7 +136,7 @@ def fig_time(res, label, n, levels, out, nets=None, zoom_floor=60.0):
         if k:
             axes[0][k].tick_params(labelleft=False)
             axes[1][k].tick_params(labelleft=False)
-        axes[0][k].axhspan(zl, zh, color="0.5", alpha=0.07, zorder=0)       # región ampliada abajo
+        axes[0][k].axhspan(zl, zh, color="0.5", alpha=0.07, zorder=0)       # zoomed region below
     axes[0][0].set_ylabel("Retained performance (% of noise-free)\nfull range")
     axes[1][0].set_ylabel(f"zoom (curves ≥ {zoom_floor:g}%)")
     handles = [Line2D([], [], color=sty[o][0], marker=sty[o][1], lw=2.2, ms=6,
@@ -147,7 +147,7 @@ def fig_time(res, label, n, levels, out, nets=None, zoom_floor=60.0):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def fig_occupancy(res, label, n, levels, out, cmo="reramcmo"):
@@ -179,7 +179,7 @@ def fig_occupancy(res, label, n, levels, out, cmo="reramcmo"):
     ax.minorticks_off()
     ax.set_xlim(xs.min() * 0.8, xs.max() * 1.1)
     if ylo:
-        ax.set_ylim(*ylim_for(ylo, yhi, include=100.0))      # se ajusta a lo dibujado, incluso > 100 %
+        ax.set_ylim(*ylim_for(ylo, yhi, include=100.0))      # fitted to what is drawn, even > 100 %
     ax.set_xlabel("Fraction of g_max used by the shared weight  (∝ synaptic conductance, i.e. static power)")
     ax.set_ylabel("Retained performance (% of noise-free)")
     ax.set_title(f"WANN-{label}: noise robustness depends on where the weight sits in the range", fontsize=14)
@@ -189,7 +189,7 @@ def fig_occupancy(res, label, n, levels, out, cmo="reramcmo"):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def fig_tradeoff(tr, label, n, levels, out):
@@ -203,7 +203,7 @@ def fig_tradeoff(tr, label, n, levels, out):
             g = sub[np.isclose(sub.thr, thr)].sort_values("t")
             if g.empty:
                 continue
-            cap = 1.25                                    # "no alcanzada" (ni siquiera a 100 %): se dibuja arriba
+            cap = 1.25                                    # "not reached" (not even at 100 %): drawn at the top
             y = g.min_occ_median.replace(np.inf, cap).to_numpy() * 100
             lo = g.min_occ_q25.replace(np.inf, cap).to_numpy() * 100
             hi = g.min_occ_q75.replace(np.inf, cap).to_numpy() * 100
@@ -233,23 +233,23 @@ def fig_tradeoff(tr, label, n, levels, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", nargs="+", choices=list(TASKS) + ["all"], default=["all"])
-    ap.add_argument("--data-root", default="eval_results", help="carpeta que contiene <tarea>_wmax_check/")
+    ap.add_argument("--data-root", default="eval_results", help="folder that contains <task>_wmax_check/")
     ap.add_argument("--out-root", default="graficos", help="graficos/<Tarea>/ruido/wmax_check/")
     ap.add_argument("--prefix-suffix", default="wmax_check")
-    ap.add_argument("--show-networks", action="store_true", help="en la figura de tiempo, una línea tenue por red")
+    ap.add_argument("--show-networks", action="store_true", help="in the time figure, a faint line per network")
     ap.add_argument("--flat", action="store_true")
     a = ap.parse_args()
     setup_publication_style()
     for task in (list(TASKS) if "all" in a.task else a.task):
         d = Path(a.data_root) / f"{task}_wmax_check"
         if not (d / "summary.csv").is_file():
-            print(f"[{task}] no existe {d / 'summary.csv'}; corré wmax_check_all.py primero (se omite)")
+            print(f"[{task}] {d / 'summary.csv'} does not exist; run wmax_check_all.py first (skipped)")
             continue
         label, gdir = TASKS[task]
         res = pd.read_csv(d / "summary.csv")

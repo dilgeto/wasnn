@@ -6,8 +6,10 @@
 #include "mountain_car.h"
 #include <rl_tools/rl/environments/operations_generic.h>
 
-// Adapted from (and tested against) Gymnasium MountainCarContinuous-v0
+// C++ translation of Gymnasium's Mountain Car (classic_control, MIT License): see the header
+// comment of mountain_car.h for the sources, the license and the differences.
 // https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/classic_control/continuous_mountain_car.py
+// https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/classic_control/mountain_car.py
 
 RL_TOOLS_NAMESPACE_WRAPPER_START
 namespace rl_tools::rl::environments::mountain_car {
@@ -59,6 +61,7 @@ namespace rl_tools {
         using T      = typename SPEC::T;
         using PARAMS = typename SPEC::PARAMETERS;
 
+        // Same update as Gymnasium's step(): v += force*power - 0.0025*cos(3x), clip v, x += v, clip x.
         T force    = clip(get(action, 0, 0), PARAMS::min_action, PARAMS::max_action);
         T velocity = state.velocity + force * PARAMS::power - (T)0.0025 * math::cos(device.math, (T)3 * state.position);
         velocity   = clip(velocity, -PARAMS::max_speed, PARAMS::max_speed);

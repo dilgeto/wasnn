@@ -1,1 +1,1 @@
-"""Gradientes surrogados en RL: SNN (snnTorch) + PPO sobre entornos de RLTools."""
+"""Surrogate gradients in RL: SNN (snnTorch) + PPO on RLTools environments."""

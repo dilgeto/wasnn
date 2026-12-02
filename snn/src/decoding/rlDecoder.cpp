@@ -1,6 +1,6 @@
 // src/decoding/rl_decoder.cpp
-// Nota: decoder.cpp (compilado por CMake) contiene la misma implementación.
-// Este archivo replica la lógica referenciando rlDecoder.hpp (mismo include guard).
+// Note: decoder.cpp (compiled by CMake) contains the same implementation.
+// This file replicates the logic referencing rlDecoder.hpp (same include guard).
 #include "../../include/decoding/rlDecoder.hpp"
 #include <algorithm>
 #include <limits>

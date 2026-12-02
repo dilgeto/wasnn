@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
 """
-Frente de Pareto consumo vs. robustez al ruido (drift) sobre las configuraciones (peso compartido × ocupación).
-Lee eval_results/<tarea>_wmax_check/networks.csv de `wmax_check_all.py --weights all`. No simula nada.
+Pareto front of consumption vs. robustness to noise (drift) over the configurations (shared weight × occupancy).
+Reads eval_results/<task>_wmax_check/networks.csv from `wmax_check_all.py --weights all`. It simulates nothing.
 
-Idea: cada red WANN se puede programar con cualquiera de los 6 pesos compartidos de WEIGHT_VALS, y ese peso se puede
-escribir a distinta fracción de g_max (ocupación). Una configuración (peso, ocupación) tiene
-  * consumo teórico  ∝ ocupación (la conductancia de cada sinapsis es ocupación × g_max; todas valen ±el mismo
-                       peso, así que la conductancia total es ∝ ocupación × nº de sinapsis; se muestra relativo al 100 %);
-  * robustez         = rendimiento ABSOLUTO bajo ruido, normalizado por una referencia común de la red:
-                       perf = (retorno - piso) / (mejor retorno sin ruido de esa red entre sus 6 pesos - piso) × 100.
-    Normalizar por la referencia de la red (y no por el retorno sin ruido de cada peso) es lo que permite comparar
-    pesos entre sí: un peso malo sin ruido no parece "robusto" por conservar poco.
-El frente es el conjunto de configuraciones no dominadas: ninguna otra tiene a la vez menos consumo y más perf.
+Idea: each WANN network can be programmed with any of the 6 shared weights of WEIGHT_VALS, and that weight can be
+written at a different fraction of g_max (occupancy). A configuration (weight, occupancy) has
+  * theoretical consumption  ∝ occupancy (the conductance of each synapse is occupancy × g_max; all are ± the same
+                       weight, so the total conductance is ∝ occupancy × number of synapses; shown relative to 100 %);
+  * robustness         = ABSOLUTE performance under noise, normalised by a common reference of the network:
+                       perf = (return - floor) / (best noise-free return of that network among its 6 weights - floor) × 100.
+    Normalising by the network's reference (and not by the noise-free return of each weight) is what allows comparing
+    weights with each other: a bad weight without noise does not look "robust" for losing little.
+The front is the set of non-dominated configurations: no other has both less consumption and more perf.
 
-Métrica de robustez (--metric), a escala de ruido 1 salvo `stress`; todas hasta --horizon (def. 1 año):
-  mean    media de perf sobre la grilla de tiempos (≈ área bajo la curva en log t): qué tan bien aguanta la deriva
-  end     perf a 1 año
-  worst   mínimo de perf sobre la grilla (el peor instante)
-  stress  perf a 1 año con escala de ruido 3 (más ruido)
+Robustness metric (--metric), at noise scale 1 except `stress`; all up to --horizon (default 1 year):
+  mean    mean of perf over the time grid (≈ area under the curve in log t): how well it withstands drift
+  end     perf at 1 year
+  worst   minimum of perf over the grid (the worst instant)
+  stress  perf at 1 year with noise scale 3 (more noise)
 
-Se calcula por red (frente de cada una, tenue) y agregado: media de perf sobre las 11 redes por configuración
-(los 6 pesos significan lo mismo en todas las redes de una tarea), con IC95 % bootstrap sobre redes, y el frente de
-esas medias. Salidas: graficos/<Tarea>/ruido/wmax_check/<tarea>_wmax_check_pareto_<metric>.png y
-eval_results/<tarea>_wmax_check/pareto_<metric>_<dispositivo>.csv (todas las configuraciones, con `on_front`).
+It is computed per network (each one's front, faint) and aggregated: mean of perf over the 11 networks per configuration
+(the 6 weights mean the same in all the networks of a task), with a 95 % bootstrap CI over networks, and the front of
+those means. Outputs: graficos/<Task>/ruido/wmax_check/<task>_wmax_check_pareto_<metric>.png and
+eval_results/<task>_wmax_check/pareto_<metric>_<device>.csv (all the configurations, with `on_front`).
 
-Límites: el consumo es un proxy (conductancia de la rama del peso); no cuenta la compensación de ganancia en la
-neurona (se supone ideal), ni periferia. En ReRAM-CMO el piso g_min = 1 µS (4 % de g_max) hace irrepresentables las
-ocupaciones ≲ 4 %: su límite bajo puede venir del piso y no del ruido.
+Limits: consumption is a proxy (conductance of the weight's branch); it does not count the gain compensation in the
+neuron (assumed ideal), nor periphery. In ReRAM-CMO the floor g_min = 1 µS (4 % of g_max) makes occupancies
+≲ 4 % unrepresentable: its lower limit may come from the floor and not from the noise.
 
-Uso:
+Usage:
   python wann_snn/scripts/pareto_wmax.py --task all
   python wann_snn/scripts/pareto_wmax.py --task car --metric end
 """
@@ -58,23 +58,23 @@ DEVICES = {"pcm": "PCM (g_max 25 µS)", "reramcmo": "ReRAM-CMO, assumed range (1
            "reramcmo_falcone": "ReRAM-CMO, Falcone et al. range (8-90 µS)"}
 METRIC_TITLE = {"mean": "mean over time (0 to {h})", "end": "at {h}", "worst": "worst instant (0 to {h})",
                 "stress": "at 1 year, noise scale 3"}
-GREENS = ["#FDE725", "#7AD151", "#22A884", "#2A788E", "#414487", "#440154"]     # un color por peso (viridis)
+GREENS = ["#FDE725", "#7AD151", "#22A884", "#2A788E", "#414487", "#440154"]     # one colour per weight (viridis)
 MARKS = ["o", "s", "^", "D", "v", "P"]
 
 
 def load(task: str, root: Path) -> pd.DataFrame:
     f = root / f"{task}_wmax_check" / "networks.csv"
     if not f.is_file():
-        sys.exit(f"Error [{task}]: no existe {f}. Corré `wmax_check_all.py --weights all` primero.")
+        sys.exit(f"Error [{task}]: {f} does not exist. Run `wmax_check_all.py --weights all` first.")
     df = pd.read_csv(f)
     if df.groupby("seed")["level"].nunique().min() < 2:
-        sys.exit(f"Error [{task}]: {f} tiene un solo peso por red; el Pareto necesita `--weights all` (los 6 pesos).")
+        sys.exit(f"Error [{task}]: {f} has a single weight per network; the Pareto needs `--weights all` (the 6 weights).")
     return df
 
 
 def perf_table(df: pd.DataFrame, metric: str, device: str, horizon: float) -> pd.DataFrame:
-    """Una fila por (red, peso, ocupación): perf [%] de la métrica elegida."""
-    ref = df[df.model != "none"].drop_duplicates(["seed", "level"]).groupby("seed").base.max()   # mejor retorno sin ruido
+    """One row per (network, weight, occupancy): perf [%] of the chosen metric."""
+    ref = df[df.model != "none"].drop_duplicates(["seed", "level"]).groupby("seed").base.max()   # best noise-free return
     d = df[(df.model == device)].copy()
     d["ref"] = d.seed.map(ref)
     d["perf"] = np.where(d.ref > d.floor, (d.ret_abs - d.floor) / (d.ref - d.floor) * 100.0, np.nan)
@@ -92,7 +92,7 @@ def perf_table(df: pd.DataFrame, metric: str, device: str, horizon: float) -> pd
 
 
 def pareto_mask(cost: np.ndarray, perf: np.ndarray) -> np.ndarray:
-    """No dominados: minimizar cost, maximizar perf (dominado si otro es <= en cost y >= en perf, y mejor en alguno)."""
+    """Non-dominated: minimise cost, maximise perf (dominated if another is <= in cost and >= in perf, and better in one)."""
     n = len(cost)
     keep = np.ones(n, bool)
     for i in range(n):
@@ -125,7 +125,7 @@ def aggregate(pt: pd.DataFrame) -> pd.DataFrame:
 def draw(ax, pt, ag, levels, show_nets):
     col = {lv: GREENS[round(i * (len(GREENS) - 1) / max(len(levels) - 1, 1))] for i, lv in enumerate(levels)}
     mk = {lv: MARKS[i % len(MARKS)] for i, lv in enumerate(levels)}
-    if show_nets:                       # frente de cada red, tenue
+    if show_nets:                       # each network's front, faint
         for _, g in pt.groupby("seed"):
             f = g[pareto_mask(g.occ.to_numpy(), g.perf.fillna(-1e9).to_numpy())].sort_values("occ")
             ax.step(f.occ * 100, f.perf, where="post", color="0.55", alpha=0.35, lw=0.9, zorder=1)
@@ -154,7 +154,7 @@ def fig_pareto(task, label, df, metric, horizon, show_nets, out, csv_dir):
     for ax, (dev, name) in zip(axes, devs.items()):
         pt = perf_table(df, metric, dev, horizon)
         if pt.empty:
-            ax.set_title(f"{name}: sin datos")
+            ax.set_title(f"{name}: no data")
             continue
         ag = aggregate(pt)
         col, mk = draw(ax, pt, ag, levels, show_nets)
@@ -166,7 +166,7 @@ def fig_pareto(task, label, df, metric, horizon, show_nets, out, csv_dir):
         csv.parent.mkdir(parents=True, exist_ok=True)
         ag.to_csv(csv, index=False)
         f = ag[ag.on_front].sort_values("occ")
-        print(f"[{task}] {dev:16s} frente ({metric}): "
+        print(f"[{task}] {dev:16s} front ({metric}): "
               + "  ".join(f"w{r.level:g}@{r.occ * 100:g}% → {r.perf:.1f}" for r in f.itertuples()))
     axes[0].set_ylabel(f"Performance under noise, {METRIC_TITLE[metric].format(h='1 year')}\n"
                        "(% of the network's best noise-free return)")
@@ -185,17 +185,17 @@ def fig_pareto(task, label, df, metric, horizon, show_nets, out, csv_dir):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", nargs="+", choices=list(TASKS) + ["all"], default=["all"])
     ap.add_argument("--metric", choices=list(METRIC_TITLE), default="mean")
-    ap.add_argument("--horizon", type=float, default=YEAR, help="último tiempo (s) considerado (def.: 1 año)")
+    ap.add_argument("--horizon", type=float, default=YEAR, help="last time (s) considered (default: 1 year)")
     ap.add_argument("--data-root", default="eval_results")
     ap.add_argument("--out-root", default="graficos")
-    ap.add_argument("--show-networks", action="store_true", help="dibuja además el frente de cada red (tenue)")
+    ap.add_argument("--show-networks", action="store_true", help="also draws each network's front (faint)")
     ap.add_argument("--flat", action="store_true")
     a = ap.parse_args()
     setup_publication_style()

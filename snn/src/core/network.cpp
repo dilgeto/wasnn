@@ -10,21 +10,21 @@ int Network::addNeuron(NeuronType type) {
     int id = neurons.size();
     neurons.emplace_back(type);
     
-    // Expandir vectores de mapeo
+    // Expand mapping vectors
     post_synapses.push_back(std::vector<int>());
     pre_synapses.push_back(std::vector<int>());
     
     return id;
 }
 
-// TODO: incluir la función de activación que se desee
+// TODO: include the desired activation function
 int Network::addInputNeuron(NeuronType type) {
     int id = addNeuron(type);
     input_neurons.push_back(id);
     return id;
 }
 
-// TODO: incluir la función de activación que se desee
+// TODO: include the desired activation function
 int Network::addOutputNeuron(NeuronType type) {
     int id = addNeuron(type);
     output_neurons.push_back(id);
@@ -38,7 +38,7 @@ int Network::addHiddenNeuron(NeuronType type) {
 }
 
 bool Network::canReach(int start, int target) const {
-    // DFS iterativo desde 'start' siguiendo sinapsis salientes
+    // Iterative DFS from 'start' following outgoing synapses
     std::vector<bool> visited(neurons.size(), false);
     std::vector<int> stack = {start};
     while (!stack.empty()) {
@@ -52,9 +52,9 @@ bool Network::canReach(int start, int target) const {
     return false;
 }
 
-// Agregar sinapsis - SOLO topología, sin peso
+// Add synapse - topology ONLY, no weight
 int Network::addSynapse(int pre_id, int post_id, bool excitatory) {
-    // Validación
+    // Validation
     if (pre_id < 0 || pre_id >= static_cast<int>(neurons.size()) ||
         post_id < 0 || post_id >= static_cast<int>(neurons.size())) {
         std::cerr << "Error: Invalid neuron IDs in synapse (" 
@@ -62,14 +62,14 @@ int Network::addSynapse(int pre_id, int post_id, bool excitatory) {
         return -1;
     }
     
-    // Evitar auto-conexiones
+    // Avoid self-connections
     if (pre_id == post_id) {
         std::cerr << "Warning: Self-connection not allowed ("
                   << pre_id << " -> " << post_id << ")" << std::endl;
         return -1;
     }
 
-    // En modo feed-forward, rechazar sinapsis que creen un ciclo
+    // In feed-forward mode, reject synapses that would create a cycle
     if (!allow_recurrent && canReach(post_id, pre_id)) {
         std::cerr << "Warning: Recurrent connection rejected in feed-forward mode ("
                   << pre_id << " -> " << post_id << ")" << std::endl;
@@ -80,16 +80,16 @@ int Network::addSynapse(int pre_id, int post_id, bool excitatory) {
     synapses.emplace_back(pre_id, post_id, excitatory);
     synapse_weights.push_back(0.0);
 
-    // Actualizar mapeos
+    // Update mappings
     post_synapses[pre_id].push_back(synapse_id);
     pre_synapses[post_id].push_back(synapse_id);
     
     return synapse_id;
 }
 
-// Paso de simulación - CLAVE: recibe el peso compartido
+// Simulation step - KEY: receives the shared weight
 void Network::step(double shared_weight) {
-    // 1. Propagar spikes del paso anterior como conductancias
+    // 1. Propagate spikes of the previous step as conductances
     for (size_t i = 0; i < neurons.size(); i++) {
         if (!neurons[i].isEnabled() || !neurons[i].hasSpiked()) continue;
         for (int syn_id : post_synapses[i]) {
@@ -105,16 +105,16 @@ void Network::step(double shared_weight) {
         }
     }
 
-    // 2. Integrar cada neurona habilitada
+    // 2. Integrate each enabled neuron
     for (size_t i = 0; i < neurons.size(); i++) {
         if (neurons[i].isEnabled()) neurons[i].step(dt);
     }
 
-    // 3. Avanzar el tiempo
+    // 3. Advance time
     current_time += dt;
 }
 
-// Ejecutar simulación por una duración con peso compartido
+// Run the simulation for a duration with a shared weight
 void Network::run(double duration, double shared_weight) {
     double end_time = current_time + duration;
 
@@ -123,15 +123,15 @@ void Network::run(double duration, double shared_weight) {
     }
 }
 
-// Fija la magnitud (no-negativa) de una sinapsis para el modo "per-sinapsis".
-// El signo (excitatoria/inhibitoria) lo sigue decidiendo syn.isExcitatory(),
-// no este valor.
+// Sets the (non-negative) magnitude of a synapse for the "per-synapse" mode.
+// The sign (excitatory/inhibitory) is still decided by syn.isExcitatory(),
+// not by this value.
 void Network::setSynapseWeight(int syn_id, double magnitude) {
     synapse_weights[syn_id] = magnitude;
 }
 
-// Paso de simulación "per-sinapsis" - cada sinapsis usa su propio peso en vez
-// del escalar compartido. Copia exacta de step(double) salvo la fuente del peso.
+// "Per-synapse" simulation step - each synapse uses its own weight instead
+// of the shared scalar. Exact copy of step(double) except for the weight source.
 void Network::step() {
     for (size_t i = 0; i < neurons.size(); i++) {
         if (!neurons[i].isEnabled() || !neurons[i].hasSpiked()) continue;
@@ -163,25 +163,25 @@ void Network::run(double duration) {
     }
 }
 
-// Reset completo de la red
+// Full network reset
 void Network::reset() {
-    // Reset neuronas
+    // Reset neurons
     for (auto& neuron : neurons) {
         neuron.reset();
     }
     
-    // Reset tiempo
+    // Reset time
     current_time = 0.0;
 }
 
-// Establecer corriente de entrada a una neurona específica
+// Set input current to a specific neuron
 void Network::setInputCurrent(int neuron_id, double current) {
     if (neuron_id >= 0 && neuron_id < static_cast<int>(neurons.size())) {
         neurons[neuron_id].addExcConductance(current);
     }
 }
 
-// Establecer corrientes a todas las neuronas de entrada
+// Set currents to all input neurons
 void Network::setInputCurrents(const std::vector<double>& currents) {
     size_t n = std::min(currents.size(), input_neurons.size());
     for (size_t i = 0; i < n; i++) {
@@ -197,7 +197,7 @@ void Network::setTimeConstants(double tau_exc, double tau_inh) {
     }
 }
 
-// Obtener estado de spikes de todas las neuronas
+// Get the spike state of all neurons
 std::vector<bool> Network::getSpikes() const {
     std::vector<bool> spikes(neurons.size());
     for (size_t i = 0; i < neurons.size(); i++) {
@@ -206,7 +206,7 @@ std::vector<bool> Network::getSpikes() const {
     return spikes;
 }
 
-// Obtener spikes solo de neuronas de salida
+// Get spikes of output neurons only
 std::vector<bool> Network::getOutputSpikes() const {
     std::vector<bool> spikes(output_neurons.size());
     for (size_t i = 0; i < output_neurons.size(); i++) {
@@ -216,7 +216,7 @@ std::vector<bool> Network::getOutputSpikes() const {
     return spikes;
 }
 
-// Obtener voltajes de todas las neuronas
+// Get voltages of all neurons
 std::vector<double> Network::getVoltages() const {
     std::vector<double> voltages(neurons.size());
     for (size_t i = 0; i < neurons.size(); i++) {
@@ -225,7 +225,7 @@ std::vector<double> Network::getVoltages() const {
     return voltages;
 }
 
-// Información de debug
+// Debug information
 void Network::printInfo() const {
     std::cout << "\n=== Network Information ===" << std::endl;
     std::cout << "Total neurons: " << neurons.size() << std::endl;
@@ -236,7 +236,7 @@ void Network::printInfo() const {
     std::cout << "Current time: " << current_time << " ms" << std::endl;
     std::cout << "Timestep: " << dt << " ms" << std::endl;
     
-    // Calcular uso de memoria
+    // Compute memory usage
     size_t neuron_mem = neurons.size() * sizeof(IzhikevichNeuron);
     size_t synapse_mem = synapses.size() * sizeof(Synapse);
     size_t total_mem = neuron_mem + synapse_mem;
@@ -248,7 +248,7 @@ void Network::printInfo() const {
     std::cout << "=========================" << std::endl;
 }
 
-// Mostrar topología de la red
+// Show the network topology
 void Network::printTopology() const {
     std::cout << "\n=== Network Topology ===" << std::endl;
     
@@ -289,11 +289,11 @@ void Network::applyInputSpikes(
     for (size_t i = 0; i < n; i++) {
         int neuron_id = input_neurons[i];
         
-        // Verificar si hay algún spike en el tiempo actual
+        // Check whether there is any spike at the current time
         for (double spike_time : encoded_spikes[i]) {
-            // Si el spike ocurre en este paso de tiempo (con tolerancia)
+            // If the spike occurs at this time step (with tolerance)
             if (std::abs(spike_time - current_time) < dt / 2.0) {
-                // Inyectar corriente fuerte para forzar spike
+                // Inject strong current to force a spike
                 neurons[neuron_id].addExcConductance(100.0);
             }
         }
@@ -312,7 +312,7 @@ std::vector<std::vector<double>> Network::runAndCollectOutputSpikes(
     while (current_time < end_time) {
         step(shared_weight);
         
-        // Recolectar spikes de salida
+        // Collect output spikes
         for (size_t i = 0; i < output_neurons.size(); i++) {
             if (neurons[output_neurons[i]].hasSpiked()) {
                 output_spike_times[i].push_back(current_time - start_time);
@@ -330,12 +330,12 @@ void Network::fastReset() {
     current_time = 0.0;
 }
 
-// ===== MUTACIONES =====
+// ===== MUTATIONS =====
 
 Network::NeuronInsertionResult Network::insertNeuron(int syn_id, NeuronType type) {
     NeuronInsertionResult fail{-1, -1, -1, -1};
     if (syn_id < 0 || syn_id >= static_cast<int>(synapses.size())) {
-        std::cerr << "insertNeuron: ID de sinapsis inválido " << syn_id << std::endl;
+        std::cerr << "insertNeuron: invalid synapse ID " << syn_id << std::endl;
         return fail;
     }
 
@@ -343,7 +343,7 @@ Network::NeuronInsertionResult Network::insertNeuron(int syn_id, NeuronType type
     int post_id = synapses[syn_id].getPostNeuronId();
     bool exc    = synapses[syn_id].isExcitatory();
 
-    // Deshabilitar la sinapsis original (reversible)
+    // Disable the original synapse (reversible)
     synapses[syn_id].disable();
 
     int new_id  = addHiddenNeuron(type);
@@ -353,7 +353,7 @@ Network::NeuronInsertionResult Network::insertNeuron(int syn_id, NeuronType type
     return {new_id, syn_in, syn_out, syn_id};
 }
 
-// ===== HABILITACIÓN / DESHABILITACIÓN (WANN) =====
+// ===== ENABLE / DISABLE (WANN) =====
 
 void Network::disableSynapse(int syn_id) {
     if (syn_id >= 0 && syn_id < static_cast<int>(synapses.size()))
@@ -387,19 +387,19 @@ size_t Network::getActiveSynapseCount() const {
     return count;
 }
 
-// ===== ELIMINACIÓN DE TOPOLOGÍA =====
+// ===== TOPOLOGY REMOVAL =====
 
 bool Network::isIsolated(int id) const {
     return post_synapses[id].empty() && pre_synapses[id].empty();
 }
 
-// Elimina una sinapsis y actualiza los mapeos de adyacencia (sin cascade).
-// Usa swap-and-pop para mantener vectores contiguos.
+// Removes a synapse and updates the adjacency mappings (without cascade).
+// Uses swap-and-pop to keep vectors contiguous.
 void Network::removeSynapseOnly(int syn_id) {
     int pre_id  = synapses[syn_id].getPreNeuronId();
     int post_id = synapses[syn_id].getPostNeuronId();
 
-    // Borrar de las listas de adyacencia
+    // Delete from the adjacency lists
     auto& out = post_synapses[pre_id];
     out.erase(std::remove(out.begin(), out.end(), syn_id), out.end());
     auto& in = pre_synapses[post_id];
@@ -407,7 +407,7 @@ void Network::removeSynapseOnly(int syn_id) {
 
     int last = static_cast<int>(synapses.size()) - 1;
     if (syn_id != last) {
-        // La última sinapsis se mueve a la posición syn_id; actualizar referencias
+        // The last synapse moves to position syn_id; update references
         int lp = synapses[last].getPreNeuronId();
         int lq = synapses[last].getPostNeuronId();
         std::replace(post_synapses[lp].begin(), post_synapses[lp].end(), last, syn_id);
@@ -417,16 +417,16 @@ void Network::removeSynapseOnly(int syn_id) {
     synapses.pop_back();
 }
 
-// Elimina una neurona (asume que ya no tiene sinapsis) y actualiza índices (sin cascade).
+// Removes a neuron (assumes it no longer has synapses) and updates indices (without cascade).
 void Network::removeNeuronOnly(int neuron_id) {
-    // Borrar de su lista de rol
+    // Remove from its role list
     for (auto* list : {&input_neurons, &hidden_neurons, &output_neurons}) {
         list->erase(std::remove(list->begin(), list->end(), neuron_id), list->end());
     }
 
     int last = static_cast<int>(neurons.size()) - 1;
     if (neuron_id != last) {
-        // La última neurona se mueve a neuron_id; actualizar sinapsis y listas de rol
+        // The last neuron moves to neuron_id; update synapses and role lists
         for (int sid : post_synapses[last])
             synapses[sid].setPreNeuronId(neuron_id);
         for (int sid : pre_synapses[last])
@@ -452,7 +452,7 @@ void Network::cascadeRemoveIsolated() {
             if (isIsolated(id)) {
                 removeNeuronOnly(id);
                 changed = true;
-                break;  // hidden_neurons cambió; reiniciar iteración
+                break;  // hidden_neurons changed; restart iteration
             }
         }
     }
@@ -460,7 +460,7 @@ void Network::cascadeRemoveIsolated() {
 
 void Network::removeSynapse(int syn_id) {
     if (syn_id < 0 || syn_id >= static_cast<int>(synapses.size())) {
-        std::cerr << "removeSynapse: ID inválido " << syn_id << std::endl;
+        std::cerr << "removeSynapse: invalid ID " << syn_id << std::endl;
         return;
     }
     removeSynapseOnly(syn_id);
@@ -469,11 +469,11 @@ void Network::removeSynapse(int syn_id) {
 
 void Network::removeNeuron(int neuron_id) {
     if (neuron_id < 0 || neuron_id >= static_cast<int>(neurons.size())) {
-        std::cerr << "removeNeuron: ID inválido " << neuron_id << std::endl;
+        std::cerr << "removeNeuron: invalid ID " << neuron_id << std::endl;
         return;
     }
 
-    // Eliminar todas las sinapsis conectadas
+    // Remove all connected synapses
     while (!post_synapses[neuron_id].empty())
         removeSynapseOnly(post_synapses[neuron_id][0]);
     while (!pre_synapses[neuron_id].empty())

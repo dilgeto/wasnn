@@ -1,19 +1,19 @@
-"""Robustez de un checkpoint a ruido de memristores (protocolo de ../wann-cpp `wann_car_noise`).
+"""Robustness of a checkpoint to memristor noise (protocol of wann_snn's `wann_car_noise`).
 
-Para cada (semilla, chip) se programa un chip nuevo (ruido de escritura, fijo), y por cada lectura
-(`--reads-per-chip`) y cada `--t-inference` se muestrea ruido de lectura/deriva nuevo, se fijan los
-pesos efectivos y se evalúan `--episodes` episodios con la política determinista. Una fila de CSV
-por (semilla, chip, lectura, t, escala). Sólo evalúa, nunca entrena.
+For each (seed, chip) a new chip is programmed (write noise, fixed), and for each read
+(`--reads-per-chip`) and each `--t-inference` new read/drift noise is sampled, the
+effective weights are fixed and `--episodes` episodes are evaluated with the deterministic policy. One CSV row
+per (seed, chip, read, t, scale). It only evaluates, never trains.
 
     python scripts/noise_eval.py runs/Pendulum-lif-s0/final.pt --noise-model pcm \
         --noise-scales 0,1,2,4 --t-inference 0,3600,86400 --n-chips 20 --out noise_pcm.csv
-    python scripts/noise_eval.py runs/Pendulum-lif-s0/final.pt --noise-model none   # regresión: = eval.py
+    python scripts/noise_eval.py runs/Pendulum-lif-s0/final.pt --noise-model none   # regression: = eval.py
     python scripts/summarize_noise.py --csv noise_pcm.csv
-    python scripts/run_noise_sweeps.py runs/Pendulum-lif-s0/final.pt --grid --ablation   # barridos + figuras
+    python scripts/run_noise_sweeps.py runs/Pendulum-lif-s0/final.pt --grid --ablation   # sweeps + figures
 
-`weight_rmse`: error RMS de los pesos realizados frente a los nominales, normalizado por el w_max de
-cada capa; misma unidad en todos los modelos, sirve de eje común (como en wann-cpp).
-Los modelos y sus parámetros están en sgrl/noise.py.
+`weight_rmse`: RMS error of the realised weights against the nominal ones, normalised by each
+layer's w_max; same unit in all models, it serves as a common axis (as in wann_snn).
+The models and their parameters are in sgrl/noise.py.
 """
 import argparse
 import csv
@@ -41,11 +41,11 @@ def main(argv=None):
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--n-chips", type=int, default=20)
     ap.add_argument("--reads-per-chip", type=int, default=1)
-    ap.add_argument("--episodes", type=int, default=10, help="episodios por lectura")
-    ap.add_argument("--t-inference", default=None, help="s desde la programación, separados por comas (def. según modelo)")
-    ap.add_argument("--noise-scales", default=None, help="barrido de --noise-scale, separado por comas")
+    ap.add_argument("--episodes", type=int, default=10, help="episodes per read")
+    ap.add_argument("--t-inference", default=None, help="s since programming, comma-separated (default depends on the model)")
+    ap.add_argument("--noise-scales", default=None, help="sweep of --noise-scale, comma-separated")
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--out", type=Path, default=None, help="CSV de salida (def. stdout)")
+    ap.add_argument("--out", type=Path, default=None, help="output CSV (default stdout)")
     add_noise_args(ap)
     a = ap.parse_args(argv)
 
@@ -61,7 +61,7 @@ def main(argv=None):
         pscale, rscale, dscale = cfg.scales()
         for seed in a.seeds:
             for c in range(a.n_chips):
-                # un generador por (semilla, chip), como wann_car_noise
+                # one generator per (seed, chip), like wann_car_noise
                 with Chip(agent.actor, cfg, seed=seed * 1_000_003 + c) as chip:
                     chip.program()
                     for read in range(a.reads_per_chip):

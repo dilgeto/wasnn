@@ -181,8 +181,8 @@ int main(int argc, char* argv[]) {
                 earlyStop    = true;
                 stoppedEarly = true;
                 lastGen      = gen;
-                std::cout << "Early stopping: sin mejora de fitTop en "
-                          << hyp.early_stop_patience << " generaciones "
+                std::cout << "Early stopping: no improvement of fitTop in "
+                          << hyp.early_stop_patience << " generations "
                           << "(gen " << gen << "/" << hyp.maxGen - 1 << ")\n";
             }
         }
@@ -200,7 +200,7 @@ int main(int argc, char* argv[]) {
             try {
                 wann::savePopSnapshot(sname.str(), snap);
             } catch (const std::exception& e) {
-                std::cerr << "Warning: no se pudo guardar snapshot gen " << gen
+                std::cerr << "Warning: could not save snapshot gen " << gen
                           << ": " << e.what() << '\n';
             }
         }
@@ -229,7 +229,7 @@ int main(int argc, char* argv[]) {
                                       bestWi, evalSeed,
                                       fname.str());
             } catch (const std::exception& e) {
-                std::cerr << "Warning: no se pudo guardar replay gen " << gen
+                std::cerr << "Warning: could not save replay gen " << gen
                           << ": " << e.what() << '\n';
             }
         }
@@ -254,8 +254,8 @@ int main(int argc, char* argv[]) {
     std::cout << "Time: " << total_s << " s  ("
               << per_gen << " s/gen)\n";
     if (stoppedEarly)
-        std::cout << "Early stopping activo: se detuvo en la generación "
-                  << lastGen << " de " << hyp.maxGen - 1 << " máximas.\n";
+        std::cout << "Early stopping active: stopped at generation "
+                  << lastGen << " of " << hyp.maxGen - 1 << " maximum.\n";
 
     data.save();
     std::cout << "Done. Results written to log/" << outPrefix << "_*\n";

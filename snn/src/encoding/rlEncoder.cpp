@@ -32,14 +32,14 @@ std::vector<double> RLEncoder::encode(double value, double duration, double dt) 
         case EncodingType::SMALL:
         case EncodingType::LARGE:
         case EncodingType::INTERVAL:
-            // Estos tipos usan métodos propios
+            // These types use their own methods
             break;
     }
 
     return spike_times;
 }
 
-// Population coding: múltiples neuronas con receptive fields gaussianos solapados
+// Population coding: multiple neurons with overlapping Gaussian receptive fields
 std::vector<std::vector<double>> RLEncoder::encodePopulation(
     double value,
     double duration,
@@ -70,11 +70,11 @@ std::vector<std::vector<double>> RLEncoder::encodePopulation(
     return population_spikes;
 }
 
-// Small encoding — traducción directa de ANNarchy-NEAT (bastianloyola).
-// Devuelve {I_neg, I_pos}: corriente a inyectar en la neurona negativa y positiva.
-//   value < 0  →  neurona negativa recibe |value|×weight, positiva recibe 0
-//   value ≥ 0  →  neurona negativa recibe 0, positiva recibe value×weight
-// Usar resultado con Network::setInputCurrents() en cada paso de simulación.
+// Small encoding — direct translation of ANNarchy-NEAT (bastianloyola).
+// Returns {I_neg, I_pos}: current to inject into the negative and the positive neuron.
+//   value < 0  →  negative neuron receives |value|×weight, positive receives 0
+//   value ≥ 0  →  negative neuron receives 0, positive receives value×weight
+// Use the result with Network::setInputCurrents() at each simulation step.
 std::pair<double, double> RLEncoder::encodeSmall(double value, double weight) const {
     double magnitude = std::abs(value) * weight;
     if (value < 0)
@@ -83,8 +83,8 @@ std::pair<double, double> RLEncoder::encodeSmall(double value, double weight) co
         return {0.0, magnitude};
 }
 
-// Codifica observación completa con SMALL.
-// Resultado: [I_neg_0, I_pos_0, I_neg_1, I_pos_1, ...]  (2×N elementos)
+// Encodes the complete observation with SMALL.
+// Result: [I_neg_0, I_pos_0, I_neg_1, I_pos_1, ...]  (2×N elements)
 std::vector<double> RLEncoder::encodeObservationSmall(
     const std::vector<double>& observation,
     double weight) const {
@@ -99,10 +99,10 @@ std::vector<double> RLEncoder::encodeObservationSmall(
     return currents;
 }
 
-// Large encoding — traducción de cartpole2/cartpole3 de ANNarchy-NEAT (bastianloyola).
-// neurons_per_var neuronas por feature. Solo la del intervalo activo recibe current_val;
-// el resto recibe 0. La neurona dispara múltiples veces por dinámica Izhikevich.
-// Usar resultado con Network::setInputCurrents() en cada paso de simulación.
+// Large encoding — translation of cartpole2/cartpole3 of ANNarchy-NEAT (bastianloyola).
+// neurons_per_var neurons per feature. Only the one of the active interval receives current_val;
+// the rest receive 0. The neuron fires multiple times through Izhikevich dynamics.
+// Use the result with Network::setInputCurrents() at each simulation step.
 std::vector<double> RLEncoder::encodeLarge(
         double value, double low, double high, double current_val) const {
 
@@ -119,7 +119,7 @@ std::vector<double> RLEncoder::encodeLarge(
     return currents;
 }
 
-// Codifica observación completa con LARGE (neurons_per_var × N corrientes).
+// Encodes the complete observation with LARGE (neurons_per_var × N currents).
 std::vector<double> RLEncoder::encodeObservationLarge(
         const std::vector<double>& observation,
         const std::vector<std::pair<double, double>>& limits,
@@ -137,8 +137,8 @@ std::vector<double> RLEncoder::encodeObservationLarge(
     return all_currents;
 }
 
-// Interval coding: neurons_per_var spike trains por feature
-// Solo dispara la neurona cuyo intervalo uniforme contiene el valor
+// Interval coding: neurons_per_var spike trains per feature
+// Only the neuron whose uniform interval contains the value fires
 std::vector<std::vector<double>> RLEncoder::encodeInterval(
     double value,
     double duration,
@@ -153,19 +153,19 @@ std::vector<std::vector<double>> RLEncoder::encodeInterval(
         return spikes;
     }
 
-    // Límites de intervalo uniformemente distribuidos en [low, high]
+    // Uniformly distributed interval bounds in [low, high]
     double step = (high - low) / static_cast<double>(neurons_per_var);
 
-    // Clamp value al rango para asegurar que siempre cae en algún intervalo
+    // Clamp value to the range to ensure it always falls in some interval
     double clamped = std::max(low, std::min(value, high));
 
     int idx = static_cast<int>((clamped - low) / step);
-    // La neurona del último intervalo incluye el valor máximo
+    // The neuron of the last interval includes the maximum value
     if (idx >= static_cast<int>(neurons_per_var)) {
         idx = static_cast<int>(neurons_per_var) - 1;
     }
 
-    // La neurona activa dispara a max_rate de forma determinista
+    // The active neuron fires at max_rate deterministically
     double inter_spike_interval = 1000.0 / max_rate;
     for (double t = 0; t < duration; t += inter_spike_interval) {
         spikes[idx].push_back(t);
@@ -174,7 +174,7 @@ std::vector<std::vector<double>> RLEncoder::encodeInterval(
     return spikes;
 }
 
-// Codifica observación completa con INTERVAL (neurons_per_var * N spike trains)
+// Encodes the complete observation with INTERVAL (neurons_per_var * N spike trains)
 std::vector<std::vector<double>> RLEncoder::encodeObservationInterval(
     const std::vector<double>& observation,
     const std::vector<std::pair<double,double>>& limits,
@@ -196,7 +196,7 @@ std::vector<std::vector<double>> RLEncoder::encodeObservationInterval(
     return all_spikes;
 }
 
-// Codificar una observación completa (tipos RATE/TEMPORAL/POPULATION)
+// Encode a complete observation (RATE/TEMPORAL/POPULATION types)
 std::vector<std::vector<double>> RLEncoder::encodeObservation(
     const std::vector<double>& observation,
     double duration,

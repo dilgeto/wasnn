@@ -14,18 +14,18 @@ std::vector<double> TTFSEncoder::encode(double value, double duration, double dt
 
     switch (mapping) {
         case Mapping::LINEAR:
-            // Valor 1.0 → t=0, valor 0.0 → t=t_max
+            // Value 1.0 → t=0, value 0.0 → t=t_max
             t_spike = (1.0 - value) * t_max;
             break;
 
         case Mapping::LOGARITHMIC:
-            // Comprime el rango: mayor resolución para valores bajos
-            // log(1 + v*(e-1)) mapea [0,1] → [0,1] con curvatura logarítmica
+            // Compresses the range: higher resolution for low values
+            // log(1 + v*(e-1)) maps [0,1] → [0,1] with logarithmic curvature
             t_spike = (1.0 - std::log1p(value * (M_E - 1.0))) * t_max;
             break;
     }
 
-    // Alinear al paso de tiempo más cercano
+    // Align to the nearest time step
     t_spike = std::round(t_spike / dt) * dt;
     t_spike = std::max(0.0, std::min(t_spike, duration - dt));
 

@@ -159,7 +159,7 @@ int main(int argc, char* argv[]) {
                                       bestWi, evalSeed,
                                       fname.str());
             } catch (const std::exception& e) {
-                std::cerr << "Warning: no se pudo guardar replay gen " << gen
+                std::cerr << "Warning: could not save replay gen " << gen
                           << ": " << e.what() << '\n';
             }
         }

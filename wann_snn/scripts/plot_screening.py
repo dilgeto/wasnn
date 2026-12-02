@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 """
-plot_screening.py — Genera gráficos desde los resultados del screening.
+plot_screening.py — Generates plots from the screening results.
 
-Lee los CSV/JSONL de screening_reduce/ y screening_full/.
-No requiere C++ ni estudio Optuna activo.
+Reads the CSV/JSONL of screening_reduce/ and screening_full/.
+It requires neither C++ nor an active Optuna study.
 
-Uso
+Usage
 ---
-  python wann_snn/scripts/plot_screening.py                          # todos los run keys
-  python wann_snn/scripts/plot_screening.py --run acrobot_ttfs_rate  # un run key específico
-  python wann_snn/scripts/plot_screening.py --phase reduce           # solo reduce
-  python wann_snn/scripts/plot_screening.py --phase full             # solo full
-  python wann_snn/scripts/plot_screening.py --out mis_graficos/      # dir de salida
+  python wann_snn/scripts/plot_screening.py                          # all the run keys
+  python wann_snn/scripts/plot_screening.py --run acrobot_ttfs_rate  # a specific run key
+  python wann_snn/scripts/plot_screening.py --phase reduce           # reduce only
+  python wann_snn/scripts/plot_screening.py --phase full             # full only
+  python wann_snn/scripts/plot_screening.py --out my_plots/          # output dir
 
-Salida
+Output
 ------
   plots/
     reduce/
-      {run_key}_importance.png       # importancia de HPs (Gini + Spearman ρ)
-      {run_key}_fitness_rounds.png   # distribución de fitness por round
-      {run_key}_space_reduction.png  # reducción del espacio de búsqueda
+      {run_key}_importance.png       # HP importance (Gini + Spearman ρ)
+      {run_key}_fitness_rounds.png   # fitness distribution per round
+      {run_key}_space_reduction.png  # reduction of the search space
     full/
-      {run_key}_importance.png       # importancia HPs (Phase 2)
-      {run_key}_parallel.png         # coordenadas paralelas (Phase 2)
-      {run_key}_phase3.png           # validación Phase 3 (mean ± std)
-    phase3_summary.png               # comparación de todas las combinaciones
+      {run_key}_importance.png       # HP importance (Phase 2)
+      {run_key}_parallel.png         # parallel coordinates (Phase 2)
+      {run_key}_phase3.png           # Phase 3 validation (mean ± std)
+    phase3_summary.png               # comparison of all the combinations
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ except ImportError:
 REDUCE_DIR = Path("screening_reduce")
 FULL_DIR   = Path("screening_full")
 
-# Espacio inicial (para comparar reducción)
+# Initial space (to compare the reduction)
 INITIAL_SPACE: dict[str, tuple] = {
     "alg_probMoo":           ("float", 0.05, 0.70),
     "prob_addConn":          ("float", 0.05, 0.50),
@@ -67,7 +67,7 @@ INITIAL_SPACE: dict[str, tuple] = {
     "select_tournSize":      ("int",   2,    16),
 }
 
-# Etiquetas cortas para los ejes
+# Short labels for the axes
 SHORT = {
     "alg_probMoo":            "probMoo",
     "prob_addConn":           "addConn",
@@ -83,8 +83,8 @@ SHORT = {
 
 TASKS = ["mountain_car", "acrobot", "pendulum", "car"]
 
-# Colores fijos por configuración (encoding x decoding), en orden categórico
-# consistente entre tareas (nunca se reasignan según ranking/filtro).
+# Fixed colours per configuration (encoding x decoding), in a categorical order
+# consistent across tasks (never reassigned according to ranking/filter).
 _CONFIG_ORDER = [("small", "first_spike"), ("small", "rate"),
                  ("ttfs", "first_spike"), ("ttfs", "rate")]
 _CONFIG_COLORS = {
@@ -111,8 +111,8 @@ def _config_sort_index(enc_dec: str) -> int:
 
 
 def _display_label(text: str) -> str:
-    """Texto para mostrar en los gráficos: 'small' se muestra como 'signed'
-    (los datos/directorios siguen llamándose 'small')."""
+    """Text to show in the plots: 'small' is shown as 'signed'
+    (the data/directories are still called 'small')."""
     def repl(m: re.Match) -> str:
         s = m.group(0)
         if s.isupper():
@@ -149,7 +149,7 @@ def parse_run_key(run_key: str) -> tuple[str, str]:
     return run_key, ""
 
 
-# ── Importancia ───────────────────────────────────────────────────────────────
+# ── Importance ───────────────────────────────────────────────────────────────
 
 def _compute_importance(df_ok: pd.DataFrame, hp_cols: list[str]):
     X = df_ok[hp_cols].values.astype(float)
@@ -208,9 +208,9 @@ def plot_importance(run_key: str, df_ok: pd.DataFrame,
                              f"{w:.3f}", va="center", fontsize=7)
         axes[0].set_xlabel("Importance")
     else:
-        msg = ("sklearn no instalado\n(pip install scikit-learn)"
+        msg = ("sklearn not installed\n(pip install scikit-learn)"
                if not HAS_SKLEARN else
-               f"RF requiere ≥10 trials\n(hay {len(df_ok)})")
+               f"RF requires ≥10 trials\n({len(df_ok)} available)")
         axes[0].text(0.5, 0.5, msg, ha="center", va="center",
                      transform=axes[0].transAxes,
                      fontsize=10, color="gray",
@@ -242,8 +242,8 @@ def plot_importance(run_key: str, df_ok: pd.DataFrame,
 def plot_importance_combined(task: str,
                              configs: list[tuple[str, pd.DataFrame, list[str]]],
                              out_path: Path, title_prefix: str = "") -> None:
-    """Importancia de HPs con las N configuraciones (encoding x decoding)
-    superpuestas como barras agrupadas en un mismo gráfico."""
+    """HP importance with the N configurations (encoding x decoding)
+    overlaid as grouped bars in the same plot."""
     configs = sorted(configs, key=lambda c: _config_sort_index(c[0]))
 
     gini_by_cfg, rho_by_cfg, pval_by_cfg, hasrf_by_cfg = {}, {}, {}, {}
@@ -275,7 +275,7 @@ def plot_importance_combined(task: str,
     any_rf = any(hasrf_by_cfg.values())
 
     fig, axes = plt.subplots(1, 2, figsize=(12, max(3.5, 0.45 * n_hp + 1.2)), sharey=True)
-    fig.suptitle(f"{title_prefix}{task}  — Importancia HPs",
+    fig.suptitle(f"{title_prefix}{task}  — HP importance",
                 fontweight="bold", fontsize=15)
 
     ax = axes[0]
@@ -291,9 +291,9 @@ def plot_importance_combined(task: str,
     if any_rf:
         ax.set_title("Gini importance", fontsize=14)
     elif not HAS_SKLEARN:
-        ax.set_title("Gini importance (sklearn no instalado)", fontsize=14)
+        ax.set_title("Gini importance (sklearn not installed)", fontsize=14)
     else:
-        ax.set_title("Gini importance (todas las configs <10 trials)", fontsize=14)
+        ax.set_title("Gini importance (all configs <10 trials)", fontsize=14)
 
     ax2 = axes[1]
     for j, (label, _, _) in enumerate(configs):
@@ -315,7 +315,7 @@ def plot_importance_combined(task: str,
     print(f"  → {out_path}")
 
 
-# ── Fitness por round ─────────────────────────────────────────────────────────
+# ── Fitness per round ─────────────────────────────────────────────────────────
 
 def plot_fitness_rounds(run_key: str, df: pd.DataFrame,
                         out_path: Path) -> None:
@@ -334,7 +334,7 @@ def plot_fitness_rounds(run_key: str, df: pd.DataFrame,
     for patch, c in zip(bp["boxes"], colors):
         patch.set_facecolor(c)
 
-    ax.set_title(f"{_display_label(run_key)}  — Fitness por round (reduce)")
+    ax.set_title(f"{_display_label(run_key)}  — Fitness per round (reduce)")
     ax.set_xlabel("Round")
     ax.set_ylabel("Peak fitness")
     ax.yaxis.set_major_formatter(mticker.FormatStrFormatter("%.4g"))
@@ -344,7 +344,7 @@ def plot_fitness_rounds(run_key: str, df: pd.DataFrame,
     print(f"  → {out_path}")
 
 
-# ── Reducción del espacio ─────────────────────────────────────────────────────
+# ── Space reduction ───────────────────────────────────────────────────────────
 
 def plot_space_reduction(run_key: str, space_log_path: Path,
                          out_path: Path) -> None:
@@ -354,7 +354,7 @@ def plot_space_reduction(run_key: str, space_log_path: Path,
             if line.strip():
                 entries.append(json.loads(line))
     if not entries:
-        print(f"  skip space_reduction {run_key}: space_log vacío")
+        print(f"  skip space_reduction {run_key}: empty space_log")
         return
 
     last_space = entries[-1]["space"]
@@ -377,20 +377,20 @@ def plot_space_reduction(run_key: str, space_log_path: Path,
     bars = ax.barh(range(len(labels)), vals, color=colors, height=0.65)
     ax.set_yticks(range(len(labels)))
     ax.set_yticklabels(labels)
-    ax.set_xlabel("Reducción del espacio (%)")
-    ax.set_title(f"{_display_label(run_key)}  — Reducción del espacio de búsqueda\n"
+    ax.set_xlabel("Space reduction (%)")
+    ax.set_title(f"{_display_label(run_key)}  — Reduction of the search space\n"
                  f"({len(entries)} rounds, INITIAL_SPACE → R{entries[-1]['round']})")
     ax.axvline(10, color="gray", linestyle="--", linewidth=0.8, alpha=0.7)
     ax.set_xlim(0, max(max(vals) * 1.25, 15))
 
-    # Etiqueta con % en cada barra
+    # Label with % on each bar
     for bar, v in zip(bars, vals):
         ax.text(bar.get_width() + 0.5, bar.get_y() + bar.get_height() / 2,
                 f"{v:.1f}%", va="center", fontsize=8)
 
-    # Si todo es 0, mostrar aviso
+    # If everything is 0, show a notice
     if max(vals) < 0.5:
-        ax.text(0.5, 0.5, "Sin reducción significativa\n(todos los bins sobrevivieron)",
+        ax.text(0.5, 0.5, "No significant reduction\n(all the bins survived)",
                 ha="center", va="center", transform=ax.transAxes,
                 fontsize=10, color="gray",
                 bbox=dict(boxstyle="round", fc="lightyellow", ec="gray"))
@@ -401,11 +401,11 @@ def plot_space_reduction(run_key: str, space_log_path: Path,
     print(f"  → {out_path}")
 
 
-# ── Rangos antes/después de la reducción ─────────────────────────────────────
+# ── Ranges before/after the reduction ────────────────────────────────────────
 
 def plot_space_ranges(run_key: str, space_log_path: Path,
                       out_path: Path) -> None:
-    """Gráfico de rangos inicial vs final + tabla con valores exactos."""
+    """Plot of initial vs final ranges + table with the exact values."""
     entries = []
     with open(space_log_path) as f:
         for line in f:
@@ -437,7 +437,7 @@ def plot_space_ranges(run_key: str, space_log_path: Path,
     any_reduced = any(r["pct"] > 0.5 for r in rows)
 
     fig = plt.figure(figsize=(11, 4 + n * 0.35))
-    fig.suptitle(f"{_display_label(run_key)}  — Espacio de búsqueda: inicial vs final",
+    fig.suptitle(f"{_display_label(run_key)}  — Search space: initial vs final",
                  fontweight="bold", fontsize=10)
 
     # ── Top: range chart ──────────────────────────────────────────────────────
@@ -460,14 +460,14 @@ def plot_space_ranges(run_key: str, space_log_path: Path,
     ax.set_yticks(range(n))
     ax.set_yticklabels([SHORT.get(r["name"], r["name"]) for r in rows], fontsize=8)
     ax.set_xlim(0, 1)
-    ax.set_xlabel("Rango normalizado (0=mín inicial, 1=máx inicial)", fontsize=8)
-    ax.set_title("Gris = rango inicial   Color = rango final   Rojo = ≥20% reducido",
+    ax.set_xlabel("Normalised range (0=initial min, 1=initial max)", fontsize=8)
+    ax.set_title("Grey = initial range   Colour = final range   Red = ≥20% reduced",
                  fontsize=8)
     ax.axvline(0, color="black", linewidth=0.6)
     ax.axvline(1, color="black", linewidth=0.6)
 
     if not any_reduced:
-        ax.text(0.5, 0.5, "Sin reducción (espacio = inicial)",
+        ax.text(0.5, 0.5, "No reduction (space = initial)",
                 ha="center", va="center", transform=ax.transAxes,
                 fontsize=10, color="gray",
                 bbox=dict(boxstyle="round", fc="lightyellow", ec="gray"))
@@ -481,7 +481,7 @@ def plot_space_ranges(run_key: str, space_log_path: Path,
             return str(int(round(v)))
         return f"{v:.4f}"
 
-    col_labels = ["HP", "Tipo", "Inicial lo", "Inicial hi", "Final lo", "Final hi", "Reducción"]
+    col_labels = ["HP", "Type", "Initial lo", "Initial hi", "Final lo", "Final hi", "Reduction"]
     table_data = [
         [SHORT.get(r["name"], r["name"]), r["kind"],
          fmt(r["lo0"], r["kind"]), fmt(r["hi0"], r["kind"]),
@@ -512,7 +512,7 @@ def plot_space_ranges(run_key: str, space_log_path: Path,
     print(f"  → {out_path}")
 
 
-# ── Coordenadas paralelas ─────────────────────────────────────────────────────
+# ── Parallel coordinates ─────────────────────────────────────────────────────
 
 def plot_parallel_coords(run_key: str, df_ok: pd.DataFrame,
                          hp_cols: list[str], out_path: Path) -> None:
@@ -533,7 +533,7 @@ def plot_parallel_coords(run_key: str, df_ok: pd.DataFrame,
     fig, ax = plt.subplots(figsize=(12, 4))
     x_pos = np.arange(len(hp_cols))
 
-    # Dibuja las líneas de peor a mejor (para que las buenas queden encima)
+    # Draws the lines from worst to best (so the good ones end up on top)
     idx_order = np.argsort(norm_fit)
     for i in idx_order:
         ax.plot(x_pos, df_norm.iloc[i].values,
@@ -543,9 +543,9 @@ def plot_parallel_coords(run_key: str, df_ok: pd.DataFrame,
     ax.set_xticklabels([SHORT.get(c, c) for c in hp_cols],
                        rotation=35, ha="right")
     ax.set_ylim(-0.05, 1.05)
-    ax.set_ylabel("Valor normalizado [0, 1]")
-    ax.set_title(f"{_display_label(run_key)}  — Coordenadas paralelas (Phase 2)\n"
-                 "Verde = mayor fitness, rojo = menor fitness")
+    ax.set_ylabel("Normalised value [0, 1]")
+    ax.set_title(f"{_display_label(run_key)}  — Parallel coordinates (Phase 2)\n"
+                 "Green = higher fitness, red = lower fitness")
 
     sm = plt.cm.ScalarMappable(
         cmap=cmap, norm=plt.Normalize(float(fit.min()), float(fit.max())))
@@ -558,7 +558,7 @@ def plot_parallel_coords(run_key: str, df_ok: pd.DataFrame,
     print(f"  → {out_path}")
 
 
-# ── Phase 3 barras ────────────────────────────────────────────────────────────
+# ── Phase 3 bars ────────────────────────────────────────────────────────────
 
 def plot_phase3(run_key: str, summary: pd.DataFrame,
                 out_path: Path) -> None:
@@ -573,9 +573,9 @@ def plot_phase3(run_key: str, summary: pd.DataFrame,
 
     ax.set_xticks(x)
     ax.set_xticklabels([f"Rank {int(r)}" for r in df["rank"]])
-    ax.set_ylabel("Fitness media sobre pesos  (mean ± std, N seeds)")
-    ax.set_title(f"{_display_label(run_key)}  — Phase 3: validación multi-semilla\n"
-                 "(rojo = mejor config)")
+    ax.set_ylabel("Mean fitness over weights  (mean ± std, N seeds)")
+    ax.set_title(f"{_display_label(run_key)}  — Phase 3: multi-seed validation\n"
+                 "(red = best config)")
 
     ylim = ax.get_ylim()
     rng  = ylim[1] - ylim[0]
@@ -589,7 +589,7 @@ def plot_phase3(run_key: str, summary: pd.DataFrame,
     print(f"  → {out_path}")
 
 
-# ── Resumen Phase 3 (todas las combinaciones) ─────────────────────────────────
+# ── Phase 3 summary (all the combinations) ────────────────────────────────────
 
 def plot_phase3_summary(records: list[dict], out_path: Path) -> None:
     if not records:
@@ -621,9 +621,9 @@ def plot_phase3_summary(records: list[dict], out_path: Path) -> None:
         ax.set_xticks(x)
         ax.set_xticklabels(labels, rotation=30, ha="right")
         ax.set_title(task, fontweight="bold")
-        ylabel = ("Reward original Gymnasium (mejor rank, Phase 3)"
+        ylabel = ("Original Gymnasium reward (best rank, Phase 3)"
                   if use_orig else
-                  "Fitness media sobre pesos (mejor rank, Phase 3)")
+                  "Mean fitness over weights (best rank, Phase 3)")
         ax.set_ylabel(ylabel)
 
         ylim = ax.get_ylim()
@@ -632,7 +632,7 @@ def plot_phase3_summary(records: list[dict], out_path: Path) -> None:
             ax.text(i, m + s + rng * 0.015, f"{m:.2f}",
                     ha="center", va="bottom", fontsize=8)
 
-    fig.suptitle("Comparación Phase 3 — mejor config validada por combinación",
+    fig.suptitle("Phase 3 comparison — best validated config per combination",
                  fontsize=12, fontweight="bold")
     plt.tight_layout()
     plt.savefig(out_path, bbox_inches="tight")
@@ -640,7 +640,7 @@ def plot_phase3_summary(records: list[dict], out_path: Path) -> None:
     print(f"  → {out_path}")
 
 
-# ── Procesamiento por fase ────────────────────────────────────────────────────
+# ── Processing per phase ──────────────────────────────────────────────────────
 
 def process_reduce(run_key: str, plots_dir: Path) -> None:
     out_dir  = plots_dir / "reduce"
@@ -651,14 +651,14 @@ def process_reduce(run_key: str, plots_dir: Path) -> None:
     space_path = REDUCE_DIR / run_key / "space_log.jsonl"
 
     if not csv_path.exists():
-        print(f"  [reduce] {run_key}: sin resultados")
+        print(f"  [reduce] {run_key}: no results")
         return
 
     df      = pd.read_csv(csv_path)
     df_ok   = df.dropna(subset=["peak_fitness"])
     hp_cols = hp_cols_from(df_ok)
 
-    print(f"\n[reduce] {run_key}: {len(df_ok)}/{len(df)} trials exitosos")
+    print(f"\n[reduce] {run_key}: {len(df_ok)}/{len(df)} successful trials")
 
     plot_importance(run_key, df_ok, hp_cols,
                     out_dir / f"{out_key}_importance.png",
@@ -684,7 +684,7 @@ def process_full(run_key: str, plots_dir: Path) -> dict | None:
     p3_path = FULL_DIR / run_key / "p3_summary.csv"
 
     if not p2_path.exists():
-        print(f"  [full] {run_key}: sin Phase 2")
+        print(f"  [full] {run_key}: no Phase 2")
         return None
 
     try:
@@ -695,7 +695,7 @@ def process_full(run_key: str, plots_dir: Path) -> dict | None:
     p2_ok   = p2.dropna(subset=["peak_fitness"])
     hp_cols = hp_cols_from(p2_ok)
 
-    print(f"\n[full] {run_key}: {len(p2_ok)}/{len(p2)} Phase 2 exitosos")
+    print(f"\n[full] {run_key}: {len(p2_ok)}/{len(p2)} successful Phase 2")
 
     plot_importance(run_key, p2_ok, hp_cols,
                     out_dir / f"{out_key}_importance.png",
@@ -765,20 +765,20 @@ def main() -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ap.add_argument("--run",   default=None,
-                    help="Run key específico (ej. acrobot_ttfs_rate)")
+                    help="Specific run key (e.g. acrobot_ttfs_rate)")
     ap.add_argument("--phase", default="both",
                     choices=["reduce", "full", "both"],
-                    help="Qué fase graficar (default: both)")
+                    help="Which phase to plot (default: both)")
     ap.add_argument("--out",   default="plots",
-                    help="Directorio de salida (default: plots/)")
+                    help="Output directory (default: plots/)")
     ap.add_argument("--only-combined", action="store_true",
-                    help="Generar solo los gráficos *_importance_combined.png")
+                    help="Generate only the *_importance_combined.png plots")
     args = ap.parse_args()
 
     plots_dir = Path(args.out)
     plots_dir.mkdir(parents=True, exist_ok=True)
 
-    # Recolectar run keys disponibles
+    # Collect the available run keys
     if args.run:
         run_keys = [args.run]
     else:
@@ -791,7 +791,7 @@ def main() -> None:
                         seen.add(d.name)
                         run_keys.append(d.name)
 
-    print(f"Run keys encontrados: {run_keys}\n")
+    print(f"Run keys found: {run_keys}\n")
 
     p3_records: list[dict] = []
 
@@ -807,8 +807,8 @@ def main() -> None:
         if p3_records and args.phase in ("full", "both"):
             plot_phase3_summary(p3_records, plots_dir / "phase3_summary.png")
 
-    # Gráfico de importancia combinado: las 4 configuraciones (encoding x
-    # decoding) de cada tarea superpuestas en un mismo gráfico.
+    # Combined importance plot: the 4 configurations (encoding x
+    # decoding) of each task overlaid in the same plot.
     task_runkeys: dict[str, list[str]] = {}
     for rk in run_keys:
         task, _ = parse_run_key(rk)
@@ -832,7 +832,7 @@ def main() -> None:
                                          out_dir / f"{task}_importance_combined.png",
                                          title_prefix="[full P2] ")
 
-    print(f"\nTodos los gráficos guardados en: {plots_dir}/")
+    print(f"\nAll the plots saved in: {plots_dir}/")
 
 
 if __name__ == "__main__":

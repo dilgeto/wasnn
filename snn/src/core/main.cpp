@@ -29,42 +29,42 @@ int main(int argc, char** argv) {
     double weight     = 20.0;
     int    pop_size   = 8;
 
-    app.add_option("-t,--duration", duration,  "Duración de simulación (ms)")->check(CLI::PositiveNumber);
+    app.add_option("-t,--duration", duration,  "Simulation duration (ms)")->check(CLI::PositiveNumber);
     app.add_option("-d,--timestep", dt,         "Timestep (ms)")->check(CLI::PositiveNumber);
-    app.add_option("-w,--weight",   weight,     "Peso compartido")->check(CLI::Number);
-    app.add_option("-p,--pop",      pop_size,   "Tamaño de la población")->check(CLI::PositiveNumber);
+    app.add_option("-w,--weight",   weight,     "Shared weight")->check(CLI::Number);
+    app.add_option("-p,--pop",      pop_size,   "Population size")->check(CLI::PositiveNumber);
 
     CLI11_PARSE(app, argc, argv);
 
-    // ── Construir población ────────────────────────────────────────────────
+    // ── Build population ───────────────────────────────────────────────────
     SimulationConfig cfg;
     cfg.dt                  = dt;
     cfg.evaluation_duration = duration;
 
     Simulator sim(cfg);
 
-    // Red base: igual para todos; cada clon es independiente
+    // Base network: the same for all; each clone is independent
     Network* base = buildBaseNetwork(dt);
     sim.addNetwork(base, /*take_ownership=*/true);
 
     for (int i = 1; i < pop_size; i++)
         sim.cloneNetwork(0);
 
-    // Aplicar una mutación distinta a cada individuo para que no sean idénticas
+    // Apply a different mutation to each individual so they are not identical
     for (int i = 0; i < pop_size; i++) {
         Individual ind = sim.getIndividual(i);
-        // Alterna tipo de neurona oculta según el índice
+        // Alternate hidden neuron type according to the index
         NeuronType t = (i % 2 == 0) ? NeuronType::FAST_SPIKING
                                      : NeuronType::CHATTERING;
-        ind.changeActivation(2, t);   // neurona oculta h1
+        ind.changeActivation(2, t);   // hidden neuron h1
     }
 
-    std::cout << "Población: " << sim.getNetworkCount() << " redes\n";
-    std::cout << "Hebras OpenMP disponibles: " << omp_get_max_threads() << "\n\n";
+    std::cout << "Population: " << sim.getNetworkCount() << " networks\n";
+    std::cout << "OpenMP threads available: " << omp_get_max_threads() << "\n\n";
 
     std::vector<double> inputs = {10.0, 10.0};
 
-    // ── Evaluación secuencial (referencia) ────────────────────────────────
+    // ── Sequential evaluation (reference) ──────────────────────────────────
     auto t0 = std::chrono::high_resolution_clock::now();
 
     std::vector<SimulationResult> seq_results(pop_size);
@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
     double seq_ms = std::chrono::duration<double, std::milli>(
         std::chrono::high_resolution_clock::now() - t0).count();
 
-    // ── Evaluación paralela ────────────────────────────────────────────────
+    // ── Parallel evaluation ────────────────────────────────────────────────
     sim.resetAll();
 
     auto t1 = std::chrono::high_resolution_clock::now();
@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
     double par_ms = std::chrono::duration<double, std::milli>(
         std::chrono::high_resolution_clock::now() - t1).count();
 
-    // ── Resultados ─────────────────────────────────────────────────────────
+    // ── Results ────────────────────────────────────────────────────────────────
     std::cout << "Red | Spikes (seq) | Spikes (par)\n";
     std::cout << "----+-------------+-------------\n";
     for (int i = 0; i < pop_size; i++) {
@@ -94,8 +94,8 @@ int main(int argc, char** argv) {
                   << "\n";
     }
 
-    std::cout << "\nTiempo secuencial: " << seq_ms << " ms\n";
-    std::cout << "Tiempo paralelo:   " << par_ms << " ms\n";
+    std::cout << "\nSequential time: " << seq_ms << " ms\n";
+    std::cout << "Parallel time:     " << par_ms << " ms\n";
     std::cout << "Speedup:           " << seq_ms / par_ms << "x\n";
 
     return 0;

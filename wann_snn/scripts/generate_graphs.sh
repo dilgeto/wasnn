@@ -1,39 +1,39 @@
 #!/usr/bin/env bash
-# generate_graphs.sh — genera las imágenes de graph.py (curvas de
-# entrenamiento, frente de Pareto, topología de la mejor red, población
-# final) para cada modelo listado en eval_results/{task}_best.csv (uno
-# por combinación encoder/decoder), y las organiza en graficos/<Tarea>/.
+# generate_graphs.sh — generates the images of graph.py (training
+# curves, Pareto front, topology of the best network, final
+# population) for each model listed in eval_results/{task}_best.csv (one
+# per encoder/decoder combination), and organises them in graficos/<Task>/.
 #
-# nInput/nOutput/encoder/decoder de cada modelo se leen de
-# screening_full/<run_key>/p3_configs/rank<NN>_seed<NN>.json; si un
-# hiperparámetro no está ahí (no fue sobreescrito), se usa el valor por
-# defecto de p/*.json.
+# nInput/nOutput/encoder/decoder of each model are read from
+# screening_full/<run_key>/p3_configs/rank<NN>_seed<NN>.json; if a
+# hyperparameter is not there (it was not overridden), the default value
+# of p/*.json is used.
 #
-# Para cada tarea procesada, además genera graficos/<Tarea>/phase3_summary_best.png
-# — comparación de las combinaciones encoder/decoder de esa tarea (mismo
-# estilo que plots/phase3_summary.png pero usando los valores de *_best.csv).
-# {task}_best.csv tiene una fila por (run_key, seed_idx) — hasta 11 filas por
-# combinación encoder/decoder. Por cada run_key se toma como "campeón" la fila
-# con mayor "reward", y su rank/seed_idx se usan para ubicar
-# log/full_p3_<run_key>/rank<NN>_seed<NN>_stats.out (curvas de entrenamiento,
-# Pareto, topología, población final). Cada caja de phase3_summary_best.png
-# son las 11 medias por semilla ("reward" de cada una de las filas de ese
-# run_key), no episodios individuales.
-# phase3_summary_best.png siempre incluye además una caja de referencia PPO
-# (episodios individuales del agente ANN nativo/PPO de cada tarea, leídos de
-# bootstrap_*/rewards.csv — ver PPO_REWARDS_CSV más abajo), a la izquierda de
-# las combinaciones SNN, sin participar del orden ni de la comparación de
-# "mejor config". Con --ann se puede agregar además un boxplot de referencia
-# DQN (valores tipeados a mano), que se muestra a la izquierda de todo.
+# For each processed task, it also generates graficos/<Task>/phase3_summary_best.png
+# — comparison of the encoder/decoder combinations of that task (same
+# style as plots/phase3_summary.png but using the values of *_best.csv).
+# {task}_best.csv has one row per (run_key, seed_idx) — up to 11 rows per
+# encoder/decoder combination. For each run_key the row with the highest "reward"
+# is taken as the "champion", and its rank/seed_idx are used to locate
+# log/full_p3_<run_key>/rank<NN>_seed<NN>_stats.out (training curves,
+# Pareto, topology, final population). Each box of phase3_summary_best.png
+# is the 11 per-seed means ("reward" of each of the rows of that
+# run_key), not individual episodes.
+# phase3_summary_best.png always also includes a PPO reference box
+# (individual episodes of each task's native ANN/PPO agent, read from
+# bootstrap_*/rewards.csv — see PPO_REWARDS_CSV below), to the left of
+# the SNN combinations, not taking part in the ordering or in the comparison of the
+# "best config". With --ann a reference DQN boxplot can also be added
+# (hand-typed values), shown at the far left.
 #
-# Uso:
-#   bash generate_graphs.sh                        # las 3 tareas
-#   bash generate_graphs.sh acrobot car             # solo estas tareas
+# Usage:
+#   bash generate_graphs.sh                        # the 3 tasks
+#   bash generate_graphs.sh acrobot car             # only these tasks
 #   bash generate_graphs.sh --ann acrobot:-90.1,-85.3,-97.2,-88.0,-91.5,-86.7,-93.4,-89.9,-84.2,-90.8
-#   VENV_PY=/otra/ruta/python3 bash generate_graphs.sh
+#   VENV_PY=/other/path/python3 bash generate_graphs.sh
 #
-# Requiere: eval_p3_weights.py ya corrido (para tener *_best.csv) y un
-# intérprete con matplotlib + graphviz (python) + pandas/numpy/scipy instalados.
+# Requires: eval_p3_weights.py already run (to have *_best.csv) and an
+# interpreter with matplotlib + graphviz (python) + pandas/numpy/scipy installed.
 
 set -euo pipefail
 
@@ -49,9 +49,9 @@ ALL_TASKS=(
     "car:Racing Car:p/car_snn.json"
 )
 
-# task_key -> rewards.csv de bootstrap_compare_*.py con la referencia PPO
-# (columna "agent"=="ann", 100 episodios). Se agrega automáticamente como
-# caja de referencia en phase3_summary_best.png de cada tarea.
+# task_key -> rewards.csv of bootstrap_compare_*.py with the PPO reference
+# (column "agent"=="ann", 100 episodes). It is automatically added as a
+# reference box in the phase3_summary_best.png of each task.
 declare -A PPO_REWARDS_CSV=(
     [acrobot]="bootstrap_acrobot_ppo_experiment/rewards.csv"
     [mountain_car]="bootstrap_mountain_car/rewards.csv"
@@ -79,12 +79,12 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -*)
-            echo "ERROR: flag desconocida '$1' (¿quisiste decir --ann?)" >&2
+            echo "ERROR: unknown flag '$1' (did you mean --ann?)" >&2
             exit 1
             ;;
         *)
             if ! is_valid_task "$1"; then
-                echo "ERROR: tarea desconocida '$1' (válidas: ${VALID_TASKS[*]})" >&2
+                echo "ERROR: unknown task '$1' (valid: ${VALID_TASKS[*]})" >&2
                 exit 1
             fi
             selected+=("$1")
@@ -111,7 +111,7 @@ for entry in "${ALL_TASKS[@]}"; do
 
     best_csv="${BEST_DIR}/${task_key}_best.csv"
     if [[ ! -f "$best_csv" ]]; then
-        echo "[$task_key] no existe $best_csv, se omite."
+        echo "[$task_key] $best_csv does not exist, skipping."
         continue
     fi
 
@@ -121,17 +121,17 @@ for entry in "${ALL_TASKS[@]}"; do
 
     task_accum="$(mktemp)"
 
-    # Por cada run_key en {task}_best.csv (hasta 11 filas, una por seed_idx),
-    # se toma como "campeón" la fila de mayor "reward" y se emite su
-    # rank/seed_idx junto con las 11 medias por semilla (columna "reward" de
-    # todas sus filas), para usar como datos de la caja en phase3_summary_best.png.
+    # For each run_key in {task}_best.csv (up to 11 rows, one per seed_idx),
+    # the row with the highest "reward" is taken as the "champion" and its
+    # rank/seed_idx is emitted together with the 11 per-seed means ("reward" column of
+    # all its rows), to use as the data of the box in phase3_summary_best.png.
     while IFS=$'\t' read -r run_key rank seed_idx seed_means; do
         rank_p=$(printf "%02d" "$rank")
         seed_p=$(printf "%02d" "$seed_idx")
         prefix="log/full_p3_${run_key}/rank${rank_p}_seed${seed_p}"
 
         if [[ ! -f "${prefix}_stats.out" ]]; then
-            echo "  [SKIP] no existe ${prefix}_stats.out"
+            echo "  [SKIP] ${prefix}_stats.out does not exist"
             continue
         fi
 
@@ -166,7 +166,7 @@ print(f"{n_input}\t{n_output}\t{title}\t{enc_dec}")
 PY
 )"
 
-        echo "  [$run_key rank=$rank_p seed=$seed_p (campeón)] nInput=$n_input nOutput=$n_output title=\"$title\""
+        echo "  [$run_key rank=$rank_p seed=$seed_p (champion)] nInput=$n_input nOutput=$n_output title=\"$title\""
 
         "$VENV_PY" "$SCRIPTS/graph.py" --prefix "$prefix" \
             --nInput "$n_input" --nOutput "$n_output" \
@@ -180,8 +180,8 @@ PY
             fi
         done
 
-        # Curvas de entrenamiento promediadas sobre las 11 semillas de esta
-        # misma configuración ganadora (mismo run_key + rank del campeón).
+        # Training curves averaged over the 11 seeds of this
+        # same winning configuration (same run_key + rank of the champion).
         "$VENV_PY" "$SCRIPTS/graph_mean_training.py" --run-key "$run_key" --rank "$rank" \
             --title "$title" --out "${out_dir}/${base_name}_mean_training.png"
 
@@ -206,7 +206,7 @@ PY
         summary_path="${out_dir}/phase3_summary_best.png"
         ppo_csv="${PPO_REWARDS_CSV[$task_key]:-}"
         if [[ -n "$ppo_csv" && ! -f "$ppo_csv" ]]; then
-            echo "  [aviso] no existe $ppo_csv, se omite caja PPO"
+            echo "  [warning] $ppo_csv does not exist, skipping the PPO box"
             ppo_csv=""
         fi
         "$VENV_PY" - "$task_accum" "$summary_path" "$display_name" \
@@ -232,9 +232,9 @@ labels = [r[0] for r in records]
 data   = [r[1] for r in records]
 colors = ["#d62728" if i == 0 else "#4C72B0" for i in range(len(records))]
 
-# Cajas de referencia (ANN convencional), siempre a la izquierda de las
-# combinaciones SNN, en el orden DQN (manual, --ann) y luego PPO (automático,
-# leído de bootstrap_*/rewards.csv).
+# Reference boxes (conventional ANN), always to the left of the
+# SNN combinations, in the order DQN (manual, --ann) and then PPO (automatic,
+# read from bootstrap_*/rewards.csv).
 ref_labels, ref_data, ref_colors = [], [], []
 if ann_values_arg != "":
     ref_labels.append("DQN")
@@ -264,14 +264,14 @@ for patch, color in zip(bp["boxes"], colors):
 
 ax.set_xticks(x)
 ax.set_xticklabels(labels, rotation=30, ha="right")
-ax.set_title(f"{display_name} — mejor config validada por combinación", fontweight="bold")
-ax.set_ylabel("Reward Gymnasiun (mejor rank, Phase 3)", fontsize=13)
+ax.set_title(f"{display_name} — best validated config per combination", fontweight="bold")
+ax.set_ylabel("Gymnasium reward (best rank, Phase 3)", fontsize=13)
 
 ylim  = ax.get_ylim()
 rng   = ylim[1] - ylim[0]
 label_off = rng * 0.02
-# Reservar espacio arriba para que las etiquetas de texto no queden
-# cortadas por el borde superior del gráfico.
+# Reserve space at the top so that the text labels are not
+# cut off by the upper edge of the plot.
 top_needed = max(max(vals) for vals in data) + label_off + rng * 0.08
 ax.set_ylim(ylim[0], max(ylim[1], top_needed))
 
@@ -290,4 +290,4 @@ PY
 done
 
 echo
-echo "Listo. Imágenes en ${OUT_ROOT}/"
+echo "Done. Images in ${OUT_ROOT}/"

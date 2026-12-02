@@ -1,21 +1,21 @@
-"""Cuantiza (por redondeo) los pesos de las redes entrenadas y mide cuánto empeoran.
+"""Quantizes (by rounding) the weights of the trained networks and measures how much they degrade.
 
-Esquema por defecto `odin`: 3 bits de magnitud (0..7) + signo, como las sinapsis de ODIN (sgrl/quantize.py).
-Para cada corrida de validación (`<tarea>-p3-rank<k>-s<semilla>`) y cada anchura de bits se crea una red
-NUEVA en `<out>/<esquema>/<carpeta de runs>/<corrida>/w<bits>/` (final.pt + config.json + quant.json) y se evalúa
-con la política determinista. Las corridas originales sólo se leen, nunca se modifican. Además de las filas
-cuantizadas hay una fila `bits=32` con la red original, evaluada con los mismos episodios, para comparar
-por pares (misma semilla de entrenamiento, mismos estados iniciales).
+Default scheme `odin`: 3 magnitude bits (0..7) + sign, like ODIN's synapses (sgrl/quantize.py).
+For each validation run (`<task>-p3-rank<k>-s<seed>`) and each bit width a NEW network is created
+in `<out>/<scheme>/<runs folder>/<run>/w<bits>/` (final.pt + config.json + quant.json) and evaluated
+with the deterministic policy. The original runs are only read, never modified. In addition to the quantized
+rows there is a `bits=32` row with the original network, evaluated with the same episodes, to compare
+pairwise (same training seed, same initial states).
 
-    python scripts/quantize_eval.py --jobs 10                                  # ODIN, 3 bits, todas las corridas
-    python scripts/quantize_eval.py --scheme symmetric --bits 8 6 5 4 3 2        # barrido de bits con signo
-    python scripts/quantize_eval.py --runs-dir runs_default --jobs 10            # modelos 64x64
-    python scripts/quantize_eval.py --runs-dir runs --task acrobot --model rank0  # un subconjunto
-    python scripts/quantize_eval.py --summary-only                               # rehace el resumen desde el CSV
+    python scripts/quantize_eval.py --jobs 10                                  # ODIN, 3 bits, all runs
+    python scripts/quantize_eval.py --scheme symmetric --bits 8 6 5 4 3 2        # signed bit sweep
+    python scripts/quantize_eval.py --runs-dir runs_default --jobs 10            # 64x64 models
+    python scripts/quantize_eval.py --runs-dir runs --task acrobot --model rank0  # a subset
+    python scripts/quantize_eval.py --summary-only                               # rebuilds the summary from the CSV
 
-Escribe `<out>/<esquema>/quantization.csv` (una fila por red y bits) y `<out>/<esquema>/summary.csv` (agregado
-entre semillas). `--episodes` y la semilla de evaluación (`semilla de entrenamiento +
-20000`, la de `final_eval.json`) hacen que con `--episodes 20` la fila bits=32 reproduzca final_eval.json.
+Writes `<out>/<scheme>/quantization.csv` (one row per network and bits) and `<out>/<scheme>/summary.csv` (aggregated
+across seeds). `--episodes` and the evaluation seed (`training seed +
+20000`, the one of `final_eval.json`) make it so that with `--episodes 20` the bits=32 row reproduces final_eval.json.
 """
 import argparse
 import csv
@@ -33,7 +33,7 @@ from sgrl.checkpoint import load
 from sgrl.ppo import evaluate
 from sgrl.quantize import SCHEMES, quantize_actor, weight_rmse
 
-# <tarea>-<modelo>-s<semilla>: runs/ y runs_neuronas/ -> modelo `rank<k>` (p3-rank<k>); runs_default/ (64x64) -> `t<trial>` (f2-t<n>)
+# <task>-<model>-s<seed>: runs/ and runs_neuronas/ -> model `rank<k>` (p3-rank<k>); runs_default/ (64x64) -> `t<trial>` (f2-t<n>)
 RUN_RE = re.compile(r"^(?P<task>.+?)-(?:p3-(?P<rank>rank\d+)|f2-(?P<trial>t\d+))-s(?P<seed>\d+)$")
 FLOAT_BITS = 32
 COLUMNS = ["family", "task", "model", "seed", "bits", "weight_rmse", "odin_neurons", "return_mean", "return_std", "length_mean"]
@@ -54,11 +54,11 @@ def discover(runs_dirs, task=None, model=None):
 
 
 def quantize_run(job):
-    """Una corrida -> filas (original + una por anchura de bits). Cada anchura parte del checkpoint original."""
+    """One run -> rows (original + one per bit width). Each width starts from the original checkpoint."""
     runs_dir, name, task, model, seed, bits_list, episodes, out, include_bias, device, scheme = job
     torch.set_num_threads(1)
     src = runs_dir / name
-    eval_seed = seed + 20_000  # la de final_eval.json
+    eval_seed = seed + 20_000  # the one of final_eval.json
 
     def row(agent, norm, env_name, bits, rmse, odin=0):
         ev = evaluate(agent, env_name, norm, episodes, eval_seed, torch.device(device))
@@ -68,29 +68,29 @@ def quantize_run(job):
     agent, norm, env_name = load(src / "final.pt", device)
     rows = [row(agent, norm, env_name, FLOAT_BITS, 0.0)]
     for bits in bits_list:
-        agent, norm, env_name = load(src / "final.pt", device)  # copia fresca en memoria
+        agent, norm, env_name = load(src / "final.pt", device)  # fresh in-memory copy
         info = quantize_actor(agent.actor, bits, include_bias, scheme)
-        dst = out / runs_dir.name / name / f"w{bits}"  # `out` ya incluye el esquema
+        dst = out / runs_dir.name / name / f"w{bits}"  # `out` already includes the scheme
         dst.mkdir(parents=True, exist_ok=True)
         ck = torch.load(src / "final.pt", map_location="cpu", weights_only=False)
         ck["agent"] = agent.state_dict()
         ck["quant"] = {"bits": bits, "scheme": scheme, "granularity": "per-layer", "include_bias": include_bias,
                        "source": str(src / "final.pt")}
         torch.save(ck, dst / "final.pt")
-        shutil.copy(src / "config.json", dst / "config.json")  # `load` lee de aquí el normalizador
+        shutil.copy(src / "config.json", dst / "config.json")  # `load` reads the normaliser from here
         rmse = weight_rmse(info)
         twins = sum(v.get("dale_twins", 0) for v in info.values())
-        # neuronas físicas de ODIN: entradas + todas las capas + una gemela por neurona presináptica de signo mixto
+        # physical ODIN neurons: inputs + all layers + one twin per presynaptic neuron of mixed sign
         odin_neurons = agent.actor.fcs[0].in_features + sum(m.out_features for m in (*agent.actor.fcs, agent.actor.out)) + twins
         (dst / "quant.json").write_text(json.dumps({**ck["quant"], "weight_rmse": rmse, "dale_twins": twins,
                                                     "odin_neurons": odin_neurons, "tensors": info}, indent=2))
-        agent, norm, env_name = load(dst / "final.pt", device)  # se evalúa lo guardado, no lo de memoria
+        agent, norm, env_name = load(dst / "final.pt", device)  # evaluates what was saved, not what is in memory
         rows.append(row(agent, norm, env_name, bits, rmse, odin_neurons))
     return rows
 
 
 def summarize(rows):
-    """Agrega entre semillas de entrenamiento por (familia, tarea, modelo, bits); delta = cuantizada - original, por pares."""
+    """Aggregates across training seeds by (family, task, model, bits); delta = quantized - original, pairwise."""
     base = {(r["family"], r["task"], r["model"], r["seed"]): r["return_mean"] for r in rows if r["bits"] == FLOAT_BITS}
     groups = {}
     for r in rows:
@@ -104,12 +104,12 @@ def summarize(rows):
                         return_min=ret.min(), return_max=ret.max(), delta_mean=delta.mean(), delta_median=np.median(delta),
                         n_worse=int((delta < 0).sum()), weight_rmse=np.mean([r["weight_rmse"] for r in rs]),
                         odin_neurons_max=int(max(r["odin_neurons"] for r in rs)),
-                        n_over_256=sum(r["odin_neurons"] > 256 for r in rs)))  # redes que no caben en el chip
+                        n_over_256=sum(r["odin_neurons"] > 256 for r in rs)))  # networks that do not fit on the chip
     return out
 
 
 def read_rows(path):
-    """CSV -> filas tipadas. Acepta el formato antiguo (columna `rank` numérica en lugar de `model`)."""
+    """CSV -> typed rows. Accepts the old format (numeric `rank` column instead of `model`)."""
     rows = []
     for r in csv.DictReader(open(path)):
         r["model"] = r.get("model") or f"rank{r['rank']}"
@@ -126,7 +126,7 @@ def write_csv(path, rows, cols):
 
 
 def print_summary(summary):
-    print(f"\n{'familia':14s} {'tarea':11s} {'modelo':7s} bits  n | {'retorno medio ± std(semillas)':>31s} | {'mediana':>8s} {'Δ medio':>9s} {'Δ mediana':>9s} peor")
+    print(f"\n{'family':14s} {'task':11s} {'model':7s} bits  n | {'mean return ± std(seeds)':>31s} | {'median':>8s} {'Δ mean':>9s} {'Δ median':>9s} worst")
     for s in summary:
         b = "float" if s["bits"] == FLOAT_BITS else f"{s['bits']:5d}"
         print(f"{s['family']:14s} {s['task']:11s} {s['model']:7s} {b:>5s} {s['n_seeds']:2d} | "
@@ -136,14 +136,14 @@ def print_summary(summary):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs-dir", nargs="+", default=["runs", "runs_neuronas"], help="carpetas con las corridas de validación")
+    ap.add_argument("--runs-dir", nargs="+", default=["runs", "runs_neuronas"], help="folders with the validation runs")
     ap.add_argument("--out", type=Path, default=Path("runs_quant"))
-    ap.add_argument("--scheme", choices=SCHEMES, default="odin", help="odin: --bits son bits de magnitud (signo aparte)")
+    ap.add_argument("--scheme", choices=SCHEMES, default="odin", help="odin: --bits are magnitude bits (sign separate)")
     ap.add_argument("--bits", type=int, nargs="+", default=None, help="def.: 3 (odin) o 8 6 5 4 3 2 (symmetric)")
-    ap.add_argument("--episodes", type=int, default=100, help="episodios por red y anchura de bits")
-    ap.add_argument("--task", default=None, help="sólo esta tarea (acrobot, car, disc_mc; carrace y mountaincar en runs_default)")
-    ap.add_argument("--model", default=None, help="sólo este modelo (rank0, rank1... en runs/; t0, t13... en runs_default/)")
-    ap.add_argument("--include-bias", action="store_true", help="cuantizar también los sesgos (def.: digitales, en float)")
+    ap.add_argument("--episodes", type=int, default=100, help="episodes per network and bit width")
+    ap.add_argument("--task", default=None, help="only this task (acrobot, car, disc_mc; carrace and mountaincar in runs_default)")
+    ap.add_argument("--model", default=None, help="only this model (rank0, rank1... in runs/; t0, t13... in runs_default/)")
+    ap.add_argument("--include-bias", action="store_true", help="also quantize the biases (default: digital, in float)")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--summary-only", action="store_true")
@@ -158,15 +158,15 @@ def main(argv=None):
     else:
         runs = discover(a.runs_dir, a.task, a.model)
         if not runs:
-            sys.exit("no hay corridas que cuantizar")
-        print(f"{len(runs)} redes x bits {a.bits} ({a.scheme}) -> {a.out}/", file=sys.stderr)
+            sys.exit("no runs to quantize")
+        print(f"{len(runs)} networks x bits {a.bits} ({a.scheme}) -> {a.out}/", file=sys.stderr)
         jobs = [(d, n, t, k, s, a.bits, a.episodes, a.out, a.include_bias, a.device, a.scheme) for d, n, t, k, s in runs]
         rows = []
         with ProcessPoolExecutor(min(a.jobs, len(jobs))) as ex:
             for i, rs in enumerate(ex.map(quantize_run, jobs), 1):
                 rows += rs
                 print(f"[{i}/{len(jobs)}] {rs[0]['family']}/{jobs[i-1][1]}", file=sys.stderr, flush=True)
-        if csv_path.exists():  # conserva lo ya calculado de otras corridas (las nuevas reemplazan a las mismas redes)
+        if csv_path.exists():  # keeps what was already computed from other runs (the new ones replace the same networks)
             new = {(r["family"], r["task"], r["model"], r["seed"], r["bits"]) for r in rows}
             rows = [r for r in read_rows(csv_path) if (r["family"], r["task"], r["model"], r["seed"], r["bits"]) not in new] + rows
         write_csv(csv_path, rows, COLUMNS)

@@ -107,11 +107,11 @@ NeuronType SnnCarTask::wannActToNeuronType(int actId) {
         case 5:  return NeuronType::INTRINSICALLY_BURSTING;
         case 6:  return NeuronType::RESONATOR;
 
-        // Izhikevich (2004) Fig. 1 — 20 patrones de disparo (RESONATOR ya
-        // cubre el patrón "Resonator" con case 6). 15/17/20 son físicamente
-        // idénticos a 7/13/18 respectivamente (mismos a,b,c,d) — se
-        // mapean igual por completitud, pero ann_actRange los deja afuera
-        // para no gastar probabilidad de mutación en gemelos redundantes.
+        // Izhikevich (2004) Fig. 1 — 20 firing patterns (RESONATOR already
+        // covers the "Resonator" pattern with case 6). 15/17/20 are physically
+        // identical to 7/13/18 respectively (same a,b,c,d) — they are
+        // mapped the same for completeness, but ann_actRange leaves them out
+        // so as not to waste mutation probability on redundant twins.
         case 7:  return NeuronType::TONIC_SPIKING;
         case 8:  return NeuronType::PHASIC_SPIKING;
         case 9:  return NeuronType::TONIC_BURSTING;
@@ -645,7 +645,7 @@ void SnnCarTask::exportTrajectory(const std::vector<double>& wVec,
         if (rlt::terminated(device, env, params, state, rng)) break;
     }
 
-    std::cout << "Trayectoria guardada en: " << outFile << '\n';
+    std::cout << "Trajectory saved to: " << outFile << '\n';
 }
 
 } // namespace wann

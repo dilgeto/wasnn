@@ -141,14 +141,14 @@ def validate_task_files(task: str, executable: str, base_config: str) -> None:
         if other_task == task:
             continue
         if executable == other_td["executable"]:
-            print(f"ERROR: --task {task} pero el ejecutable resuelto "
-                  f"({executable}) es el default de '{other_task}'. "
-                  f"¿--exe copiado de otra tarea?", file=sys.stderr)
+            print(f"ERROR: --task {task} but the resolved executable "
+                  f"({executable}) is the default of '{other_task}'. "
+                  f"--exe copied from another task?", file=sys.stderr)
             sys.exit(1)
         if base_config == other_td["base_config"]:
-            print(f"ERROR: --task {task} pero el config resuelto "
-                  f"({base_config}) es el default de '{other_task}'. "
-                  f"¿--base copiado de otra tarea?", file=sys.stderr)
+            print(f"ERROR: --task {task} but the resolved config "
+                  f"({base_config}) is the default of '{other_task}'. "
+                  f"--base copied from another task?", file=sys.stderr)
             sys.exit(1)
 
 # ── Initial search space (9 hyperparameters) ──────────────────────────────────
@@ -347,7 +347,7 @@ def _read_peak(path: Path) -> float | None:
     df = _load_stats(path)
     if df is None:
         return None
-    val = df["fitTop"].iloc[-1]   # media sobre pesos del mejor individuo al final
+    val = df["fitTop"].iloc[-1]   # mean over weights of the best individual at the end
     return float(val) if pd.notna(val) else None
 
 
@@ -447,7 +447,7 @@ def _make_objective(
 
         if proc.returncode != 0:
             err_text = err_path.read_text(errors="replace").strip()
-            snippet  = err_text[-2000:] if err_text else "(stderr vacío)"
+            snippet  = err_text[-2000:] if err_text else "(stderr empty)"
             raise optuna.exceptions.OptunaError(
                 f"non-zero exit ({proc.returncode}); see {err_path}\n{snippet}")
 

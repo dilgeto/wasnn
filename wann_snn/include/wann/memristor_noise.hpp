@@ -1,47 +1,47 @@
 // memristor_noise.hpp
-// Modelo de ruido de memristores para evaluar redes (p. ej. WANN) en C++17.
+// Memristor noise model to evaluate networks (e.g. WANN) in C++17.
 //
-// Dos fuentes de ruido, con distinta naturaleza temporal:
-//   1) Ruido de ESCRITURA (programación): se muestrea UNA vez por "chip cargado"
-//      y queda fijo durante toda la inferencia.
-//   2) Ruido de LECTURA: se re-muestrea en CADA inferencia (cada lectura del dispositivo).
+// Two noise sources, with different temporal nature:
+//   1) WRITE (programming) noise: sampled ONCE per "loaded chip"
+//      and stays fixed during the whole inference.
+//   2) READ noise: re-sampled at EVERY inference (every read of the device).
 //
-// Mapeo de pesos con par diferencial: w = (G+ - G-) * (w_max / g_max).
+// Weight mapping with a differential pair: w = (G+ - G-) * (w_max / g_max).
 //
-// Este archivo tiene cuatro modelos independientes:
-//   - DeviceModel / NoisyCrossbar: modelo simple de dos coeficientes (placeholder original,
-//     útil para barridos de sensibilidad genéricos; sus coeficientes NO están calibrados
-//     contra ningún dispositivo real — ver TODO).
-//   - PCMDeviceModel / PCMNoisyCrossbar: puerto literal de
-//     `aihwkit.inference.noise.pcm.PCMLikeNoiseModel` (IBM aihwkit, licencia MIT),
-//     ajustado a mediciones reales de PCM — Nandakumar et al., ICECS (2019). Incluye
-//     ruido de programación, deriva (drift) por ley de potencia y ruido de lectura
-//     acumulado (1/f).
-//   - ReRamWan2022DeviceModel / ReRamWan2022NoisyCrossbar: puerto literal de
-//     `aihwkit.inference.noise.reram.ReRamWan2022NoiseModel` (misma librería/licencia),
-//     ajustado a datos publicados por Wan et al., Nature (2022) para ReRAM — sin ley de
-//     deriva continua, solo tres instantes de tiempo medidos (1 s / 1 día / 2 días).
-//   - ReRamCMODeviceModel / ReRamCMONoisyCrossbar: puerto literal de
-//     `aihwkit.inference.noise.reram.ReRamCMONoiseModel` (misma librería/licencia),
-//     ajustado a dispositivos ReRAM filamentarios CMO/HfOx (Falcone et al., IBM Research
-//     Europa-Zúrich). A diferencia de los otros dos: SÍ tiene deriva continua en log(t)
-//     (como PCM), pero `g_max`/`g_min` no tienen valor por defecto en aihwkit (hay que
-//     fijarlos con mediciones propias) y el polinomio de programación no se normaliza por
-//     g_max — ver las notas junto a la struct.
+// This file has four independent models:
+//   - DeviceModel / NoisyCrossbar: simple two-coefficient model (original placeholder,
+//     useful for generic sensitivity sweeps; its coefficients are NOT calibrated
+//     against any real device — see TODO).
+//   - PCMDeviceModel / PCMNoisyCrossbar: literal port of
+//     `aihwkit.inference.noise.pcm.PCMLikeNoiseModel` (IBM aihwkit, MIT license),
+//     fitted to real PCM measurements — Nandakumar et al., ICECS (2019). It includes
+//     programming noise, power-law drift and accumulated
+//     read noise (1/f).
+//   - ReRamWan2022DeviceModel / ReRamWan2022NoisyCrossbar: literal port of
+//     `aihwkit.inference.noise.reram.ReRamWan2022NoiseModel` (same library/license),
+//     fitted to data published by Wan et al., Nature (2022) for ReRAM — no continuous
+//     drift law, only three measured time instants (1 s / 1 day / 2 days).
+//   - ReRamCMODeviceModel / ReRamCMONoisyCrossbar: literal port of
+//     `aihwkit.inference.noise.reram.ReRamCMONoiseModel` (same library/license),
+//     fitted to filamentary CMO/HfOx ReRAM devices (Falcone et al., IBM Research
+//     Europe-Zurich). Unlike the other two: it DOES have continuous drift in log(t)
+//     (like PCM), but `g_max`/`g_min` have no default value in aihwkit (they must be
+//     set with your own measurements) and the programming polynomial is not normalised by
+//     g_max — see the notes next to the struct.
 //
-// Fuente de los modelos portados (verificada línea a línea contra el código fuente,
-// revisión "master" leída el 2026-10-08/2026-10-14):
+// Source of the ported models (verified line by line against the source code,
+// "master" revision read on 2026-10-08/2026-10-14):
 //   https://github.com/IBM/aihwkit/blob/master/src/aihwkit/inference/noise/pcm.py
 //   https://github.com/IBM/aihwkit/blob/master/src/aihwkit/inference/noise/reram.py
 //   https://github.com/IBM/aihwkit/blob/master/src/aihwkit/inference/noise/base.py
-// aihwkit es MIT license (IBM); este puerto reimplementa solo las fórmulas escalares
-// (sin Tensor/batch, sin PyTorch) para encajar con el resto de este header.
+// aihwkit is MIT licensed (IBM); this port reimplements only the scalar formulas
+// (no Tensor/batch, no PyTorch) to fit with the rest of this header.
 //
-// TODO: los coeficientes de DeviceModel (el modelo simple) son PLACEHOLDERS. Los de
-//       PCMDeviceModel/ReRamWan2022DeviceModel/ReRamCMODeviceModel SÍ están ajustados a
-//       dispositivos reales (ver las citas arriba), pero siguen siendo genéricos de la
-//       literatura, no calibrados al chip/dispositivo específico de este proyecto —
-//       reemplazar si se dispone de esas mediciones.
+// TODO: the coefficients of DeviceModel (the simple model) are PLACEHOLDERS. Those of
+//       PCMDeviceModel/ReRamWan2022DeviceModel/ReRamCMODeviceModel ARE fitted to
+//       real devices (see the citations above), but they are still generic ones from the
+//       literature, not calibrated to this project's specific chip/device —
+//       replace them if those measurements are available.
 
 #pragma once
 #include <algorithm>
@@ -54,12 +54,12 @@
 
 namespace memnoise {
 
-// Niveles finitos de conductancia: un dispositivo real solo puede asentarse en uno
-// de N estados distinguibles entre 0 y g_max (resolución finita de programación/
-// verificación), no en cualquier valor continuo. n_levels <= 1 = sin cuantizar
-// (comportamiento de siempre, preservado exactamente). Se aplica solo al estado
-// YA ESCRITO (en program(), después del ruido de programación) — no en cada
-// lectura, que sigue siendo una medición continua de ese estado físico fijo.
+// Finite conductance levels: a real device can only settle in one
+// of N distinguishable states between 0 and g_max (finite programming/
+// verification resolution), not at any continuous value. n_levels <= 1 = not
+// quantized (the usual behaviour, preserved exactly). It is applied only to the
+// ALREADY WRITTEN state (in program(), after the programming noise) — not at each
+// read, which is still a continuous measurement of that fixed physical state.
 namespace detail {
 inline double quantizeConductance(double g, double g_max, int n_levels) {
     if (n_levels <= 1) return g;
@@ -69,18 +69,18 @@ inline double quantizeConductance(double g, double g_max, int n_levels) {
 }  // namespace detail
 
 struct DeviceModel {
-    double g_max = 1.0;                 // conductancia máxima (unidad arbitraria, p. ej. µS)
+    double g_max = 1.0;                 // maximum conductance (arbitrary unit, e.g. µS)
 
-    // sigma_prog(g) = g_max * max(c0 + c1*u + c2*u^2, 0),  u = g / g_max  (dependiente del estado)
+    // sigma_prog(g) = g_max * max(c0 + c1*u + c2*u^2, 0),  u = g / g_max  (state-dependent)
     double c0 = 0.03, c1 = 0.0, c2 = 0.0;
 
     // sigma_read(g) = g_max * r0 * u^read_exp
-    //   read_exp = 0   -> ruido constante
-    //   read_exp = 0.5 -> dependencia ~sqrt(g)
+    //   read_exp = 0   -> constant noise
+    //   read_exp = 0.5 -> ~sqrt(g) dependence
     double r0 = 0.01;
     double read_exp = 0.5;
 
-    // Niveles de conductancia distinguibles al programar (<=1 = continuo).
+    // Distinguishable conductance levels when programming (<=1 = continuous).
     int n_levels = 0;
 
     double sigma_prog(double g) const {
@@ -95,7 +95,7 @@ struct DeviceModel {
 
 class NoisyCrossbar {
 public:
-    // weights: pesos lógicos (una entrada por conexión activa). w_max: |w| que mapea a g_max.
+    // weights: logical weights (one entry per active connection). w_max: |w| that maps to g_max.
     NoisyCrossbar(std::vector<double> weights, double w_max, DeviceModel dev)
         : dev_(dev), w_max_(w_max), n_(weights.size()),
           g_target_pos_(n_), g_target_neg_(n_), g_prog_pos_(n_), g_prog_neg_(n_) {
@@ -108,7 +108,7 @@ public:
         g_prog_neg_ = g_target_neg_;
     }
 
-    // (1) Ruido de carga: llamar UNA vez por instancia de chip simulada.
+    // (1) Load noise: call ONCE per simulated chip instance.
     template <class RNG>
     void program(RNG& rng) {
         std::normal_distribution<double> Z(0.0, 1.0);
@@ -122,7 +122,7 @@ public:
         }
     }
 
-    // (2) Ruido de lectura: llamar en CADA inferencia. Devuelve los pesos efectivos.
+    // (2) Read noise: call at EVERY inference. Returns the effective weights.
     template <class RNG>
     void read_weights(RNG& rng, std::vector<double>& out) const {
         out.resize(n_);
@@ -145,15 +145,15 @@ private:
 };
 
 // ===========================================================================
-// Puerto de aihwkit: ruido de programación polinómico compartido
+// Port from aihwkit: shared polynomial programming noise
 // ===========================================================================
 //
-// Tanto PCMLikeNoiseModel.apply_programming_noise_to_conductance como
-// ReRamWan2022NoiseModel._apply_poly en aihwkit implementan exactamente el mismo cuerpo
-// (están duplicados en el Python original, no comparten función): un polinomio en
-// potencias ascendentes de u = g_target/g_max, reescalado por g_max/g_max_ref, usado como
-// desviación estándar de un ruido gaussiano aditivo sobre g_target, recortado a >= 0 (sin
-// cota superior — así está en aihwkit, no es un descuido de este puerto).
+// Both PCMLikeNoiseModel.apply_programming_noise_to_conductance and
+// ReRamWan2022NoiseModel._apply_poly in aihwkit implement exactly the same body
+// (they are duplicated in the original Python, they do not share a function): a polynomial in
+// ascending powers of u = g_target/g_max, rescaled by g_max/g_max_ref, used as the
+// standard deviation of additive Gaussian noise on g_target, clipped to >= 0 (with no
+// upper bound — that is how it is in aihwkit, it is not an oversight of this port).
 namespace detail {
 
 template <class RNG>
@@ -174,38 +174,38 @@ double applyPolyProgrammingNoise(double g_target, const std::vector<double>& coe
 }  // namespace detail
 
 // ===========================================================================
-// Puerto de PCMLikeNoiseModel (aihwkit.inference.noise.pcm), ajustado a PCM real —
+// Port of PCMLikeNoiseModel (aihwkit.inference.noise.pcm), fitted to real PCM —
 // Nandakumar et al., ICECS (2019): https://ieeexplore.ieee.org/abstract/document/8964852
 // ===========================================================================
 struct PCMDeviceModel {
-    double g_max = 25.0;  // µS; |w_max| del genoma se mapea a este valor.
+    double g_max = 25.0;  // µS; the genome's |w_max| is mapped to this value.
 
-    // Coeficientes del polinomio de ruido de programación (ascendentes: c0 + c1*u + c2*u^2,
-    // u = g/g_max), ajustados por IBM a g_max de referencia = 25 µS.
+    // Coefficients of the programming-noise polynomial (ascending: c0 + c1*u + c2*u^2,
+    // u = g/g_max), fitted by IBM at a reference g_max = 25 µS.
     std::vector<double> prog_coeff = {0.26348, 1.9650, -1.1731};
     double prog_coeff_g_max_reference = 25.0;
     double prog_noise_scale = 1.0;
     double read_noise_scale = 1.0;
     double drift_scale = 1.0;
 
-    double t_read = 250.0e-9;  // s; parámetro del ajuste de ruido 1/f.
-    double t_0 = 20.0;         // s; "primer instante de lectura" del ajuste de deriva.
+    double t_read = 250.0e-9;  // s; parameter of the 1/f noise fit.
+    double t_0 = 20.0;         // s; "first read instant" of the drift fit.
 
-    // Niveles de conductancia distinguibles al programar (<=1 = continuo, por
-    // defecto — así venía el modelo original de aihwkit, que asume conductancia
-    // continua). No representa ningún dato de Nandakumar et al.; es un mecanismo
-    // adicional para estudiar el efecto de una resolución de programación finita.
+    // Distinguishable conductance levels when programming (<=1 = continuous, by
+    // default — that is how aihwkit's original model came, which assumes continuous
+    // conductance). It does not represent any data of Nandakumar et al.; it is an
+    // additional mechanism to study the effect of a finite programming resolution.
     int n_levels = 0;
 };
 
-// Mismo par diferencial (G+/G-) que NoisyCrossbar, pero con deriva (drift) por ley de
-// potencia y ruido de lectura acumulado dependiente del tiempo transcurrido desde la
-// programación (t_inference, en segundos). El coeficiente de deriva nu se sortea UNA vez
-// por rama en program() y se reutiliza en todas las lecturas de ese chip — igual que
-// aihwkit separa apply_programming_noise() (una vez) de apply_drift_noise() (por lectura):
-// la función de conveniencia apply_noise() de aihwkit, en cambio, vuelve a sortear nu en
-// cada llamada, y por tanto NO sirve para modelar un mismo chip leído varias veces (así lo
-// dice su propio docstring).
+// Same differential pair (G+/G-) as NoisyCrossbar, but with power-law drift and
+// accumulated read noise depending on the time elapsed since
+// programming (t_inference, in seconds). The drift coefficient nu is drawn ONCE
+// per branch in program() and reused in all reads of that chip — just as
+// aihwkit separates apply_programming_noise() (once) from apply_drift_noise() (per read):
+// aihwkit's convenience function apply_noise(), on the other hand, redraws nu on
+// every call, and therefore is NOT suitable for modelling one same chip read several times (its own
+// docstring says so).
 class PCMNoisyCrossbar {
 public:
     PCMNoisyCrossbar(std::vector<double> weights, double w_max, PCMDeviceModel dev)
@@ -221,7 +221,7 @@ public:
         g_prog_neg_ = g_target_neg_;
     }
 
-    // (1) Ruido de escritura + sorteo de nu (deriva): llamar UNA vez por chip simulado.
+    // (1) Write noise + draw of nu (drift): call ONCE per simulated chip.
     template <class RNG>
     void program(RNG& rng) {
         for (size_t i = 0; i < n_; ++i) {
@@ -231,16 +231,16 @@ public:
             g_prog_neg_[i] = detail::quantizeConductance(detail::applyPolyProgrammingNoise(
                 g_target_neg_[i], dev_.prog_coeff, dev_.g_max, dev_.prog_coeff_g_max_reference,
                 dev_.prog_noise_scale, rng), dev_.g_max, dev_.n_levels);
-            // nu se sortea a partir del target ORIGINAL (pre-ruido), igual que aihwkit
-            // (generate_drift_coefficients se llama con g_target, no con g_prog).
+            // nu is drawn from the ORIGINAL (pre-noise) target, as in aihwkit
+            // (generate_drift_coefficients is called with g_target, not with g_prog).
             nu_pos_[i] = sampleDriftNu(g_target_pos_[i], rng);
             nu_neg_[i] = sampleDriftNu(g_target_neg_[i], rng);
         }
     }
 
-    // (2) Deriva + ruido de lectura acumulado (1/f) a t_inference segundos de la
-    // programación. Llamar en CADA inferencia; nu es fijo, el ruido de lectura es nuevo
-    // cada vez.
+    // (2) Drift + accumulated read noise (1/f) at t_inference seconds after
+    // programming. Call at EVERY inference; nu is fixed, the read noise is new
+    // each time.
     template <class RNG>
     void read_weights(RNG& rng, double t_inference, std::vector<double>& out) const {
         out.resize(n_);
@@ -256,10 +256,10 @@ public:
 
 private:
     // generate_drift_coefficients: nu = |mu(u) + sigma(u)*Z|, u = |g_target|/g_max,
-    // con mu/sigma ajustados por tramos (en log(u)) y recortados a los rangos medidos.
+    // with mu/sigma fitted piecewise (in log(u)) and clipped to the measured ranges.
     template <class RNG>
     double sampleDriftNu(double g_target, RNG& rng) const {
-        constexpr double kZeroClip = 1e-7;  // evita log(0) cuando g_target == 0
+        constexpr double kZeroClip = 1e-7;  // avoids log(0) when g_target == 0
         const double g_rel = std::max(std::fabs(g_target) / dev_.g_max, kZeroClip);
         const double lg = std::log(g_rel);
         const double mu = std::clamp(-0.0155 * lg + 0.0244, 0.049, 0.1);
@@ -268,8 +268,8 @@ private:
         return dev_.drift_scale * std::fabs(mu + sig * Z(rng));
     }
 
-    // apply_drift_noise_to_conductance: deriva por ley de potencia desde g_prog, más ruido
-    // 1/f acumulado cuya varianza crece con log(tiempo transcurrido desde la programación).
+    // apply_drift_noise_to_conductance: power-law drift from g_prog, plus accumulated
+    // 1/f noise whose variance grows with log(time elapsed since programming).
     template <class RNG>
     double driftAndRead(double g_prog, double nu, double t_inference, RNG& rng) const {
         const double t = t_inference + dev_.t_0;
@@ -290,42 +290,42 @@ private:
 };
 
 // ===========================================================================
-// Puerto de ReRamWan2022NoiseModel (aihwkit.inference.noise.reram), ajustado a datos
-// publicados de ReRAM — Wan et al., Nature (2022): https://www.nature.com/articles/s41586-022-04992-8
+// Port of ReRamWan2022NoiseModel (aihwkit.inference.noise.reram), fitted to published
+// ReRAM data — Wan et al., Nature (2022): https://www.nature.com/articles/s41586-022-04992-8
 // ===========================================================================
 //
-// A diferencia de PCM, este modelo NO tiene una ley de deriva continua: los autores solo
-// disponían de mediciones en tres instantes fijos (1 s, 1 día, 2 días), cada uno con su
-// propio ajuste polinómico de 4º grado. read_weights() debe llamarse con t_inference
-// EXACTAMENTE igual a una de esas claves (igual que aihwkit, que lanza ArgumentError en
-// caso contrario) — no hay forma de interpolar a un instante intermedio con este modelo.
+// Unlike PCM, this model does NOT have a continuous drift law: the authors only
+// had measurements at three fixed instants (1 s, 1 day, 2 days), each with its
+// own 4th-degree polynomial fit. read_weights() must be called with t_inference
+// EXACTLY equal to one of those keys (like aihwkit, which raises ArgumentError
+// otherwise) — there is no way to interpolate to an intermediate instant with this model.
 //
-// Nota sobre un valor por defecto de aihwkit: su __init__, cuando no se pasa coeff_dic,
-// solo asigna el atributo `prog_coeff_g_max_reference = 40.0`, pero `_apply_poly` en
-// realidad lee `self.coeff_g_max_reference` (fijado antes a `self.g_max`, no a 40.0) —
-// un desajuste de nombres que, en la configuración por defecto de aihwkit, deja el
-// reescalado g_max/g_max_ref en 1.0 salvo que el g_max usado ya sea 40 µS o el usuario
-// pase coeff_g_max_reference=40.0 explícitamente. Aquí se corrige a propósito: g_max y
-// coeff_g_max_reference quedan en 40.0 por defecto (el valor de referencia real del
-// ajuste, según el propio docstring de aihwkit), para que el reescalado haga lo que el
-// paper documenta en vez de reproducir ese bug.
+// Note on a default value of aihwkit: its __init__, when coeff_dic is not passed,
+// only assigns the attribute `prog_coeff_g_max_reference = 40.0`, but `_apply_poly`
+// actually reads `self.coeff_g_max_reference` (previously set to `self.g_max`, not to 40.0) —
+// a name mismatch that, in aihwkit's default configuration, leaves the
+// g_max/g_max_ref rescaling at 1.0 unless the g_max used is already 40 µS or the user
+// passes coeff_g_max_reference=40.0 explicitly. Here it is deliberately fixed: g_max and
+// coeff_g_max_reference default to 40.0 (the real reference value of the
+// fit, according to aihwkit's own docstring), so that the rescaling does what the
+// paper documents instead of reproducing that bug.
 struct ReRamWan2022DeviceModel {
-    double g_max = 40.0;  // µS; |w_max| del genoma se mapea a este valor.
+    double g_max = 40.0;  // µS; the genome's |w_max| is mapped to this value.
     double coeff_g_max_reference = 40.0;
     double noise_scale = 1.0;
 
-    // Niveles de conductancia distinguibles al programar (<=1 = continuo, por
-    // defecto). No representa ningún dato de Wan et al.; mecanismo adicional
-    // para estudiar el efecto de una resolución de programación finita.
+    // Distinguishable conductance levels when programming (<=1 = continuous, by
+    // default). It does not represent any data of Wan et al.; an additional mechanism
+    // to study the effect of a finite programming resolution.
     int n_levels = 0;
 
-    // t_inference (s) -> coeficientes ascendentes [c0..c4] en µS (Wan et al., Nature 2022,
-    // fig. ajustada por IBM). std::map ordena por clave ascendente: program() usa siempre
-    // la clave más chica (igual que aihwkit: min(coeff_dic.keys())).
+    // t_inference (s) -> ascending coefficients [c0..c4] in µS (Wan et al., Nature 2022,
+    // fit by IBM). std::map sorts by ascending key: program() always uses
+    // the smallest key (like aihwkit: min(coeff_dic.keys())).
     std::map<double, std::vector<double>> coeff_dic = {
         {1.0, {0.348, 16.030, -43.853, 45.393, -16.815}},          // 1 s
-        {86400.0, {0.701, 22.086, -50.773, 47.095, -16.458}},      // 1 día
-        {172800.0, {0.782, 20.274, -43.507, 37.062, -11.934}},     // 2 días
+        {86400.0, {0.701, 22.086, -50.773, 47.095, -16.458}},      // 1 day
+        {172800.0, {0.782, 20.274, -43.507, 37.062, -11.934}},     // 2 days
     };
 };
 
@@ -336,7 +336,7 @@ public:
         : dev_(std::move(dev)), w_max_(w_max), n_(weights.size()),
           g_target_pos_(n_), g_target_neg_(n_), g_prog_pos_(n_), g_prog_neg_(n_) {
         if (dev_.coeff_dic.empty())
-            throw std::invalid_argument("ReRamWan2022NoisyCrossbar: coeff_dic vacío");
+            throw std::invalid_argument("ReRamWan2022NoisyCrossbar: empty coeff_dic");
         for (size_t i = 0; i < n_; ++i) {
             const double g = std::clamp(std::abs(weights[i]) / w_max_, 0.0, 1.0) * dev_.g_max;
             g_target_pos_[i] = weights[i] > 0 ? g : 0.0;
@@ -344,8 +344,8 @@ public:
         }
     }
 
-    // (1) Ruido de escritura: llamar UNA vez por chip simulado. Usa el polinomio de la
-    // clave de tiempo más baja de coeff_dic (típicamente "1 s"), igual que aihwkit.
+    // (1) Write noise: call ONCE per simulated chip. It uses the polynomial of the
+    // lowest time key of coeff_dic (typically "1 s"), like aihwkit.
     template <class RNG>
     void program(RNG& rng) {
         const auto& coeff0 = dev_.coeff_dic.begin()->second;
@@ -359,17 +359,17 @@ public:
         }
     }
 
-    // (2) Conductancia "a t_inference segundos": re-aplica el polinomio de ruido de la
-    // clave de tiempo pedida sobre g_prog (el valor YA escrito en program(), no el target
-    // original) — así lo hace aihwkit: no hay una trayectoria desde g_prog, cada instante
-    // medido tiene su propia distribución ajustada por separado.
+    // (2) Conductance "at t_inference seconds": re-applies the noise polynomial of the
+    // requested time key on g_prog (the value ALREADY written in program(), not the original
+    // target) — that is how aihwkit does it: there is no trajectory from g_prog, each
+    // measured instant has its own separately fitted distribution.
     template <class RNG>
     void read_weights(RNG& rng, double t_inference, std::vector<double>& out) const {
         auto it = dev_.coeff_dic.find(t_inference);
         if (it == dev_.coeff_dic.end())
             throw std::invalid_argument(
-                "ReRamWan2022NoisyCrossbar: t_inference debe ser una clave exacta de "
-                "coeff_dic (por defecto: 1.0 / 86400.0 / 172800.0 segundos)");
+                "ReRamWan2022NoisyCrossbar: t_inference must be an exact key of "
+                "coeff_dic (default: 1.0 / 86400.0 / 172800.0 seconds)");
         out.resize(n_);
         const double scale = w_max_ / dev_.g_max;
         for (size_t i = 0; i < n_; ++i) {
@@ -393,64 +393,64 @@ private:
 };
 
 // ===========================================================================
-// Puerto de ReRamCMONoiseModel (aihwkit.inference.noise.reram), ajustado a
-// dispositivos ReRAM filamentarios CMO/HfOx — Falcone et al., IBM Research
-// Europa-Zúrich (citado por aihwkit como "In Review" al momento de portar
-// esto, sin DOI público confirmado).
+// Port of ReRamCMONoiseModel (aihwkit.inference.noise.reram), fitted to
+// filamentary CMO/HfOx ReRAM devices — Falcone et al., IBM Research
+// Europe-Zurich (cited by aihwkit as "In Review" at the time of porting
+// this, with no confirmed public DOI).
 // ===========================================================================
 //
-// Diferencias reales frente a PCM/ReRamWan2022 (no son descuidos de este puerto,
-// así está en aihwkit):
-//   - El polinomio de ruido de programación NO se normaliza por g_max — usa
-//     g_target crudo, no u=g_target/g_max. El propio código de aihwkit lo deja
-//     explícito con un comentario: `mat *= g_target  # / self.g_max`.
-//     `coeff_g_max_reference` tampoco existe como parámetro separado: el
-//     __init__ de aihwkit lo fija siempre en self.g_max, así que el reescalado
-//     g_max/coeff_g_max_reference es SIEMPRE 1 (a diferencia del bug de
-//     nombres de ReRamWan2022) — por eso acá ni se calcula, es un no-op.
-//   - generate_drift_coefficients() de aihwkit es un no-op ("la relajación de
-//     conductancia es independiente del nivel de conductancia"): no hay ningún
-//     coeficiente que sortear una vez por chip en program(), a diferencia del
-//     nu de PCM.
-//   - A t_inference == 0, aihwkit devuelve g_prog SIN NINGÚN cambio (bypass
-//     literal) — no "deriva nula + algo de ruido de lectura" como en PCM.
-//   - aihwkit usa SingleDeviceConductanceConverter (un dispositivo por peso,
-//     con g_min propio) en vez de SinglePairConductanceConverter. Acá se aplica
-//     igual por separado a cada rama del par diferencial (g_target_pos_/neg_)
-//     para encajar con el resto de este header — adaptación nuestra, no literal.
-//   - g_max/g_min: ReRamCMONoiseModel los recibe como None y los pasa a su
-//     SingleDeviceConductanceConverter, que (verificado 2026-11-18 contra aihwkit
-//     master, conductance.py) usa por defecto g_max = 88.199997 y g_min = 9.0 µS.
-//     Esos son los valores "de aihwkit" para este modelo (los de este header
-//     siguen en NaN a propósito: el constructor de la crossbar lanza si no se
-//     fijan explícitamente; pasar 88.199997 / 9.0 para reproducir aihwkit).
-//   - aihwkit NO recorta g_prog en su _apply_poly. Con mapping Legacy acá SÍ se
-//     recorta (programación a [0, g_max]; drift a un epsilon chico antes del
-//     log10) — adición defensiva histórica: con la rama inactiva en 0 el ruido
-//     daría conductancias negativas y NaN en log10. Con Pair/Single no se recorta
-//     la programación (réplica exacta de aihwkit; las conductancias son >= g_min > 0);
-//     solo queda el epsilon antes del log10, que nunca se alcanza en ese rango.
-//   - Ventana de aceptación: ver progCoeff() (aihwkit usa de facto la del 0.2 %).
-// Cómo se mapea el peso a conductancia en ReRAM-CMO:
-//   Legacy  par diferencial, rama inactiva a 0 y lectura recortada a >= g_min por rama: el peso leído es
-//           max(g,g_min)-g_min, así que (aun con ruido 0) los pesos con g < g_min se anulan y los demás se achican.
-//           Es el comportamiento histórico (por defecto) y deforma sobre todo a redes con pesos dispares.
-//   Pair    par diferencial con g_min en AMBAS ramas (rama inactiva = g_min, activa = g_min + |w|/w_max·(g_max-g_min)):
-//           el piso se cancela en G+ - G-, igual que SinglePairConductanceConverter de aihwkit. NO es lo que aihwkit
-//           usa para este modelo (ver Single).
-//   Single  un dispositivo por peso, mapeo afín: el peso mínimo de la matriz -> g_min y el máximo -> g_max
-//           (SingleDeviceConductanceConverter de aihwkit, el conversor de ReRamCMONoiseModel). Todas las conductancias
-//           nacen dentro de [g_min, g_max], así que el recorte final solo corta excursiones de ruido/deriva. Sin
-//           par diferencial: la deriva común desplaza todos los pesos (no se cancela). La ocupación (occ = max|w|/w_max)
-//           es una extensión nuestra: el rango se usa centrado y recortado a occ·(g_max-g_min); con occ = 1 es el
-//           mapeo literal de aihwkit.
+// Real differences with respect to PCM/ReRamWan2022 (they are not oversights of this port,
+// that is how it is in aihwkit):
+//   - The programming-noise polynomial is NOT normalised by g_max — it uses
+//     raw g_target, not u=g_target/g_max. aihwkit's own code makes it
+//     explicit with a comment: `mat *= g_target  # / self.g_max`.
+//     `coeff_g_max_reference` does not exist as a separate parameter either: aihwkit's
+//     __init__ always sets it to self.g_max, so the rescaling
+//     g_max/coeff_g_max_reference is ALWAYS 1 (unlike the name bug
+//     of ReRamWan2022) — which is why it is not even computed here, it is a no-op.
+//   - aihwkit's generate_drift_coefficients() is a no-op ("conductance relaxation
+//     is independent of the conductance level"): there is no
+//     coefficient to draw once per chip in program(), unlike PCM's
+//     nu.
+//   - At t_inference == 0, aihwkit returns g_prog WITHOUT ANY change (literal
+//     bypass) — not "zero drift + some read noise" as in PCM.
+//   - aihwkit uses SingleDeviceConductanceConverter (one device per weight,
+//     with its own g_min) instead of SinglePairConductanceConverter. Here it is applied
+//     the same way separately to each branch of the differential pair (g_target_pos_/neg_)
+//     to fit with the rest of this header — our adaptation, not literal.
+//   - g_max/g_min: ReRamCMONoiseModel receives them as None and passes them to its
+//     SingleDeviceConductanceConverter, which (verified 2026-11-18 against aihwkit
+//     master, conductance.py) uses by default g_max = 88.199997 and g_min = 9.0 µS.
+//     Those are the "aihwkit" values for this model (those of this header
+//     stay NaN on purpose: the crossbar's constructor throws if they are not
+//     set explicitly; pass 88.199997 / 9.0 to reproduce aihwkit).
+//   - aihwkit does NOT clip g_prog in its _apply_poly. With Legacy mapping it DOES get
+//     clipped here (programming to [0, g_max]; drift to a small epsilon before the
+//     log10) — a historical defensive addition: with the inactive branch at 0 the noise
+//     would give negative conductances and NaN in log10. With Pair/Single the
+//     programming is not clipped (exact replica of aihwkit; the conductances are >= g_min > 0);
+//     only the epsilon before the log10 remains, which is never reached in that range.
+//   - Acceptance window: see progCoeff() (aihwkit de facto uses the 0.2 % one).
+// How the weight is mapped to conductance in ReRAM-CMO:
+//   Legacy  differential pair, inactive branch at 0 and read clipped to >= g_min per branch: the read weight is
+//           max(g,g_min)-g_min, so (even with zero noise) weights with g < g_min are zeroed and the others shrink.
+//           It is the historical behaviour (default) and it mainly distorts networks with disparate weights.
+//   Pair    differential pair with g_min on BOTH branches (inactive branch = g_min, active = g_min + |w|/w_max·(g_max-g_min)):
+//           the floor cancels in G+ - G-, just like aihwkit's SinglePairConductanceConverter. It is NOT what aihwkit
+//           uses for this model (see Single).
+//   Single  one device per weight, affine mapping: the matrix's minimum weight -> g_min and the maximum -> g_max
+//           (aihwkit's SingleDeviceConductanceConverter, the converter of ReRamCMONoiseModel). All conductances
+//           are born within [g_min, g_max], so the final clipping only cuts noise/drift excursions. No
+//           differential pair: the common drift shifts all weights (it does not cancel). The occupancy (occ = max|w|/w_max)
+//           is an extension of ours: the range is used centred and clipped to occ·(g_max-g_min); with occ = 1 it is
+//           aihwkit's literal mapping.
 enum class CmoMapping { Legacy, Pair, Single };
 
 struct ReRamCMODeviceModel {
-    // Sin valor por defecto confiable — aihwkit tampoco trae uno para este
-    // modelo (ValueError si no se pasan). Fijarlos a mediciones reales del
-    // propio dispositivo CMO/HfOx antes de usar; NaN hace fallar rápido si se
-    // te olvida, en vez de simular con un número inventado.
+    // No reliable default value — aihwkit does not ship one for this
+    // model either (ValueError if not passed). Set them to real measurements of the
+    // CMO/HfOx device itself before use; NaN makes it fail fast if you
+    // forget, instead of simulating with an invented number.
     double g_max = std::numeric_limits<double>::quiet_NaN();  // µS
     double g_min = std::numeric_limits<double>::quiet_NaN();  // µS
 
@@ -458,35 +458,35 @@ struct ReRamCMODeviceModel {
     double read_noise_scale = 1.0;
     double drift_scale = 1.0;
 
-    // (Con mapping Pair/Single esta clave se interpreta como en aihwkit: en PORCENTAJE, ver progCoeff(); con el valor
-    // por defecto 2e-2 eso selecciona de facto la ventana del 0.2 %.)
-    // Ventana de aceptación del lazo de programar-y-verificar (0.2% = más
-    // estricta/menos ruido; 2% = más laxa/más ruido) — debe ser una clave
-    // exacta de prog_coeff; si no, se usa la más chica disponible (igual que
+    // (With Pair/Single mapping this key is interpreted as in aihwkit: in PERCENT, see progCoeff(); with the default
+    // value 2e-2 that de facto selects the 0.2 % window.)
+    // Acceptance window of the program-and-verify loop (0.2% = stricter/
+    // less noise; 2% = looser/more noise) — it must be an exact
+    // key of prog_coeff; otherwise the smallest available one is used (like
     // aihwkit: min(coeff_dict.keys())).
     double acceptance_range = 2e-2;
 
-    // acceptance_range -> coeficientes ascendentes [c0,c1] en µS, LINEALES en
-    // g_target crudo (no normalizado). Ajustados por IBM a caracterización de
-    // dispositivos CMO/HfOx.
+    // acceptance_range -> ascending coefficients [c0,c1] in µS, LINEAR in
+    // raw g_target (not normalised). Fitted by IBM to the characterisation of
+    // CMO/HfOx devices.
     std::map<double, std::vector<double>> prog_coeff = {
         {0.2e-2, {0.00081107, 0.00106879}},
         {2.0e-2, {0.0112185391, 0.01129027418}},
     };
 
-    // Deriva: desplazamiento de la media y ensanchamiento del desvío con
-    // log(t_inference), independiente del nivel de conductancia.
+    // Drift: shift of the mean and widening of the deviation with
+    // log(t_inference), independent of the conductance level.
     double decay_mean = -0.08900206;
     double decay_std_slope = 0.04201137, decay_std_intercept = 0.41183342;
 
-    // Ruido de lectura acumulado.
+    // Accumulated read noise.
     double read_K = 0.0277316483;
     double t_read = 1.0e-6;  // s
 
-    // Niveles de conductancia distinguibles al programar (<=1 = continuo).
+    // Distinguishable conductance levels when programming (<=1 = continuous).
     int n_levels = 0;
 
-    // Mapeo peso -> conductancia (ver CmoMapping). Por defecto Legacy = comportamiento histórico.
+    // Weight -> conductance mapping (see CmoMapping). Default Legacy = historical behaviour.
     CmoMapping mapping = CmoMapping::Legacy;
 };
 
@@ -497,17 +497,17 @@ public:
           g_target_pos_(n_), g_target_neg_(n_), g_prog_pos_(n_), g_prog_neg_(n_) {
         if (!(dev_.g_max > 0.0))
             throw std::invalid_argument(
-                "ReRamCMONoisyCrossbar: hay que fijar g_max > 0 — este modelo no trae un "
-                "valor por defecto en aihwkit, no inventamos uno acá");
+                "ReRamCMONoisyCrossbar: g_max > 0 must be set — this model does not bring a "
+                "default value in aihwkit, we do not invent one here");
         if (!(dev_.g_min >= 0.0) || !(dev_.g_min < dev_.g_max))
-            throw std::invalid_argument("ReRamCMONoisyCrossbar: hay que fijar 0 <= g_min < g_max");
-        // Compensado: rango útil [g_min, g_max] -> la rama inactiva descansa en
-        // g_min y la activa sube `g` sobre g_min; sin compensar: offset 0 y span g_max.
+            throw std::invalid_argument("ReRamCMONoisyCrossbar: 0 <= g_min < g_max must be set");
+        // Compensated: useful range [g_min, g_max] -> the inactive branch rests at
+        // g_min and the active one rises `g` above g_min; uncompensated: offset 0 and span g_max.
         if (dev_.mapping == CmoMapping::Single) {
             double lo = 0.0, hi = 0.0, amax = 0.0;
             if (n_ > 0) { lo = hi = weights[0]; }
             for (double w : weights) { lo = std::min(lo, w); hi = std::max(hi, w); amax = std::max(amax, std::abs(w)); }
-            if (!(hi - lo > 1e-12)) {  // un solo valor: aihwkit dividiría por 0; usar el rango simétrico +-|w|
+            if (!(hi - lo > 1e-12)) {  // a single value: aihwkit would divide by 0; use the symmetric range +-|w|
                 const double m = amax > 0.0 ? amax : 1.0;
                 lo = -m; hi = m;
             }
@@ -515,13 +515,13 @@ public:
             const double total = dev_.g_max - dev_.g_min;
             w_lo_ = lo;
             g_lo_ = dev_.g_min + 0.5 * (1.0 - occ) * total;   // occ = 1 -> g_min
-            sc_ = occ * total / (hi - lo);                    // µS por unidad de peso
+            sc_ = occ * total / (hi - lo);                    // µS per unit of weight
             for (size_t i = 0; i < n_; ++i) {
                 g_target_pos_[i] = g_lo_ + (weights[i] - w_lo_) * sc_;
                 g_target_neg_[i] = 0.0;
             }
         } else {
-            // Pair: rango útil [g_min, g_max], rama inactiva en g_min; Legacy: offset 0 y span g_max.
+            // Pair: useful range [g_min, g_max], inactive branch at g_min; Legacy: offset 0 and span g_max.
             offset_ = dev_.mapping == CmoMapping::Pair ? dev_.g_min : 0.0;
             span_ = dev_.g_max - offset_;
             for (size_t i = 0; i < n_; ++i) {
@@ -534,8 +534,8 @@ public:
         g_prog_neg_ = g_target_neg_;
     }
 
-    // (1) Ruido de escritura: llamar UNA vez por chip simulado. Sin coeficiente
-    // de deriva que sortear (generate_drift_coefficients es un no-op en este modelo).
+    // (1) Write noise: call ONCE per simulated chip. No drift coefficient
+    // to draw (generate_drift_coefficients is a no-op in this model).
     template <class RNG>
     void program(RNG& rng) {
         const auto& coeff = progCoeff();
@@ -545,9 +545,9 @@ public:
         }
     }
 
-    // (2) Deriva (log-lineal, independiente del estado) + ruido de lectura
-    // acumulado, a t_inference segundos de la programación. A t_inference==0
-    // devuelve g_prog sin cambios (igual que aihwkit).
+    // (2) Drift (log-linear, independent of the state) + accumulated read noise,
+    // at t_inference seconds after programming. At t_inference==0
+    // it returns g_prog unchanged (like aihwkit).
     template <class RNG>
     void read_weights(RNG& rng, double t_inference, std::vector<double>& out) const {
         out.resize(n_);
@@ -567,31 +567,31 @@ public:
     size_t size() const { return n_; }
 
 private:
-    // Con mapping Pair/Single el modelo replica a aihwkit TAL CUAL (lo único que difiere de aihwkit es el mapeo que se
-    // prueba); Legacy conserva el comportamiento histórico bit a bit. Las diferencias que Legacy mantiene:
-    //   - claves de la ventana de aceptación (ver progCoeff) y
-    //   - recorte de g_prog a [0, g_max] en la programación (ver progNoise).
+    // With Pair/Single mapping the model replicates aihwkit AS IS (the only thing that differs from aihwkit is the mapping under
+    // test); Legacy keeps the historical behaviour bit by bit. The differences that Legacy keeps:
+    //   - keys of the acceptance window (see progCoeff) and
+    //   - clipping of g_prog to [0, g_max] in programming (see progNoise).
     bool aihwkitExact() const { return dev_.mapping != CmoMapping::Legacy; }
 
     const std::vector<double>& progCoeff() const {
         if (aihwkitExact()) {
-            // aihwkit (reram.py, verificado 2026-11-18, commit 86681d9): coeff_dict = {0.2: [...], 2: [...]} con claves en
-            // PORCENTAJE y `acceptance_range = 2e-2` por defecto. 0.02 no es ninguna clave -> el constructor cae en
-            // min(coeff_dict.keys()) = 0.2, o sea que por defecto aihwkit usa los coeficientes del 0.2 % (los de menor
-            // ruido, ~10x menos que los del 2 %). Se replica la búsqueda tal cual: la clave se compara en las unidades de
-            // aihwkit (porcentaje), no en fracción; pasar 0.2 o 2 selecciona esa ventana, cualquier otro valor cae a la mínima.
+            // aihwkit (reram.py, verified 2026-11-18, commit 86681d9): coeff_dict = {0.2: [...], 2: [...]} with keys in
+            // PERCENT and `acceptance_range = 2e-2` by default. 0.02 is not a key -> the constructor falls back to
+            // min(coeff_dict.keys()) = 0.2, so by default aihwkit uses the coefficients of the 0.2 % (the lowest-
+            // noise ones, ~10x less than those of the 2 %). The lookup is replicated as is: the key is compared in
+            // aihwkit's units (percent), not as a fraction; passing 0.2 or 2 selects that window, any other value falls back to the minimum.
             for (const auto& kv : dev_.prog_coeff)
                 if (std::fabs(kv.first * 100.0 - dev_.acceptance_range) < 1e-9) return kv.second;
             return dev_.prog_coeff.begin()->second;  // min key
         }
         auto it = dev_.prog_coeff.find(dev_.acceptance_range);
-        if (it == dev_.prog_coeff.end()) it = dev_.prog_coeff.begin();  // min key (historico: claves en fracción)
+        if (it == dev_.prog_coeff.end()) it = dev_.prog_coeff.begin();  // min key (historical: keys as a fraction)
         return it->second;
     }
 
-    // _apply_poly: polinomio lineal en g_target CRUDO (sin normalizar por
-    // g_max — ver nota de la sección). Recorte a [0, g_max] agregado acá
-    // (aihwkit no lo tiene en este modelo).
+    // _apply_poly: linear polynomial in RAW g_target (not normalised by
+    // g_max — see the note of the section). Clipping to [0, g_max] added here
+    // (aihwkit does not have it in this model).
     template <class RNG>
     double progNoise(double g_target, const std::vector<double>& coeff, RNG& rng) const {
         double mat = 1.0;
@@ -602,19 +602,19 @@ private:
         }
         std::normal_distribution<double> Z(0.0, 1.0);
         const double g_prog = g_target + dev_.prog_noise_scale * sig * Z(rng);
-        // aihwkit no recorta g_prog en la programación (solo el recorte final de la lectura, a [g_min, g_max]); con los
-        // mapeos Pair/Single las conductancias objetivo están en [g_min, g_max] con g_min > 0, así que el recorte inferior
-        // no hace falta y el superior sesgaría los dispositivos que quedan en g_max. Legacy sigue recortando.
+        // aihwkit does not clip g_prog in programming (only the final clipping of the read, to [g_min, g_max]); with the
+        // Pair/Single mappings the target conductances are in [g_min, g_max] with g_min > 0, so the lower clipping
+        // is not needed and the upper one would bias the devices that end up at g_max. Legacy still clips.
         if (aihwkitExact() && dev_.n_levels <= 1) return g_prog;
         return detail::quantizeConductance(std::clamp(g_prog, 0.0, dev_.g_max),
                                             dev_.g_max, dev_.n_levels);
     }
 
-    // apply_drift_noise_to_conductance: desplaza media y desvío con
-    // log(t_inference) (sin depender del nivel de conductancia), más ruido de
-    // lectura vía log10(g_drift). Recorte a un epsilon chico antes del log10
-    // agregado acá para no propagar NaN si el drift empujó g_drift a <= 0
-    // (aihwkit no lo tiene).
+    // apply_drift_noise_to_conductance: shifts mean and deviation with
+    // log(t_inference) (not depending on the conductance level), plus read noise
+    // via log10(g_drift). Clipping to a small epsilon before the log10
+    // added here so as not to propagate NaN if the drift pushed g_drift to <= 0
+    // (aihwkit does not have it).
     template <class RNG>
     double driftAndRead(double g_prog, double t_inference, RNG& rng) const {
         if (t_inference == 0.0) return g_prog;
@@ -623,7 +623,7 @@ private:
         const double g_mean = g_prog + dev_.decay_mean * lt * dev_.drift_scale;
         const double sigma_relax = dev_.decay_std_slope * lt + dev_.decay_std_intercept;
         const double g_drift = g_mean + Z(rng) * sigma_relax * dev_.drift_scale;
-        constexpr double kFloor = 1e-6;  // evita log10(<=0); no está en aihwkit
+        constexpr double kFloor = 1e-6;  // avoids log10(<=0); not in aihwkit
         const double sigma_read = dev_.read_K * std::log10(std::max(g_drift, kFloor)) *
             std::sqrt(std::log((t_inference + dev_.t_read) / (2.0 * dev_.t_read)));
         const double g_final = g_drift + Z(rng) * sigma_read * dev_.read_noise_scale;
@@ -634,7 +634,7 @@ private:
     double w_max_;
     size_t n_;
     double offset_ = 0.0, span_ = 0.0;  // Pair: (g_min, g_max-g_min); Legacy: (0, g_max)
-    double w_lo_ = 0.0, g_lo_ = 0.0, sc_ = 1.0;  // Single: peso y conductancia mínimos, µS por unidad de peso
+    double w_lo_ = 0.0, g_lo_ = 0.0, sc_ = 1.0;  // Single: minimum weight and conductance, µS per unit of weight
     std::vector<double> g_target_pos_, g_target_neg_, g_prog_pos_, g_prog_neg_;
 };
 
@@ -644,11 +644,11 @@ private:
 #include <cstdio>
 int main() {
     using namespace memnoise;
-    // WANN: todas las conexiones comparten el mismo peso w (aquí 0.5, con signos distintos).
+    // WANN: all connections share the same weight w (here 0.5, with different signs).
     std::vector<double> w = {0.5, -0.5, 0.5, 0.5, -0.5};
     std::mt19937_64 rng(42);
 
-    std::printf("-- modelo simple (placeholder) --\n");
+    std::printf("-- simple model (placeholder) --\n");
     {
         NoisyCrossbar xb(w, /*w_max=*/2.0, DeviceModel{});
         for (int chip = 0; chip < 3; ++chip) {
@@ -668,7 +668,7 @@ int main() {
         PCMNoisyCrossbar xb(w, /*w_max=*/2.0, PCMDeviceModel{});
         for (int chip = 0; chip < 3; ++chip) {
             xb.program(rng);
-            for (double t_inference : {0.0, 3600.0, 86400.0}) {  // t=0, 1h, 1 día
+            for (double t_inference : {0.0, 3600.0, 86400.0}) {  // t=0, 1h, 1 day
                 std::vector<double> we;
                 xb.read_weights(rng, t_inference, we);
                 std::printf("chip %d t=%.0fs:", chip, t_inference);
@@ -695,16 +695,16 @@ int main() {
 
     std::printf("-- ReRAM CMO/HfOx (aihwkit ReRamCMONoiseModel) --\n");
     {
-        // g_max/g_min: sin default en aihwkit (ver nota de la struct) — estos
-        // dos números son solo ilustrativos para que el demo corra, NO una
-        // medición de Falcone et al.
+        // g_max/g_min: no default in aihwkit (see the struct's note) — these
+        // two numbers are only illustrative so that the demo runs, NOT a
+        // measurement from Falcone et al.
         ReRamCMODeviceModel dev;
         dev.g_max = 25.0;
         dev.g_min = 1.0;
         ReRamCMONoisyCrossbar xb(w, /*w_max=*/2.0, dev);
         for (int chip = 0; chip < 3; ++chip) {
             xb.program(rng);
-            for (double t_inference : {0.0, 3600.0, 86400.0}) {  // t=0, 1h, 1 día
+            for (double t_inference : {0.0, 3600.0, 86400.0}) {  // t=0, 1h, 1 day
                 std::vector<double> we;
                 xb.read_weights(rng, t_inference, we);
                 std::printf("chip %d t=%.0fs:", chip, t_inference);

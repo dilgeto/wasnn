@@ -1,7 +1,7 @@
 #!/bin/bash
-# Búsqueda estilo wann-cpp para Acrobot: fase 1 (reducción del espacio, 25 % de los pasos), fase 2 y fase 3 (top 3 x 11 semillas).
-#   [JOBS=8 JOBS2=4 JOBS3=0 N2=20 HIDDEN="3 2" SCR_DIR=screening RUNS_DIR=runs] scripts/screening_acrobot.sh [flags extra de scripts/screening.py, p. ej. --jobs 12]
-# Resultados en screening/acrobot/ y runs/. La salida de la terminal también va a screening/acrobot.out.
+# wann_snn-style search for Acrobot: phase 1 (space reduction, 25 % of the steps), phase 2 and phase 3 (top 3 x 11 seeds).
+#   [JOBS=8 JOBS2=4 JOBS3=0 N2=20 HIDDEN="3 2" SCR_DIR=screening RUNS_DIR=runs] scripts/screening_acrobot.sh [extra scripts/screening.py flags, e.g. --jobs 12]
+# Results in screening/acrobot/ and runs/. The terminal output also goes to screening/acrobot.out.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/workspace.sh"
 [ -f .venv/bin/activate ] && . .venv/bin/activate

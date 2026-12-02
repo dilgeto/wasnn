@@ -1,44 +1,44 @@
-// wann_car_noise / wann_acrobot_noise / wann_disc_mc_noise – evalúan la robustez de una red ya entrenada a ruido de
-// memristores (escritura/programación + lectura), en dos modos activables:
+// wann_car_noise / wann_acrobot_noise / wann_disc_mc_noise – evaluate the robustness of an already trained network to
+// memristor noise (write/programming + read), in two selectable modes:
 //
-//   --mode shared       : un único valor ruidoso (muestreado del modelo de
-//                         ruido elegido) aplicado a TODA la red por igual,
-//                         exactamente como evalEpisodes()/getDistFitness() ya
-//                         hacen hoy — el "chip" se trata como un solo
-//                         memristor. Barato, no requiere tocar el simulador,
-//                         pero no puede ver fragilidad a la dispersión
-//                         sinapsis-a-sinapsis.
-//   --mode per-synapse  : cada conexión habilitada recibe su propio valor
-//                         ruidoso, muestreado de forma independiente — un
-//                         memristor físico distinto por sinapsis.
+//   --mode shared       : a single noisy value (sampled from the chosen
+//                         noise model) applied to the WHOLE network equally,
+//                         exactly as evalEpisodes()/getDistFitness() already
+//                         do today — the "chip" is treated as a single
+//                         memristor. Cheap, requires no change to the simulator,
+//                         but cannot see fragility to synapse-to-synapse
+//                         dispersion.
+//   --mode per-synapse  : each enabled connection receives its own
+//                         noisy value, sampled independently — a different
+//                         physical memristor per synapse.
 //
-// --noise-model none|simple|pcm|reram|reramcmo selecciona el modelo de
+// --noise-model none|simple|pcm|reram|reramcmo selects the model of
 // memristor_noise.hpp (DeviceModel/PCMDeviceModel/ReRamWan2022DeviceModel/
-// ReRamCMODeviceModel, valores por defecto del header; "none" no agrega ruido
-// — sirve de chequeo de regresión: con --mode per-synapse --noise-model none
-// el resultado debe coincidir EXACTAMENTE con --mode shared para el mismo
-// --weight). "reramcmo" necesita además --reramcmo-g-max/--reramcmo-g-min
-// (sin default confiable — ver memristor_noise.hpp).
+// ReRamCMODeviceModel, header defaults; "none" adds no noise
+// — it serves as a regression check: with --mode per-synapse --noise-model none
+// the result must coincide EXACTLY with --mode shared for the same
+// --weight). "reramcmo" additionally needs --reramcmo-g-max/--reramcmo-g-min
+// (no reliable default — see memristor_noise.hpp).
 //
-// Solo evalúa episodios con una red ya entrenada — nunca entrena.
+// It only evaluates episodes with an already trained network — it never trains.
 //
-// --noise-scale escala la intensidad del modelo elegido (0=sin ruido, 1=los
-// valores por defecto del header, 2=el doble). --prog-noise-scale/
-// --read-noise-scale/--drift-scale la desglosan por mecanismo para ablación
-// uno-a-la-vez (si no se pasan, caen en --noise-scale). ReRAM (Wan2022) no
-// separa programación de deriva/lectura en su modelo — un solo valor para
-// los tres; ReRamCMO sí los separa, como PCM.
+// --noise-scale scales the intensity of the chosen model (0=no noise, 1=the
+// header's default values, 2=double). --prog-noise-scale/
+// --read-noise-scale/--drift-scale break it down per mechanism for one-at-a-time
+// ablation (if not passed, they fall back to --noise-scale). ReRAM (Wan2022) does not
+// separate programming from drift/read in its model — a single value for
+// the three; ReRamCMO does separate them, like PCM.
 //
-// Cada fila también imprime weight_rmse: el RMSE de los pesos realmente
-// realizados (tras el ruido) contra los nominales, normalizado por w_max —
-// a diferencia de noise_scale, es la MISMA unidad en los cuatro modelos, así
-// que sirve de eje común para comparar simple/pcm/reram/reramcmo entre sí.
+// Each row also prints weight_rmse: the RMSE of the weights actually
+// realised (after the noise) against the nominal ones, normalised by w_max —
+// unlike noise_scale, it is the SAME unit in the four models, so
+// it serves as a common axis to compare simple/pcm/reram/reramcmo with each other.
 //
-// --n-levels N: cuantiza la conductancia a N niveles distinguibles al
-// programar (<=1 = continuo, de siempre). No es parte de ningún dato de
-// Nandakumar/Wan — mecanismo adicional para estudiar el efecto de una
-// resolución de programación finita (par diferencial, cada rama por
-// separado).
+// --n-levels N: quantizes the conductance to N distinguishable levels when
+// programming (<=1 = continuous, as always). It is not part of any Nandakumar/Wan
+// data — an additional mechanism to study the effect of a finite
+// programming resolution (differential pair, each branch
+// separately).
 //
 // Uso:
 //   ./wann_car_noise -f red.out -d p/car_snn.json [-p overrides.json] \
@@ -52,11 +52,11 @@
 
 #include "wann/Hyperparams.h"
 #include "wann/Ind.h"
-// La tarea se fija en tiempo de compilación (por defecto car; NOISE_TASK_ACROBOT /
-// NOISE_TASK_DISC_MC para los otros dos binarios) por la misma razón que
-// main_eval_weights.cpp: dos SnnXxxTask.cpp en un mismo binario chocan por
-// símbolos no-inline de rl-tools. Todo lo demás (modelos de ruido, protocolo,
-// CSV) es independiente de la tarea.
+// The task is fixed at compile time (car by default; NOISE_TASK_ACROBOT /
+// NOISE_TASK_DISC_MC for the other two binaries) for the same reason as
+// main_eval_weights.cpp: two SnnXxxTask.cpp in the same binary clash over
+// non-inline rl-tools symbols. Everything else (noise models, protocol,
+// CSV) is task-independent.
 #if defined(NOISE_TASK_ACROBOT)
 #include "wann/SnnAcrobotTask.h"
 using NoiseTask = wann::SnnAcrobotTask;
@@ -102,11 +102,11 @@ double meanOf(const std::vector<double>& v) {
     return v.empty() ? 0.0 : total / static_cast<double>(v.size());
 }
 
-// Conexiones habilitadas de wVec (layout N×N disperso), en el MISMO orden
-// (i,j) que SnnCarTask::buildNetwork(wVec,aVec) usa para llamar addSynapse —
-// debe mantenerse en sync con esa función si su bucle cambia. 'positions'
-// recibe el índice plano i*N+j de cada conexión; el valor devuelto es el peso
-// nominal con signo (+weightVal si wVec[i*N+j] > 0, -weightVal si < 0).
+// Enabled connections of wVec (sparse N×N layout), in the SAME order
+// (i,j) that SnnCarTask::buildNetwork(wVec,aVec) uses to call addSynapse —
+// it must be kept in sync with that function if its loop changes. 'positions'
+// receives the flat index i*N+j of each connection; the returned value is the signed
+// nominal weight (+weightVal if wVec[i*N+j] > 0, -weightVal if < 0).
 std::vector<double> nominalConnections(const std::vector<double>& wVec, double weightVal,
                                         std::vector<int>& positions) {
     const int N = static_cast<int>(std::sqrt(static_cast<double>(wVec.size())));
@@ -124,8 +124,8 @@ std::vector<double> nominalConnections(const std::vector<double>& wVec, double w
     return nominal;
 }
 
-// Dispersa noisyCompact (misma indexación que nominalConnections/positions)
-// de vuelta a un vector N×N para alimentar
+// Scatters noisyCompact (same indexing as nominalConnections/positions)
+// back into an N×N vector to feed
 // SnnCarTask::evalEpisodesPerSynapse().
 std::vector<double> scatter(const std::vector<double>& noisyCompact,
                              const std::vector<int>& positions, size_t fullSize) {
@@ -143,22 +143,22 @@ struct Args {
     int nChips = 100;
     int readsPerChip = 1;
     std::string tInferenceArg;
-    double wMax = -1.0;  // -1 = sin especificar -> default más abajo
+    double wMax = -1.0;  // -1 = unspecified -> default below
     double noiseScale = 1.0;
-    // Sentinela -1 = "no se pasó esta flag, usar noiseScale". Permiten
-    // ablación mecanismo-por-mecanismo (p. ej. --read-noise-scale 0
-    // --drift-scale 0 para medir SOLO ruido de programación/D2D).
+    // Sentinel -1 = "this flag was not passed, use noiseScale". They allow
+    // mechanism-by-mechanism ablation (e.g. --read-noise-scale 0
+    // --drift-scale 0 to measure ONLY programming/D2D noise).
     double progNoiseScale = -1.0;
     double readNoiseScale = -1.0;
     double driftScaleArg  = -1.0;
-    int nLevels = 0;  // <=1 (o 0) = conductancia continua, de siempre
-    // reramcmo no tiene default confiable en aihwkit (ver memristor_noise.hpp)
-    // — estos SÍ son valores de este binario, no de Falcone et al.; pasar los
-    // propios si se tienen mediciones reales.
+    int nLevels = 0;  // <=1 (or 0) = continuous conductance, as always
+    // reramcmo has no reliable default in aihwkit (see memristor_noise.hpp)
+    // — these ARE values of this binary, not Falcone et al.'s; pass your
+    // own if you have real measurements.
     double reramcmoGMax = 25.0;
     double reramcmoGMin = 1.0;
-    // Mapeo peso->conductancia de ReRAM-CMO (ver CmoMapping en memristor_noise.hpp): legacy = histórico (def.),
-    // pair = par diferencial con g_min en ambas ramas, single = un dispositivo afín (como aihwkit).
+    // ReRAM-CMO weight->conductance mapping (see CmoMapping in memristor_noise.hpp): legacy = historical (default),
+    // pair = differential pair with g_min on both branches, single = one affine device (as in aihwkit).
     std::string reramcmoMapping = "legacy";
 };
 
@@ -204,21 +204,21 @@ int main(int argc, char* argv[]) {
     }
 
     if (a.netFile.empty() || a.configFile.empty() || a.seedsArg.empty()) {
-        std::cerr << "Faltan argumentos requeridos (-f, -d, --seeds).\n";
+        std::cerr << "Missing required arguments (-f, -d, --seeds).\n";
         printUsage(argv[0]);
         return 1;
     }
     if (a.mode != "shared" && a.mode != "per-synapse") {
-        std::cerr << "--mode debe ser 'shared' o 'per-synapse'.\n";
+        std::cerr << "--mode must be 'shared' or 'per-synapse'.\n";
         return 1;
     }
     if (a.noiseModel != "none" && a.noiseModel != "simple" &&
         a.noiseModel != "pcm" && a.noiseModel != "reram" && a.noiseModel != "reramcmo") {
-        std::cerr << "--noise-model debe ser 'none', 'simple', 'pcm', 'reram' o 'reramcmo'.\n";
+        std::cerr << "--noise-model must be 'none', 'simple', 'pcm', 'reram' or 'reramcmo'.\n";
         return 1;
     }
     if ((a.weightIndex < 0) == (a.weight < 0.0)) {
-        std::cerr << "Pasar exactamente uno de --weight-index N o --weight VAL.\n";
+        std::cerr << "Pass exactly one of --weight-index N or --weight VAL.\n";
         return 1;
     }
 
@@ -227,7 +227,7 @@ int main(int argc, char* argv[]) {
         hyp = wann::loadHyp(a.configFile);
         if (!a.overrideFile.empty()) wann::updateHyp(hyp, a.overrideFile);
     } catch (const std::exception& e) {
-        std::cerr << "Error cargando config: " << e.what() << '\n';
+        std::cerr << "Error loading config: " << e.what() << '\n';
         return 1;
     }
 
@@ -249,31 +249,31 @@ int main(int argc, char* argv[]) {
     } else if (a.noiseModel == "reram") {
         tInference = {1.0, 86400.0, 172800.0};
     } else if (a.noiseModel == "reramcmo") {
-        // t_inference==0 es un bypass TOTAL en este modelo (ni deriva ni
-        // ruido de lectura, ver memristor_noise.hpp) — 1s como default para
-        // que el barrido de intensidad por defecto sí ejercite los tres
-        // mecanismos, no solo programación.
+        // t_inference==0 is a TOTAL bypass in this model (no drift and no
+        // read noise, see memristor_noise.hpp) — 1s as the default so
+        // that the default intensity sweep does exercise the three
+        // mechanisms, not only programming.
         tInference = {1.0};
     }
 
     std::vector<int> positions;
     const std::vector<double> nominal = nominalConnections(wVec, weightVal, positions);
 
-    // Lo que efectivamente se "programa en el chip": un solo valor (shared) o
-    // uno por conexión habilitada (per-synapse). Fijo para toda la corrida;
-    // lo único que cambia por chip es el ruido muestreado a partir de esto.
+    // What is effectively "programmed on the chip": a single value (shared) or
+    // one per enabled connection (per-synapse). Fixed for the whole run;
+    // the only thing that changes per chip is the noise sampled from this.
     const std::vector<double> baseWeights =
         (a.mode == "shared") ? std::vector<double>{weightVal} : nominal;
 
     const auto seeds = parseInts(a.seedsArg);
 
-    // --noise-scale escala la intensidad de cada modelo (1.0 = valores por
-    // defecto del header, ajustados por IBM/literatura; 0.0 = sin ruido;
-    // 2.0 = el doble). --prog-noise-scale/--read-noise-scale/--drift-scale
-    // (si se pasan) la desglosan por mecanismo, para ablación uno-a-la-vez —
-    // si no se pasan, caen en --noise-scale (comportamiento de siempre).
-    // ReRAM no distingue programación de deriva/lectura en su modelo (ver
-    // memristor_noise.hpp): usa un solo progScale para las tres.
+    // --noise-scale scales the intensity of each model (1.0 = the header's
+    // default values, adjusted by IBM/literature; 0.0 = no noise;
+    // 2.0 = double). --prog-noise-scale/--read-noise-scale/--drift-scale
+    // (if passed) break it down per mechanism, for one-at-a-time ablation —
+    // if not passed, they fall back to --noise-scale (the usual behaviour).
+    // ReRAM does not distinguish programming from drift/read in its model (see
+    // memristor_noise.hpp): it uses a single progScale for the three.
     const double progScale  = (a.progNoiseScale >= 0.0) ? a.progNoiseScale : a.noiseScale;
     const double readScale  = (a.readNoiseScale >= 0.0) ? a.readNoiseScale : a.noiseScale;
     const double driftScale = (a.driftScaleArg  >= 0.0) ? a.driftScaleArg  : a.noiseScale;
@@ -301,7 +301,7 @@ int main(int argc, char* argv[]) {
     if      (a.reramcmoMapping == "legacy") dmReramCmo.mapping = memnoise::CmoMapping::Legacy;
     else if (a.reramcmoMapping == "pair")   dmReramCmo.mapping = memnoise::CmoMapping::Pair;
     else if (a.reramcmoMapping == "single") dmReramCmo.mapping = memnoise::CmoMapping::Single;
-    else { std::cerr << "--reramcmo-mapping debe ser legacy, pair o single.\n"; return 1; }
+    else { std::cerr << "--reramcmo-mapping must be legacy, pair or single.\n"; return 1; }
     dmReramCmo.prog_noise_scale = progScale;
     dmReramCmo.read_noise_scale = readScale;
     dmReramCmo.drift_scale      = driftScale;
@@ -314,24 +314,24 @@ int main(int argc, char* argv[]) {
 
     for (int seed : seeds) {
         for (int chip = 0; chip < a.nChips; ++chip) {
-            // Un RNG propio por (seed,chip): cada "chip" es una instancia de
-            // programación independiente; (seed,chip) determina su semilla de
-            // forma reproducible.
+            // An own RNG per (seed,chip): each "chip" is an independent programming
+            // instance; (seed,chip) determines its seed
+            // reproducibly.
             std::mt19937_64 rng(static_cast<uint64_t>(seed) * 1000003ULL +
                                  static_cast<uint64_t>(chip));
 
-            // Los cuatro crossbars se construyen siempre (barato: solo arma
-            // vectores, no consume RNG) pero solo el del modelo elegido llega
-            // a usarse (program()/read_weights()) — así no hay que repetir el
-            // bucle de lectura cinco veces, uno por modelo.
+            // The four crossbars are always built (cheap: it only assembles
+            // vectors, it consumes no RNG) but only the one of the chosen model ends up
+            // being used (program()/read_weights()) — this way the read loop
+            // does not have to be repeated five times, once per model.
             memnoise::NoisyCrossbar             simple(baseWeights, wMax, dmSimple);
             memnoise::PCMNoisyCrossbar           pcm(baseWeights, wMax, dmPcm);
             memnoise::ReRamWan2022NoisyCrossbar  reram(baseWeights, wMax, dmReram);
             memnoise::ReRamCMONoisyCrossbar      reramcmo(baseWeights, wMax, dmReramCmo);
 
-            // readFn(t_inference) -> ruido de LECTURA fresco (nuevo cada
-            // llamada); el ruido de ESCRITURA/los coeficientes de deriva se
-            // fijaron una vez arriba, vía program(), para este chip.
+            // readFn(t_inference) -> fresh READ noise (new on each
+            // call); the WRITE noise/the drift coefficients were
+            // fixed once above, via program(), for this chip.
             std::function<std::vector<double>(double)> readFn;
             if (a.noiseModel == "simple") {
                 simple.program(rng);
@@ -361,15 +361,15 @@ int main(int argc, char* argv[]) {
                     reramcmo.read_weights(rng, t, out);
                     return out;
                 };
-            } else {  // "none": sin ruido, chequeo de regresión contra evalEpisodes()
+            } else {  // "none": no noise, regression check against evalEpisodes()
                 readFn = [&](double) { return baseWeights; };
             }
 
             for (int read = 0; read < a.readsPerChip; ++read) {
                 for (double t : tInference) {
-                    // Espaciado amplio: deja hueco para hyp.alg_nReps episodios
-                    // internos por fila (evalEpisodes/evalEpisodesPerSynapse
-                    // suman baseSeed+i para i en [0, nReps)).
+                    // Wide spacing: leaves room for hyp.alg_nReps internal
+                    // episodes per row (evalEpisodes/evalEpisodesPerSynapse
+                    // add baseSeed+i for i in [0, nReps)).
                     const long long baseSeed =
                         static_cast<long long>(seed) * 10000000LL +
                         static_cast<long long>(chip) * 10000LL +
@@ -377,11 +377,11 @@ int main(int argc, char* argv[]) {
 
                     const std::vector<double> noisy = readFn(t);
 
-                    // Métrica común entre modelos: RMSE de los pesos
-                    // realizados vs. los nominales, normalizado por w_max —
-                    // a diferencia de noise_scale (que no es la misma unidad
-                    // en simple/pcm/reram), esto sí es directamente
-                    // comparable entre los tres.
+                    // Common metric across models: RMSE of the realised
+                    // weights vs. the nominal ones, normalised by w_max —
+                    // unlike noise_scale (which is not the same unit
+                    // in simple/pcm/reram), this one is directly
+                    // comparable across the three.
                     double sqErrSum = 0.0;
                     for (size_t k = 0; k < noisy.size(); ++k) {
                         const double err = noisy[k] - baseWeights[k];

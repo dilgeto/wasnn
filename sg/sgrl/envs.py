@@ -1,10 +1,10 @@
-"""Fábrica de entornos vectorizados (RLTools vía _rlt_envs) con seguimiento de episodios.
+"""Factory of vectorised environments (RLTools via _rlt_envs) with episode tracking.
 
-Tareas del proyecto (`TASKS`): Acrobot, MountainCarDiscrete, CarTrack (coche de carreras),
-Bottleneck (5 agentes) y BipedalWalker. Además quedan Pendulum, AcrobotSwingup,
-MountainCarContinuous y BipedalWalkerHardcore.
+Project tasks (`TASKS`): Acrobot, MountainCarDiscrete, CarTrack (racing car),
+Bottleneck (5 agents) and BipedalWalker. Pendulum, AcrobotSwingup,
+MountainCarContinuous and BipedalWalkerHardcore are also left.
 
-Acrobot, MountainCarDiscrete y CarTrack tienen exactamente los parámetros de wann-cpp (ver csrc/rlt_envs.cpp).
+Acrobot, MountainCarDiscrete and CarTrack have exactly the parameters of wann_snn (see csrc/rlt_envs.cpp).
 """
 from __future__ import annotations
 
@@ -13,20 +13,20 @@ import numpy as np
 try:
     from . import _rlt_envs
 except ImportError as e:  # pragma: no cover
-    raise ImportError("Falta compilar el módulo de entornos: ejecuta scripts/build_envs.sh") from e
+    raise ImportError("The environments module is not compiled: run scripts/build_envs.sh") from e
 
 TASKS = ("Acrobot", "MountainCarDiscrete", "CarTrack", "Bottleneck", "BipedalWalker")
 ENV_NAMES = (*TASKS, "Pendulum", "AcrobotSwingup", "MountainCarContinuous", "BipedalWalkerHardcore")
 
-# Mountain Car en RLTools es sólo continuo (fuerza en [-1, 1]). La versión discreta es un
-# adaptador: acción k in {0, 1, 2} -> fuerza k-1 (izquierda, nada, derecha). El entorno "MountainCarDiscrete"
-# de _rlt_envs es el de wann-cpp (MountainCar-v0 de Gymnasium: power 0.001, meta 0.5, -1 por paso, 200 pasos).
+# Mountain Car in RLTools is continuous only (force in [-1, 1]). The discrete version is an
+# adapter: action k in {0, 1, 2} -> force k-1 (left, nothing, right). The "MountainCarDiscrete" environment
+# of _rlt_envs is wann_snn's (Gymnasium's MountainCar-v0: power 0.001, goal 0.5, -1 per step, 200 steps).
 _DISCRETE = {"MountainCarDiscrete": ("MountainCarDiscrete", 3)}
 
 
-# Potenciales φ(s) para el reward shaping de entrenamiento (los mismos que wann-cpp, calculados desde la
-# observación). Acrobot: altura de la punta, -cos θ1 - cos(θ1+θ2), con obs = (cos θ1, sin θ1, cos θ2, sin θ2, ...).
-# MountainCarDiscrete: sin(3·posición), con obs = (posición, velocidad). CarTrack no tiene (wann-cpp tampoco).
+# Potentials φ(s) for the training reward shaping (the same as wann_snn, computed from the
+# observation). Acrobot: height of the tip, -cos θ1 - cos(θ1+θ2), with obs = (cos θ1, sin θ1, cos θ2, sin θ2, ...).
+# MountainCarDiscrete: sin(3·position), with obs = (position, velocity). CarTrack has none (neither does wann_snn).
 POTENTIALS = {
     "Acrobot": lambda o: -o[:, 0] - (o[:, 0] * o[:, 2] - o[:, 1] * o[:, 3]),
     "MountainCarDiscrete": lambda o: np.sin(3.0 * o[:, 0]),
@@ -34,22 +34,22 @@ POTENTIALS = {
 
 
 class VecEnv:
-    """Envoltorio de `_rlt_envs.VecEnv`: acciones, retorno y longitud de episodio.
+    """Wrapper of `_rlt_envs.VecEnv`: actions, return and episode length.
 
-    Atributos útiles:
-      obs_dim, act_dim  dimensiones del vector (conjunto) que ve la política
-      n_actions         nº de acciones si la tarea es discreta, si no 0 (act_dim entonces es 1)
-      n_agents          >1 en tareas multiagente: obs/acciones son n_agents bloques iguales y
-                        la política comparte parámetros entre agentes
+    Useful attributes:
+      obs_dim, act_dim  dimensions of the (joint) vector seen by the policy
+      n_actions         number of actions if the task is discrete, otherwise 0 (act_dim is then 1)
+      n_agents          >1 in multi-agent tasks: obs/actions are n_agents equal blocks and
+                        the policy shares parameters across agents
 
-    `step` recibe (N, act_dim) (continuo: se recorta a [-1, 1]; discreto: índices de acción) y
-    devuelve (obs, reward, terminated, truncated, final_obs, finished), con `finished` una lista
-    de (retorno, longitud) de los episodios que acaban de cerrarse.
+    `step` receives (N, act_dim) (continuous: clipped to [-1, 1]; discrete: action indices) and
+    returns (obs, reward, terminated, truncated, final_obs, finished), with `finished` a list
+    of (return, length) of the episodes that have just ended.
     """
 
     def __init__(self, name: str, num_envs: int, seed: int = 0, num_threads: int = 1, max_steps: int = 0):
         if name not in ENV_NAMES:
-            raise ValueError(f"entorno {name!r}; opciones: {ENV_NAMES}")
+            raise ValueError(f"environment {name!r}; options: {ENV_NAMES}")
         self.name, self.num_envs = name, num_envs
         base, self.n_actions = _DISCRETE.get(name, (name, 0))
         self._env = _rlt_envs.make(base, num_envs, seed, num_threads, max_steps)
@@ -60,7 +60,7 @@ class VecEnv:
         self._len = np.zeros(num_envs, dtype=np.int64)
 
     def potential(self, obs: np.ndarray):
-        """φ(s) de cada entorno a partir de su observación, o None si la tarea no define potencial."""
+        """φ(s) of each environment from its observation, or None if the task defines no potential."""
         fn = POTENTIALS.get(self.name)
         return None if fn is None else fn(np.asarray(obs, dtype=np.float64))
 

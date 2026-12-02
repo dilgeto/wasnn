@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
 """
-Revalidación de los modelos de Fase 3 (adaptado de wann-cpp/eval_results/eval_p3_weights.py).
+Revalidation of the Phase 3 models (adapted from wann_snn's eval_p3_weights.py).
 
-Para cada run_key de una tarea (screening_full/<task> y screening_full/<task>_<tag>) toma su
-mejor configuración de hiperparámetros — el rank con mayor fitPeak de ENTRENAMIENTO promedio
-entre sus seeds (última fila de log/full_p3_<run_key>/rank<NN>_seed<NN>_stats.out, no una
-re-evaluación) — y revalida sus modelos (uno por seed de entrenamiento), cada uno con el peso
-compartido que el entrenamiento registró como mejor (su _best.wi). Cada (modelo, peso) se
-reevalúa con N seeds nuevas (--seeds, default 11) promediando --nreps episodios por seed
-(default 11; sobreescribe alg_nReps solo en esta evaluación).
+For each run_key of a task (screening_full/<task> and screening_full/<task>_<tag>) it takes its
+best hyperparameter configuration — the rank with the highest mean TRAINING fitPeak
+across its seeds (last row of log/full_p3_<run_key>/rank<NN>_seed<NN>_stats.out, not a
+re-evaluation) — and revalidates its models (one per training seed), each with the shared
+weight that training recorded as best (its _best.wi). Each (model, weight) is
+re-evaluated with N new seeds (--seeds, default 11) averaging --nreps episodes per seed
+(default 11; overrides alg_nReps only in this evaluation).
 
-Salida (una fila por modelo), en <out-dir>/{task}_best.csv:
-  weight_index/weight_value      peso compartido ganador (_best.wi)
-  training_fitPeak/fitTop        telemetría de entrenamiento (última generación)
-  reward / reward_std            media ± std entre seeds de revalidación (cada una ya promediada
-                                 sobre sus episodios), con SOLO el peso ganador
-  peak_reward / peak_reward_std  media ± std sobre todos los episodios juntos
-  mean_across_weights(_std)      mismo modelo/seeds promediando los alg_nVals pesos compartidos
-  n_neurons / n_connections      tamaño de la red
-y en <out-dir>/{task}_best_episodes.csv los episodios individuales del peso ganador.
+Output (one row per model), in <out-dir>/{task}_best.csv:
+  weight_index/weight_value      winning shared weight (_best.wi)
+  training_fitPeak/fitTop        training telemetry (last generation)
+  reward / reward_std            mean ± std across revalidation seeds (each one already averaged
+                                 over its episodes), with ONLY the winning weight
+  peak_reward / peak_reward_std  mean ± std over all the episodes together
+  mean_across_weights(_std)      same model/seeds averaging the alg_nVals shared weights
+  n_neurons / n_connections      size of the network
+and in <out-dir>/{task}_best_episodes.csv the individual episodes of the winning weight.
 
-Reward: car y disc_mc usan la recompensa "original" del entorno (sin shaping); en car no hay
-shaping así que da lo mismo. acrobot también "original": sus configs usan reward_shaping_scale=10
-para entrenar, pero aquí se mide el retorno real. Forzar con --reward shaped|original.
+Reward: car and disc_mc use the environment's "original" reward (no shaping); in car there is no
+shaping so it makes no difference. acrobot is also "original": its configs use reward_shaping_scale=10
+to train, but here the real return is measured. Force with --reward shaped|original.
 
-Requiere los binarios ann_<task>_eval_weights compilados:
+Requires the compiled ann_<task>_eval_weights binaries:
   cmake --build build --target ann_car_eval_weights ann_acrobot_eval_weights ann_disc_mc_eval_weights
 
-Tareas (--task): car | acrobot | disc_mc   (alias: mountain_car = disc_mc)
+Tasks (--task): car | acrobot | disc_mc   (alias: mountain_car = disc_mc)
 
-Uso:
-  python wann_ann/scripts/eval_p3_weights.py                       # las 3 tareas
+Usage:
+  python wann_ann/scripts/eval_p3_weights.py                       # the 3 tasks
   python wann_ann/scripts/eval_p3_weights.py --task car --seeds 11 --nreps 11
   python wann_ann/scripts/eval_p3_weights.py --task car --run-key car_v2 --out-dir eval_results/car_v2
 """
@@ -49,8 +49,8 @@ from pathlib import Path
 
 import pandas as pd
 
-# Las rutas relativas del proyecto (build/, p/*.json, screening_full/, log/) se resuelven desde
-# el workspace runs/wann_ann/ (ver wasnn_paths.py), sin importar desde dónde se invoque el script.
+# The project's relative paths (build/, p/*.json, screening_full/, log/) are resolved from
+# the runs/wann_ann/ workspace (see wasnn_paths.py), regardless of where the script is invoked from.
 
 TASKS: dict[str, dict] = {
     "car": {
@@ -80,8 +80,8 @@ def resolve_task(name: str) -> str:
 
 
 def weight_vals(base_config: str) -> list[float]:
-    """Pesos compartidos, igual que AnnTask.cpp: {-2,-1,-0.5,0.5,1,2} si alg_wDist=standard y
-    alg_nVals=6; si no, linspace(-ann_absWCap, ann_absWCap, alg_nVals)."""
+    """Shared weights, as in AnnTask.cpp: {-2,-1,-0.5,0.5,1,2} if alg_wDist=standard and
+    alg_nVals=6; otherwise linspace(-ann_absWCap, ann_absWCap, alg_nVals)."""
     cfg = json.loads(Path(base_config).read_text())
     n = int(cfg.get("alg_nVals", 6))
     if cfg.get("alg_wDist", "standard") == "standard" and n == 6:
@@ -90,9 +90,9 @@ def weight_vals(base_config: str) -> list[float]:
     return [0.0] if n == 1 else [-cap + 2 * cap * i / (n - 1) for i in range(n)]
 
 
-# Columnas de DataGatherer::save(): evals, fitMed, fitMax(elite), fitTop(récord), fitPeak (mejor
-# peso del récord), nodeMed, connMed, fitTopOrig. OJO: fitTopOrig == fitTop (el entrenamiento no
-# calcula el retorno del entorno por separado); el retorno sin shaping sale de esta revalidación.
+# Columns of DataGatherer::save(): evals, fitMed, fitMax(elite), fitTop(record), fitPeak (best
+# weight of the record), nodeMed, connMed, fitTopOrig. NOTE: fitTopOrig == fitTop (training does not
+# compute the environment return separately); the return without shaping comes from this revalidation.
 STATS_COLS = ["evals", "fitMed", "fitMax", "fitTop", "fitPeak", "nodeMed", "connMed", "fitTopOrig"]
 
 MODEL_RE = re.compile(r"^rank(\d+)_seed(\d+)$")
@@ -105,8 +105,8 @@ def model_files(run_key: str, rank: int, seed_idx: int) -> tuple[Path, Path]:
 
 
 def find_models(prefix: str, run_keys: set[str] | None = None) -> list[dict]:
-    """Todos los modelos de Fase 3 bajo screening_full/<prefix> y screening_full/<prefix>_*.
-    Con run_keys, solo esos directorios exactos."""
+    """All the Phase 3 models under screening_full/<prefix> and screening_full/<prefix>_*.
+    With run_keys, only those exact directories."""
     if run_keys:
         cfg_dirs = sorted(Path("screening_full") / rk / "p3_configs" for rk in run_keys)
         cfg_dirs = [d for d in cfg_dirs if d.is_dir()]
@@ -123,7 +123,7 @@ def find_models(prefix: str, run_keys: set[str] | None = None) -> list[dict]:
                 continue
             model_path, _ = model_files(run_key, int(m.group(1)), int(m.group(2)))
             if not model_path.exists():
-                print(f"  [SKIP] modelo no encontrado: {model_path}", file=sys.stderr)
+                print(f"  [SKIP] model not found: {model_path}", file=sys.stderr)
                 continue
             models.append({"run_key": run_key, "rank": int(m.group(1)),
                            "seed_idx": int(m.group(2)),
@@ -132,8 +132,8 @@ def find_models(prefix: str, run_keys: set[str] | None = None) -> list[dict]:
 
 
 def model_size(model_path: Path) -> tuple[int, int]:
-    """(nodos, conexiones) de una red exportada por Ind::exportNet: N filas de N pesos + la
-    activación; 'nan' o 0.0 = sin conexión."""
+    """(nodes, connections) of a network exported by Ind::exportNet: N rows of N weights + the
+    activation; 'nan' or 0.0 = no connection."""
     with open(model_path) as f:
         rows = [line.rstrip("\n").split(",") for line in f if line.strip()]
     n = len(rows)
@@ -164,8 +164,8 @@ def read_best_wi(log_prefix: Path) -> int | None:
 
 
 def best_config_per_run_key(prefix: str, run_keys: set[str] | None = None) -> dict[str, list[dict]]:
-    """Por run_key, el rank con mayor fitPeak de entrenamiento promedio entre sus seeds.
-    Devuelve {run_key: [modelos de ese rank]}, cada uno con su propio _best.wi y stats."""
+    """Per run_key, the rank with the highest mean training fitPeak across its seeds.
+    Returns {run_key: [models of that rank]}, each with its own _best.wi and stats."""
     by_group: dict[tuple[str, int], list[dict]] = {}
     for m in find_models(prefix, run_keys):
         lp = Path("log") / f"full_p3_{m['run_key']}" / f"rank{m['rank']:02d}_seed{m['seed_idx']:02d}"
@@ -201,7 +201,7 @@ def _run_eval(td: dict, model: dict, seeds: list[int], nreps: int, omp: int,
 
 
 def fetch_episode_detail(td, model, seeds, nreps, omp, timeout) -> pd.DataFrame | None:
-    """Episodios individuales (seed, episode, reward) del peso ganador del modelo."""
+    """Individual episodes (seed, episode, reward) of the model's winning weight."""
     df = _run_eval(td, model, seeds, nreps, omp, timeout,
                    ["--episode-detail", "--weight-index", str(model["weight_index"])],
                    "episode-detail")
@@ -212,7 +212,7 @@ def fetch_episode_detail(td, model, seeds, nreps, omp, timeout) -> pd.DataFrame 
 
 
 def fetch_weights_sweep(td, model, seeds, nreps, omp, timeout) -> pd.DataFrame | None:
-    """Barrido de todos los pesos compartidos: columnas seed, w0..w{n-1}."""
+    """Sweep of all shared weights: columns seed, w0..w{n-1}."""
     return _run_eval(td, model, seeds, nreps, omp, timeout, [], "weights-sweep")
 
 
@@ -223,7 +223,7 @@ def run_task(task: str, seeds: list[int], nreps: int, jobs: int, omp: int,
     if reward_override:
         td["reward"] = reward_override
     if not Path(td["executable"]).exists():
-        print(f"ERROR: {td['executable']} no existe. Compilar primero "
+        print(f"ERROR: {td['executable']} does not exist. Build first "
               f"(cmake --build build --target {Path(td['executable']).name}).", file=sys.stderr)
         return pd.DataFrame()
 
@@ -231,17 +231,17 @@ def run_task(task: str, seeds: list[int], nreps: int, jobs: int, omp: int,
     groups = best_config_per_run_key(td["screening_prefix"], run_keys)
     if not groups:
         where = f"run_key(s) {sorted(run_keys)}" if run_keys else f"screening_full/{td['screening_prefix']}[_*]/"
-        print(f"[{task}] no se encontraron modelos/stats de fase 3 en {where} "
-              f"(ni su carpeta log/full_p3_*).")
+        print(f"[{task}] no phase 3 models/stats found in {where} "
+              f"(nor its log/full_p3_* folder).")
         return pd.DataFrame()
 
     models: list[dict] = []
     for run_key, group in groups.items():
         mean_peak = sum(m["fitPeak"] for m in group) / len(group)
         print(f"[{task}] {run_key}: rank={group[0]['rank']}  "
-              f"(fitPeak de entrenamiento medio entre sus {len(group)} seeds = {mean_peak:.4f})")
+              f"(mean training fitPeak across its {len(group)} seeds = {mean_peak:.4f})")
         models.extend(group)
-    print(f"[{task}] revalidando {len(models)} modelos con {len(seeds)} seeds × {nreps} episodios "
+    print(f"[{task}] revalidating {len(models)} models with {len(seeds)} seeds × {nreps} episodes "
           f"(reward={td['reward']})...")
 
     rows, episode_dfs = [], []
@@ -279,9 +279,9 @@ def run_task(task: str, seeds: list[int], nreps: int, jobs: int, omp: int,
             done[0] += 1
             sw = f"{mean_w:.2f}" if mean_w is not None else "FAIL"
             print(f"  [{done[0]:3d}/{len(models)}] {w['run_key']} seed_idx={w['seed_idx']}  "
-                  f"w={row['weight_value']:g}  fitPeak(entren.)={w['fitPeak']:.1f}  "
-                  f"reward(mejor peso)={row['reward']:.1f}±{row['reward_std']:.1f}  "
-                  f"reward(todos los pesos)={sw}")
+                  f"w={row['weight_value']:g}  fitPeak(train)={w['fitPeak']:.1f}  "
+                  f"reward(best weight)={row['reward']:.1f}±{row['reward_std']:.1f}  "
+                  f"reward(all weights)={sw}")
         return row, ep_df
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -293,32 +293,32 @@ def run_task(task: str, seeds: list[int], nreps: int, jobs: int, omp: int,
     df = pd.DataFrame(rows)
     out_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(out_dir / f"{task}_best.csv", index=False)
-    print(f"[{task}] → {out_dir / f'{task}_best.csv'}  ({len(df)}/{len(models)} exitosos)")
+    print(f"[{task}] → {out_dir / f'{task}_best.csv'}  ({len(df)}/{len(models)} successful)")
     if episode_dfs:
         pd.concat(episode_dfs, ignore_index=True).to_csv(out_dir / f"{task}_best_episodes.csv", index=False)
-        print(f"[{task}] episodios individuales → {out_dir / f'{task}_best_episodes.csv'}")
+        print(f"[{task}] individual episodes → {out_dir / f'{task}_best_episodes.csv'}")
     return df
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", choices=list(TASKS) + list(TASK_ALIASES), default=None,
-                    help="Solo esta tarea (default: las 3)")
-    ap.add_argument("--seeds", type=int, default=11, help="Seeds de revalidación (default: 11)")
-    ap.add_argument("--seed0", type=int, default=0, help="Primera seed de evaluación (default: 0)")
+                    help="Only this task (default: all 3)")
+    ap.add_argument("--seeds", type=int, default=11, help="Revalidation seeds (default: 11)")
+    ap.add_argument("--seed0", type=int, default=0, help="First evaluation seed (default: 0)")
     ap.add_argument("--nreps", type=int, default=11,
-                    help="Episodios promediados por seed (default: 11); solo para esta evaluación")
-    ap.add_argument("--jobs", type=int, default=4, help="Modelos evaluados en paralelo (default: 4)")
-    ap.add_argument("--omp", type=int, default=None, help="OMP_NUM_THREADS por corrida (default: cpu_count // jobs)")
-    ap.add_argument("--timeout", type=int, default=None, help="Timeout por evaluación en segundos")
-    ap.add_argument("--out-dir", default="eval_results", dest="out_dir", help="Directorio de salida (default: eval_results/)")
+                    help="Episodes averaged per seed (default: 11); only for this evaluation")
+    ap.add_argument("--jobs", type=int, default=4, help="Models evaluated in parallel (default: 4)")
+    ap.add_argument("--omp", type=int, default=None, help="OMP_NUM_THREADS per run (default: cpu_count // jobs)")
+    ap.add_argument("--timeout", type=int, default=None, help="Timeout per evaluation in seconds")
+    ap.add_argument("--out-dir", default="eval_results", dest="out_dir", help="Output directory (default: eval_results/)")
     ap.add_argument("--reward", choices=["shaped", "original"], default=None,
-                    help="Forzar shaped u original (default: original en las 3 tareas)")
+                    help="Force shaped or original (default: original in the 3 tasks)")
     ap.add_argument("--run-key", action="append", default=None, dest="run_keys",
-                    help="Restringe a este run_key exacto (p. ej. car_v2); repetible. Requiere --task.")
+                    help="Restrict to this exact run_key (e.g. car_v2); repeatable. Requires --task.")
     args = ap.parse_args()
     if args.run_keys and not args.task:
-        ap.error("--run-key requiere --task")
+        ap.error("--run-key requires --task")
 
     omp = args.omp or max(1, (os.cpu_count() or 4) // args.jobs)
     seeds = list(range(args.seed0, args.seed0 + args.seeds))
@@ -329,13 +329,13 @@ def main() -> None:
                     args.reward, run_keys) for t in tasks]
     all_df = pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
 
-    print(f"\n{'=' * 66}\n  Modelos revalidados (mejor rank de cada run_key)\n{'=' * 66}")
+    print(f"\n{'=' * 66}\n  Revalidated models (best rank of each run_key)\n{'=' * 66}")
     if all_df.empty:
-        print("  (sin resultados)")
+        print("  (no results)")
     for (task, run_key), g in all_df.groupby(["task", "run_key"]):
         b = g.sort_values("reward", ascending=False).iloc[0]
-        print(f"  [{task}] {run_key}  rank={b['rank']}  {len(g)} modelos  "
-              f"media={g['reward'].mean():.2f}  mejor: seed_idx={b['seed_idx']} "
+        print(f"  [{task}] {run_key}  rank={b['rank']}  {len(g)} models  "
+              f"mean={g['reward'].mean():.2f}  best: seed_idx={b['seed_idx']} "
               f"w={b['weight_value']:g} reward={b['reward']:.2f} ± {b['reward_std']:.2f}")
     print("=" * 66)
 

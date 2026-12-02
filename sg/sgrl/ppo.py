@@ -1,12 +1,12 @@
-"""PPO (clip) con GAE sobre entornos vectorizados de RLTools; vale para actores SNN y ANN.
+"""PPO (clip) with GAE on vectorised RLTools environments; valid for SNN and ANN actors.
 
-Detalles que importan con SNN:
-  * El actor se reevalúa en cada minilote (log-prob de las acciones guardadas), así que el
-    gradiente surrogado atraviesa los `steps` pasos de simulación en cada actualización.
-  * Normalización de observaciones y escalado de recompensas con estadísticos móviles (como el
-    PPO de RLTools con NORMALIZE_OBSERVATIONS): las corrientes de entrada de las neuronas tienen
-    que estar en un rango estable para que la tasa de disparo no se sature ni se apague.
-  * Los episodios cortados por límite de tiempo hacen bootstrap con V(última observación).
+Details that matter with SNNs:
+  * The actor is re-evaluated at each minibatch (log-prob of the stored actions), so the
+    surrogate gradient goes through the `steps` simulation steps at each update.
+  * Observation normalisation and reward scaling with running statistics (like the
+    RLTools PPO with NORMALIZE_OBSERVATIONS): the neurons' input currents have
+    to be in a stable range so the firing rate neither saturates nor switches off.
+  * Episodes cut by the time limit bootstrap with V(last observation).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from .policy import ActorCritic
 @dataclass
 class PPOConfig:
     num_envs: int = 16
-    rollout_steps: int = 128          # pasos por entorno y por iteración
+    rollout_steps: int = 128          # steps per environment and per iteration
     minibatch_size: int = 512
     epochs: int = 4
     gamma: float = 0.99
@@ -37,23 +37,23 @@ class PPOConfig:
     actor_lr: float = 3e-4
     critic_lr: float = 1e-3
     anneal_lr: bool = True
-    target_kl: Optional[float] = 0.03  # corta las épocas si el KL aproximado lo supera 1.5x
+    target_kl: Optional[float] = 0.03  # cuts the epochs if the approximate KL exceeds it by 1.5x
     normalize_obs: bool = True
     normalize_reward: bool = True
     clip_obs: float = 10.0
-    global_grad_clip: bool = False    # True: una sola norma sobre actor+crítico (como SB3)
-    # Escala del reward shaping basado en potencial, como en wann-cpp: a la recompensa de ENTRENAMIENTO se
-    # suma escala·(φ(s') - φ(s)) (sin descuento). Los retornos de evaluación y de los logs siguen siendo los
-    # originales del entorno. 0 = sin shaping. Sólo Acrobot y MountainCarDiscrete tienen potencial.
+    global_grad_clip: bool = False    # True: a single norm over actor+critic (like SB3)
+    # Scale of the potential-based reward shaping, as in wann_snn: to the TRAINING reward
+    # scale·(φ(s') - φ(s)) is added (undiscounted). The evaluation and log returns remain the
+    # environment's original ones. 0 = no shaping. Only Acrobot and MountainCarDiscrete have a potential.
     reward_shaping: float = 0.0
 
     @classmethod
     def sb3(cls, **overrides) -> "PPOConfig":
-        """Hiperparámetros por defecto de stable-baselines3 PPO (aquí con 16 entornos × 128 pasos = 2048).
+        """Default hyperparameters of stable-baselines3 PPO (here with 16 environments × 128 steps = 2048).
 
-        Un solo LR, minilote 64, 10 épocas, sin `target_kl`, sin annealing y recorte de gradiente
-        global. Para igualarlo del todo usa también `ActorCritic(..., ortho_init=True, init_std=1.0)`.
-        Con un actor SNN son ~20× más actualizaciones por iteración que la configuración propia.
+        A single LR, minibatch 64, 10 epochs, no `target_kl`, no annealing and global gradient
+        clipping. To match it fully also use `ActorCritic(..., ortho_init=True, init_std=1.0)`.
+        With an SNN actor that is ~20× more updates per iteration than the own configuration.
         """
         base = dict(num_envs=16, rollout_steps=128, minibatch_size=64, epochs=10, actor_lr=3e-4,
                     critic_lr=3e-4, anneal_lr=False, target_kl=None, global_grad_clip=True)
@@ -82,10 +82,10 @@ class RunningMeanStd:
 
 
 class Normalizer:
-    """Normalización de observaciones (congelable para evaluación).
+    """Observation normalisation (freezable for evaluation).
 
-    Con `group` > 1 (multiagente) las observaciones son `group` bloques iguales y se comparten
-    los estadísticos entre bloques, de modo que un mismo valor normaliza igual para cualquier agente.
+    With `group` > 1 (multi-agent) the observations are `group` equal blocks and the statistics
+    are shared across blocks, so that the same value is normalised equally for any agent.
     """
 
     def __init__(self, obs_dim: int, clip: float = 10.0, enabled: bool = True, group: int = 1):
@@ -104,7 +104,7 @@ class Normalizer:
 
 @torch.no_grad()
 def evaluate(agent: ActorCritic, env_name: str, norm: Normalizer, episodes: int, seed: int, device) -> dict:
-    """Retorno de `episodes` episodios con la política determinista (media de la gaussiana)."""
+    """Return of `episodes` episodes with the deterministic policy (mean of the Gaussian)."""
     env = VecEnv(env_name, episodes, seed=seed)
     obs = env.reset(seed)
     ret, length = np.zeros(episodes), np.zeros(episodes, dtype=np.int64)
@@ -121,7 +121,7 @@ def evaluate(agent: ActorCritic, env_name: str, norm: Normalizer, episodes: int,
         done |= fin
     agent.train()
     return {"return_mean": float(ret.mean()), "return_std": float(ret.std()), "length_mean": float(length.mean()),
-            "returns": ret.tolist(), "lengths": length.tolist()}  # por episodio
+            "returns": ret.tolist(), "lengths": length.tolist()}  # per episode
 
 
 class PPO:
@@ -134,13 +134,13 @@ class PPO:
             eps=1e-5,
         )
         if cfg.reward_shaping and env.potential(np.zeros((1, env.obs_dim))) is None:
-            raise ValueError(f"{env.name} no define potencial: no admite reward_shaping (sólo {sorted(POTENTIALS)})")
+            raise ValueError(f"{env.name} defines no potential: reward_shaping is not supported (only {sorted(POTENTIALS)})")
         self.norm = Normalizer(env.obs_dim, cfg.clip_obs, cfg.normalize_obs, env.n_agents)
         self.ret_rms = RunningMeanStd()
         self._disc_ret = np.zeros(env.num_envs)
         self.obs = env.reset()
         self.total_steps = 0
-        self.recent = deque(maxlen=20)  # (retorno, longitud) de los últimos episodios
+        self.recent = deque(maxlen=20)  # (return, length) of the latest episodes
 
     def _t(self, x) -> torch.Tensor:
         return torch.as_tensor(x, device=self.device)
@@ -168,10 +168,10 @@ class PPO:
             act_np = act.cpu().numpy()
             obs, rew, term, trunc, final_obs, finished = self.env.step(act_np.astype(np.float64))
             done = term | trunc
-            if c.reward_shaping:  # sólo lo ve el aprendizaje; `finished` (retornos reportados) sigue siendo el original
+            if c.reward_shaping:  # only learning sees it; `finished` (reported returns) is still the original
                 rew = rew + c.reward_shaping * (self.env.potential(final_obs) - self.env.potential(self.obs))
             rew_s = self._scale_reward(rew, done).astype(np.float32)
-            if trunc.any():  # bootstrap del valor en cortes por tiempo
+            if trunc.any():  # bootstrap of the value on time cut-offs
                 idx = np.flatnonzero(trunc)
                 v_fin = self.agent.value(self._t(self.norm(final_obs[idx]))).cpu().numpy()
                 rew_s[idx] += c.gamma * v_fin
@@ -215,8 +215,8 @@ class PPO:
                 loss = pg + c.vf_coef * vf - c.ent_coef * ent.mean()
                 self.opt.zero_grad(set_to_none=True)
                 loss.backward()
-                # Recorte por separado: la norma del gradiente del actor SNN puede ser órdenes de
-                # magnitud mayor que la del crítico y un recorte global aplastaría el del crítico.
+                # Clipping separately: the SNN actor's gradient norm can be orders of
+                # magnitude larger than the critic's and a global clip would crush the critic's.
                 if c.global_grad_clip:
                     grad_norm = float(torch.nn.utils.clip_grad_norm_(self.all_params, c.max_grad_norm))
                 else:
@@ -253,7 +253,7 @@ class PPO:
                 frac = 1.0 - it / n_iter
                 for g, lr in zip(self.opt.param_groups, base_lrs):
                     g["lr"] = lr * frac
-            if iter_hook:  # p. ej. chip nuevo con ruido de memristor: igual en el rollout y en las épocas
+            if iter_hook:  # e.g. new chip with memristor noise: the same in the rollout and in the update epochs
                 iter_hook(it)
             t_roll = time.time()
             batch, rates = self.collect()

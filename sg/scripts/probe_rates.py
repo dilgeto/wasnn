@@ -1,8 +1,8 @@
-"""Diagnóstico de un SNNActor sin entrenar: tasas de disparo por capa y norma del gradiente.
+"""Diagnostic of an untrained SNNActor: per-layer firing rates and gradient norm.
 
     python scripts/probe_rates.py --in-gain 2 --hid-gain 8 --beta 0.9 --steps 16
-Sirve para elegir `gain` (escala de corriente), `beta` y `alpha` (nitidez del surrogado) de modo que
-la tasa de disparo inicial no sea ~0 ni ~1 y el gradiente llegue a la primera capa.
+Serves to choose `gain` (current scale), `beta` and `alpha` (surrogate sharpness) so that
+the initial firing rate is neither ~0 nor ~1 and the gradient reaches the first layer.
 """
 import argparse
 
@@ -28,8 +28,8 @@ net = SNNActor(a.obs_dim, 1, a.hidden, a.neuron, a.steps, a.surrogate, a.alpha, 
 obs = torch.randn(256, a.obs_dim)
 mean, rates = net(obs)
 mean.pow(2).sum().backward()
-print(f"{a.neuron}/{a.surrogate} steps={a.steps}  tasa de disparo por capa: {[round(r, 3) for r in rates.tolist()]}")
-print(f"  |salida| media={mean.abs().mean():.4f}  std entre muestras={mean.std():.4f}")
+print(f"{a.neuron}/{a.surrogate} steps={a.steps}  firing rate per layer: {[round(r, 3) for r in rates.tolist()]}")
+print(f"  |output| mean={mean.abs().mean():.4f}  std across samples={mean.std():.4f}")
 for i, fc in enumerate(net.fcs):
     print(f"  |grad| fc{i}: {fc.weight.grad.norm():.3e}")
 print(f"  |grad| out: {net.out.weight.grad.norm():.3e}")

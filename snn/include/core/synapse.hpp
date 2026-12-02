@@ -5,8 +5,8 @@ class Synapse {
 private:
     int pre_neuron_id;
     int post_neuron_id;
-    bool g_type;   // true = excitatoria, false = inhibitoria
-    bool enabled;  // false = deshabilitada (WANN: no participa en simulación)
+    bool g_type;   // true = excitatory, false = inhibitory
+    bool enabled;  // false = disabled (WANN: does not take part in the simulation)
 
 public:
     Synapse(int pre_id, int post_id, bool excitatory)
@@ -15,7 +15,7 @@ public:
           g_type(excitatory),
           enabled(true) {}
 
-    // El peso se pasa como parámetro en tiempo de evaluación
+    // The weight is passed as a parameter at evaluation time
     double getCurrent(double weight) const {
         return weight;
     }

@@ -41,7 +41,7 @@ DEFAULT_OUT = _REPO_ROOT / "graficos" / "paper" / "fpga" / "sg_odin_loss_boxplot
 DEFAULT_OUT_BEST = _REPO_ROOT / "graficos" / "paper" / "fpga" / "sg_odin_loss_boxplot_best_config.png"
 
 TASKS = [("Acrobot", "Acrobot"), ("MountainCar", "Discrete\nMountain Car"), ("Coche", "Racing car")]
-# (columna familia, etiqueta, color, desplazamiento) — Okabe-Ito, seguro para daltonismo
+# (family column, label, colour, offset) — Okabe-Ito, colour-blind safe
 FAMILIES = [("runs", "Same connections as WANN", "#0072B2", -0.19),
             ("runs_neuronas", "Same neurons as WANN", "#E69F00", +0.19)]
 INK, MUTED, GRID = "#1a1a1a", "#555555", "#e3e3e3"

@@ -23,7 +23,7 @@ if list(np.argsort(-_probe)) != [2, 3, 1, 4, 0]:
 
 warnings.filterwarnings("ignore")
 WANN_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
-    "~/investigación/brain-tokyo-workshop/WANNRelease/WANN")
+    "~/research/brain-tokyo-workshop/WANNRelease/WANN")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "python_equiv.json")
 
 dom = types.ModuleType("domain"); dom.games = {}

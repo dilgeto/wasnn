@@ -1,12 +1,12 @@
-"""PPO de stable-baselines3 con ANN sobre los mismos entornos RLTools, para validar el PPO propio.
+"""stable-baselines3 PPO with an ANN on the same RLTools environments, to validate the own PPO.
 
     python scripts/sb3_baseline.py --env Pendulum --steps 300000 --gamma 0.9 --seed 0
     python -m sgrl.train --env Pendulum --neuron ann --sb3 --steps 300000 --gamma 0.9 --seed 0
 
-Ambos usan los mismos hiperparámetros (los de SB3 por defecto) y la misma evaluación (política
-determinista, `--eval-episodes` episodios con semilla distinta de la de entrenamiento); comparar
-`log.csv` (steps, ep_return, eval_return) y `final_eval.json` de las dos corridas. SB3 normaliza con
-`VecNormalize` (obs y recompensa, clip 10), equivalente al normalizador propio.
+Both use the same hyperparameters (SB3's defaults) and the same evaluation (deterministic
+policy, `--eval-episodes` episodes with a seed different from the training one); compare
+`log.csv` (steps, ep_return, eval_return) and `final_eval.json` of the two runs. SB3 normalises with
+`VecNormalize` (obs and reward, clip 10), equivalent to the own normaliser.
 """
 import argparse
 import csv
@@ -24,7 +24,7 @@ from sgrl.sb3_compat import SB3VecEnv
 
 
 def evaluate(model, vecnorm: VecNormalize, env_name: str, episodes: int, seed: int) -> dict:
-    """Mismo protocolo que `sgrl.ppo.evaluate`: política determinista, estadísticos de obs congelados."""
+    """Same protocol as `sgrl.ppo.evaluate`: deterministic policy, frozen obs statistics."""
     env = SB3VecEnv(env_name, episodes, seed=seed)
     env.seed(seed)
     obs = env.reset()
@@ -69,7 +69,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--num-envs", type=int, default=16)
-    ap.add_argument("--rollout-steps", type=int, default=128, help="pasos por entorno (16 × 128 = 2048, como SB3)")
+    ap.add_argument("--rollout-steps", type=int, default=128, help="steps per environment (16 × 128 = 2048, as SB3)")
     ap.add_argument("--hidden", type=int, nargs="+", default=[64, 64])
     ap.add_argument("--ent-coef", type=float, default=0.0)
     ap.add_argument("--eval-every", type=int, default=20)

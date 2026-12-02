@@ -19,10 +19,10 @@ double Encoder::normalize(double value, double min_val, double max_val) const {
     return std::clamp((value - min_val) / (max_val - min_val), 0.0, 1.0);
 }
 
-// Valor válido para codificación de tasa: debe estar en [0, 1].
-// Un valor negativo produciría una probabilidad de spike negativa, lo que
-// hace que la condición dis(gen) < spike_prob nunca se cumpla → 0 spikes,
-// comportamiento incorrecto y silencioso.
+// Valid value for rate encoding: it must be in [0, 1].
+// A negative value would produce a negative spike probability, which
+// makes the condition dis(gen) < spike_prob never hold → 0 spikes,
+// incorrect and silent behaviour.
 bool Encoder::isValid(double value) const {
     return value >= 0.0 && value <= 1.0;
 }

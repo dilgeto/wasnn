@@ -61,7 +61,7 @@ Reproduce a run of the screening (Racing Car, `ttfs` → `first_spike`): the win
 
 ```bash
 OMP_NUM_THREADS=64 ./run_in.sh wann_snn ./build/wann_car -d p/car_snn.json \
-    -p screening_full/car_ttfs_first_spike_discrete/p3_configs/rank00_seed00.json -o mi_corrida -s 0
+    -p screening_full/car_ttfs_first_spike_discrete/p3_configs/rank00_seed00.json -o my_run -s 0
 ```
 
 `screening_full.py` additionally passes `early_stop_patience 100`, which those JSON files do not carry.

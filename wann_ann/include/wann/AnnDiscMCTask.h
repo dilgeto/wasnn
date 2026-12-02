@@ -5,7 +5,9 @@
 namespace wann {
 
 // WANN (classical ANN) + rl-tools MountainCar with discrete actions (Gymnasium MountainCar-v0:
-// power 0.001, goal at 0.5).
+// power 0.001, goal at 0.5). The environment is the rl-tools translation of Gymnasium's Python
+// Mountain Car in third_party/rl_tools_overlay/ (see third_party/README.md). Source of MountainCar-v0:
+//   https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/classic_control/mountain_car.py
 //
 // Observation (2 dims): position ∈ [-1.2, 0.6], velocity ∈ [-0.07, 0.07]; the network gets them
 // mapped to [-1, 1].

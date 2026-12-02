@@ -1,34 +1,34 @@
-// wann_car_odin_eval – corre N episodios de car sobre el core ODIN real
-// (ZCU104/PYNQ), usando la configuración exportada por wann_car_odin_export.
+// wann_car_odin_eval – runs N car episodes on the real ODIN core
+// (ZCU104/PYNQ), using the configuration exported by wann_car_odin_export.
 //
-// Solo se compila con -DWANN_ODIN_HW=ON. Antes de correrlo, en cada power
-// cycle / recarga del bitstream, hay que correr una vez:
-//   python3 odin_bootstrap.py /ruta/a/odin.bit
-// (descarga el overlay y hace que PYNQ configure la direccion de los AXI
-// GPIO — ver ese script). Ademas necesita que
-// include/wann/hw/OdinRegisters.h tenga las 5 direcciones fisicas reales
-// (el propio odin_bootstrap.py las imprime) — hasta entonces este binario
-// compila pero falla al construir OdinDriver con un error explicito.
+// Only built with -DWANN_ODIN_HW=ON. Before running it, on each power
+// cycle / bitstream reload, you must run once:
+//   python3 odin_bootstrap.py /path/to/odin.bit
+// (downloads the overlay and makes PYNQ configure the address of the AXI
+// GPIOs — see that script). It also needs
+// include/wann/hw/OdinRegisters.h to have the 5 real physical addresses
+// (odin_bootstrap.py itself prints them) — until then this binary
+// compiles but fails when constructing OdinDriver with an explicit error.
 //
 // Uso:
 //   ./wann_car_odin_eval -c odin_config.json -d p/car_snn.json -n 10 -s 0 -m 40
 //
-// -m/--window-ms DEBE coincidir con el snn_window_ms con el que se entrenó
-// el modelo exportado (campo de Hyperparams — car_snn.json lo trae, pero se
-// pide explícito acá porque un modelo podado puede haberse evolucionado con
-// una ventana distinta a la base y no hay forma de saberlo solo del .out).
+// -m/--window-ms MUST match the snn_window_ms the exported model
+// was trained with (Hyperparams field — car_snn.json has it, but it is
+// requested explicitly here because a pruned model may have been evolved with
+// a window different from the base one and there is no way to know it from the .out alone).
 //
-// --csv: imprime SOLO "episode,reward\n0,123.45\n..." a stdout (todo lo
-// demás va a stderr) — pensado para que un script Python capture stdout
-// directo con pd.read_csv(io.StringIO(...)), igual que hace
-// bootstrap_auto_lib.eval_snn() con el binario wann_eval_weights_car
-// (--episode-detail). Usado por bootstrap_compare_car_odin_auto.py.
+// --csv: prints ONLY "episode,reward\n0,123.45\n..." to stdout (everything
+// else goes to stderr) — meant so that a Python script captures stdout
+// directly with pd.read_csv(io.StringIO(...)), the same as
+// bootstrap_auto_lib.eval_snn() does with the wann_eval_weights_car binary
+// (--episode-detail). Used by bootstrap_compare_car_odin_auto.py.
 //
-// --profile: al terminar, imprime (a stderr en modo --csv) el desglose de
-// tiempo de pared acumulado entre el entorno RL (rl-tools) y el camino de
-// hardware ODIN (encoder, envío de eventos AER, espera de AER_OUT, decoder)
-// — para diagnosticar en el propio chip si lo que domina el tiempo total es
-// la red de espigas/protocolo AER o el entorno, en vez de asumirlo.
+// --profile: when finished, prints (to stderr in --csv mode) the breakdown of
+// accumulated wall-clock time between the RL environment (rl-tools) and the ODIN
+// hardware path (encoder, sending AER events, waiting for AER_OUT, decoder)
+// — to diagnose on the chip itself whether what dominates the total time is
+// the spiking network/AER protocol or the environment, instead of assuming it.
 
 #include "wann/Hyperparams.h"
 #include "wann/OdinExport.h"
@@ -62,7 +62,7 @@ int main(int argc, char* argv[]) {
     bool        windowMsSet = false;
     bool        csvMode    = false;
     bool        profile    = false;
-    int         maxSteps   = 0;   // 0 = default (1000 pasos por episodio)
+    int         maxSteps   = 0;   // 0 = default (1000 steps per episode)
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -76,22 +76,22 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--profile") { profile = true;
         } else if (arg == "--steps" && i+1 < argc) { maxSteps = std::atoi(argv[++i]);
         } else {
-            std::cerr << "Uso: wann_car_odin_eval [-c odin_config.json] "
-                         "[-d config.json] [-n episodios] [-s seed] [-m window_ms] "
+            std::cerr << "Usage: wann_car_odin_eval [-c odin_config.json] "
+                         "[-d config.json] [-n episodes] [-s seed] [-m window_ms] "
                          "[--csv] [--profile] [--steps N]\n";
             return 1;
         }
     }
     if (!windowMsSet) {
-        std::cerr << "Aviso: -m/--window-ms no especificado, usando el default "
-                     "40 ms (WANN_CAR_SIM_WINDOW_MS) — confirma que coincide con "
-                     "el modelo exportado, algunos (p.ej. podados) usan otra ventana.\n";
+        std::cerr << "Warning: -m/--window-ms not specified, using the default "
+                     "40 ms (WANN_CAR_SIM_WINDOW_MS) — confirm that it matches "
+                     "the exported model, some (e.g. pruned) use another window.\n";
     }
 
     wann::Hyperparams hyp;
     try { hyp = wann::loadHyp(configFile); }
     catch (const std::exception& e) {
-        std::cerr << "Error cargando config: " << e.what() << '\n';
+        std::cerr << "Error loading config: " << e.what() << '\n';
         return 1;
     }
 
@@ -101,16 +101,16 @@ int main(int argc, char* argv[]) {
 
     try {
         auto cfg = wann::readOdinConfig(cfgFile);
-        log << "Config ODIN cargada de " << cfgFile
-            << " (" << cfg.nNeurons << " neuronas, "
-            << cfg.synapses.size() << " sinapsis, run_key=" << cfg.runKey << ")\n";
+        log << "ODIN config loaded from " << cfgFile
+            << " (" << cfg.nNeurons << " neurons, "
+            << cfg.synapses.size() << " synapses, run_key=" << cfg.runKey << ")\n";
 
         wann::hw::OdinDriver driver;
         wann::SnnCarOdinTask task(hyp, cfg, driver, windowMs);
         if (maxSteps > 0) task.setEpisodeSteps(maxSteps);
 
-        log << "Evaluando " << nEpisodes << " episodios en hardware "
-               "(seed base=" << seed << ")...\n\n";
+        log << "Evaluating " << nEpisodes << " episodes on hardware "
+               "(base seed=" << seed << ")...\n\n";
         auto rewards = task.evalEpisodes(nEpisodes, seed);
 
         if (profile) {
@@ -118,41 +118,41 @@ int main(int argc, char* argv[]) {
             double total = t.envUs + t.encodeUs + t.aerSendUs + t.aerDrainUs + t.decodeUs;
             auto pct = [&](double us) { return total > 0.0 ? 100.0 * us / total : 0.0; };
             log << std::fixed << std::setprecision(3);
-            log << "\n--- Desglose de tiempo (" << t.nEnvSteps << " pasos de entorno, "
-                << t.nTicks << " ticks internos) ---\n"
-                << "Entorno RL (rl-tools observe/step/reward/terminated): "
+            log << "\n--- Time breakdown (" << t.nEnvSteps << " environment steps, "
+                << t.nTicks << " internal ticks) ---\n"
+                << "RL environment (rl-tools observe/step/reward/terminated): "
                 << t.envUs / 1e6 << " s  (" << std::setprecision(1) << pct(t.envUs) << "%)\n"
                 << std::setprecision(3)
                 << "Encoder (TTFS):                                      "
                 << t.encodeUs / 1e6 << " s  (" << std::setprecision(1) << pct(t.encodeUs) << "%)\n"
                 << std::setprecision(3)
-                << "Envio AER (red -> ODIN, sendVirtual):                "
+                << "AER send (network -> ODIN, sendVirtual):                "
                 << t.aerSendUs / 1e6 << " s  (" << std::setprecision(1) << pct(t.aerSendUs) << "%)\n"
                 << std::setprecision(3)
-                << "Espera/lectura AER_OUT (drainSpikes):                "
+                << "AER_OUT wait/read (drainSpikes):                     "
                 << t.aerDrainUs / 1e6 << " s  (" << std::setprecision(1) << pct(t.aerDrainUs) << "%)\n"
                 << std::setprecision(3)
                 << "Decoder (RLDecoder):                                 "
                 << t.decodeUs / 1e6 << " s  (" << std::setprecision(1) << pct(t.decodeUs) << "%)\n"
                 << std::setprecision(3)
-                << "Total medido:                                        " << total / 1e6 << " s\n"
-                << "Promedio por tick (envio+espera AER):                "
+                << "Total measured:                                      " << total / 1e6 << " s\n"
+                << "Average per tick (AER send+wait):                    "
                 << (t.nTicks > 0 ? (t.aerSendUs + t.aerDrainUs) / t.nTicks : 0.0) << " us\n\n";
         }
 
         if (profile) {
             const auto& counts = task.network().addrSpikeCounts();
-            log << "--- Spikes vistos en AER_OUT por direccion ---\n";
+            log << "--- Spikes seen on AER_OUT per address ---\n";
             bool any = false;
             for (int a = 0; a < 256; ++a)
                 if (counts[a] > 0) { log << "  addr " << a << ": " << counts[a] << '\n'; any = true; }
-            if (!any) log << "  (ninguno: ninguna neurona disparo)\n";
-            log << "--- Por episodio (pasos / pasos con spike en salida 0 / en salida 1) ---\n";
+            if (!any) log << "  (none: no neuron fired)\n";
+            log << "--- Per episode (steps / steps with a spike on output 0 / on output 1) ---\n";
             const auto& ei = task.episodeInfo();
             for (std::size_t e = 0; e < ei.size(); ++e)
                 log << "  ep " << e << ": " << ei[e].steps << " / " << ei[e].out0Steps
                     << " / " << ei[e].out1Steps << '\n';
-            log << "Direcciones de salida esperadas:";
+            log << "Expected output addresses:";
             for (const auto& g : task.network().outputAddrs())
                 for (int a : g) log << ' ' << a;
             log << "\n\n";
@@ -171,8 +171,8 @@ int main(int argc, char* argv[]) {
         std::cout << std::fixed << std::setprecision(2);
         for (int i = 0; i < nEpisodes; ++i)
             std::cout << "  ep " << std::setw(3) << i << ": reward=" << rewards[i] << '\n';
-        std::cout << "\nResumen (" << nEpisodes << " episodios en ODIN): media=" << mean
-                  << "  desv=" << stdev << '\n';
+        std::cout << "\nSummary (" << nEpisodes << " episodes on ODIN): mean=" << mean
+                  << "  dev=" << stdev << '\n';
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';
         return 1;

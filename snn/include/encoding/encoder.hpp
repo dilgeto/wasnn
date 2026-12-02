@@ -3,29 +3,29 @@
 
 #include <vector>
 
-// Clase base abstracta para todos los encoders
+// Abstract base class for all encoders
 class Encoder {
 public:
     virtual ~Encoder() = default;
     
-    // Codificar un valor escalar en un patrón de spikes
-    // value: valor a codificar [0, 1]
-    // duration: duración de la codificación en ms
-    // dt: paso de tiempo en ms
-    // return: vector de tiempos de spike en ms
+    // Encode a scalar value into a spike pattern
+    // value: value to encode [0, 1]
+    // duration: duration of the encoding in ms
+    // dt: time step in ms
+    // return: vector of spike times in ms
     virtual std::vector<double> encode(double value, double duration, double dt) const = 0;
     
-    // Codificar un vector de valores
+    // Encode a vector of values
     virtual std::vector<std::vector<double>> encodeVector(
         const std::vector<double>& values, 
         double duration, 
         double dt) const;
     
 protected:
-    // Normalizar valor al rango [0, 1]
+    // Normalise value to the range [0, 1]
     double normalize(double value, double min_val, double max_val) const;
     
-    // Validar que el valor esté en rango
+    // Validate that the value is in range
     bool isValid(double value) const;
 };
 

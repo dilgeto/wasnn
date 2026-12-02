@@ -1,4 +1,4 @@
-"""Actor-crítico para PPO: actor SNN (o MLP de referencia) y crítico MLP analógico."""
+"""Actor-critic for PPO: SNN actor (or reference MLP) and analogue MLP critic."""
 from __future__ import annotations
 
 from typing import Optional, Sequence
@@ -28,7 +28,7 @@ def _orthogonal(net: nn.Sequential, out_gain: float):
 
 
 class ANNActor(nn.Module):
-    """Línea base no espiguiforme con la misma interfaz que SNNActor (y las mismas capas `NoisyLinear`)."""
+    """Non-spiking baseline with the same interface as SNNActor (and the same `NoisyLinear` layers)."""
 
     def __init__(self, obs_dim: int, act_dim: int, hidden: Sequence[int] = (64, 64)):
         super().__init__()
@@ -42,12 +42,12 @@ class ANNActor(nn.Module):
 
 
 class ActorCritic(nn.Module):
-    """Política gaussiana (acciones continuas) o categórica (`n_actions` > 0) + crítico analógico.
+    """Gaussian policy (continuous actions) or categorical (`n_actions` > 0) + analogue critic.
 
-    Multiagente (`n_agents` > 1, p. ej. Bottleneck): el actor se aplica a cada agente por separado
-    con los mismos pesos (obs por agente -> acción por agente, el vector conjunto es la
-    concatenación) y el crítico es centralizado: ve la observación conjunta y estima el valor del
-    equipo, que es lo que recompensa el entorno.
+    Multi-agent (`n_agents` > 1, e.g. Bottleneck): the actor is applied to each agent separately
+    with the same weights (obs per agent -> action per agent, the joint vector is the
+    concatenation) and the critic is centralised: it sees the joint observation and estimates the value of the
+    team, which is what the environment rewards.
     """
 
     def __init__(
@@ -65,7 +65,7 @@ class ActorCritic(nn.Module):
     ):
         super().__init__()
         if obs_dim % n_agents or act_dim % n_agents:
-            raise ValueError("obs_dim y act_dim deben ser múltiplos de n_agents")
+            raise ValueError("obs_dim and act_dim must be multiples of n_agents")
         self.n_actions, self.n_agents, self.act_dim = n_actions, n_agents, act_dim
         self.agent_obs, self.agent_act = obs_dim // n_agents, act_dim // n_agents
         out_dim = n_actions or self.agent_act
@@ -74,11 +74,11 @@ class ActorCritic(nn.Module):
         else:
             self.actor = SNNActor(self.agent_obs, out_dim, hidden, neuron, **snn_kwargs)
         self.critic = mlp([obs_dim, *critic_hidden, 1])
-        if ortho_init:  # como SB3: ortogonal √2 en ocultas, 0.01 en la salida del actor y 1 en la del crítico
+        if ortho_init:  # like SB3: orthogonal √2 in hidden layers, 0.01 at the actor's output and 1 at the critic's
             if neuron == "ann":
                 _orthogonal(self.actor.net, 0.01)
             _orthogonal(self.critic, 1.0)
-        # desviación por dimensión de acción del agente, compartida entre agentes y estados
+        # deviation per action dimension of the agent, shared across agents and states
         self.log_std = nn.Parameter(torch.full((self.agent_act,), float(torch.log(torch.tensor(init_std)))))
 
     def dist(self, obs: torch.Tensor):
@@ -93,7 +93,7 @@ class ActorCritic(nn.Module):
         return self.critic(obs).squeeze(-1)
 
     def _log_prob(self, d, actions: torch.Tensor):
-        """Acciones siempre como (B, act_dim) float; en discreto act_dim=1 y es el índice."""
+        """Actions always as (B, act_dim) float; in discrete act_dim=1 and it is the index."""
         if self.n_actions:
             return d.log_prob(actions.squeeze(-1).long()), d.entropy()
         return d.log_prob(actions).sum(-1), d.entropy().sum(-1)

@@ -1,37 +1,37 @@
 #!/usr/bin/env python3
 """
-bootstrap_compare.py - Bootstrap de percentiles para comparar las recompensas
-de tu agente (salida de `screening_full.py --mode phase3`, columna
-original_fitness de p3_validation.csv) contra scores fijos publicados por
-otros trabajos (ANN, Gymnasium).
+bootstrap_compare.py - Percentile bootstrap to compare the rewards
+of your agent (output of `screening_full.py --mode phase3`, column
+original_fitness of p3_validation.csv) against fixed scores published by
+other works (ANN, Gymnasium).
 
-No se necesita reentrenar: usa las N seeds que ya corriste en phase3.
+No retraining is needed: it uses the N seeds you already ran in phase3.
 
-Objetivo tipo "alcanzar al menos el X% de un benchmark" (--pct):
-  El umbral NO se calcula multiplicando el score tal cual, porque eso
-  invierte el sentido en tareas de recompensa negativa (Mountain Car,
-  Acrobot: mas cercano a 0 = mejor). En su lugar:
+"Reach at least X% of a benchmark" type target (--pct):
+  The threshold is NOT computed by multiplying the score as is, because that
+  reverses the meaning in negative-reward tasks (Mountain Car,
+  Acrobot: closer to 0 = better). Instead:
       target = benchmark - (1 - pct) * abs(benchmark)
-  Con benchmark=350 (positivo) y pct=0.9  -> target=315 (necesitas >=315).
-  Con benchmark=-110 (negativo) y pct=0.9 -> target=-121 (necesitas >=-121,
-  es decir, se permite hasta 10% mas de magnitud de penalizacion).
+  With benchmark=350 (positive) and pct=0.9  -> target=315 (you need >=315).
+  With benchmark=-110 (negative) and pct=0.9 -> target=-121 (you need >=-121,
+  that is, up to 10% more penalty magnitude is allowed).
 
-Uso:
-  # Comparacion directa contra el score exacto reportado
+Usage:
+  # Direct comparison against the exact reported score
   python wann_snn/scripts/bootstrap_compare.py \
       --csv screening_full/mountain_car_ttfs_rate_argmax/p3_validation.csv \
       --rank 0 --ann -110 --gym -100
 
-  # Objetivo: alcanzar al menos el 90% del score de stable-baselines3
+  # Target: reach at least 90% of the stable-baselines3 score
   python wann_snn/scripts/bootstrap_compare.py \
       --csv screening_full/mountain_car_ttfs_rate_argmax/p3_validation.csv \
       --rank 0 --ann -110 --pct 0.9
 
-  # Comparacion con incertidumbre del benchmark (--ann-std y --ann-n de SB3,
-  # p.ej. evaluate_policy con n_eval_episodes=10 -> mean_reward, std_reward):
-  # en vez de tratar el ANN como una constante, se simula su distribucion
-  # muestral de la media ~ Normal(mean_reward, std_reward/sqrt(n_eval_episodes))
-  # y se bootstrapea la diferencia (tu_agente - ANN).
+  # Comparison with benchmark uncertainty (--ann-std and --ann-n from SB3,
+  # e.g. evaluate_policy with n_eval_episodes=10 -> mean_reward, std_reward):
+  # instead of treating the ANN as a constant, its sampling distribution
+  # of the mean is simulated ~ Normal(mean_reward, std_reward/sqrt(n_eval_episodes))
+  # and the difference (your_agent - ANN) is bootstrapped.
   python wann_snn/scripts/bootstrap_compare.py \
       --csv screening_full/mountain_car_ttfs_rate_argmax/p3_validation.csv \
       --rank 0 --ann -110 --ann-std 25 --ann-n 10
@@ -64,16 +64,16 @@ def p_value_vs_benchmark(boot_means, benchmark):
 
 
 def scaled_target(benchmark, pct):
-    """Umbral 'al menos pct% del benchmark', consciente del signo de la
-    recompensa (mayor = mejor siempre, sin importar si es negativa)."""
+    """Threshold 'at least pct% of the benchmark', sign-aware with respect to the
+    reward (larger = always better, regardless of whether it is negative)."""
     return benchmark - (1 - pct) * abs(benchmark)
 
 
 def diff_bootstrap(boot_means, bench_mean, bench_std, bench_n, rng):
-    """Simula la distribucion muestral de la media del benchmark como
-    Normal(bench_mean, SE) con SE = bench_std / sqrt(bench_n) (bench_std es
-    la dispersion episodio-a-episodio, no el SE de la media), y devuelve la
-    distribucion bootstrap de la diferencia (tu_agente - benchmark)."""
+    """Simulates the sampling distribution of the benchmark mean as
+    Normal(bench_mean, SE) with SE = bench_std / sqrt(bench_n) (bench_std is
+    the episode-to-episode dispersion, not the SE of the mean), and returns the
+    bootstrap distribution of the difference (your_agent - benchmark)."""
     se_bench = bench_std / np.sqrt(bench_n)
     bench_boot_means = rng.normal(bench_mean, se_bench, size=len(boot_means))
     return boot_means - bench_boot_means, se_bench
@@ -83,47 +83,47 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", required=True, help="p3_validation.csv de screening_full.py")
-    ap.add_argument("--rank", type=int, default=0, help="rank de la config (0 = mejor)")
+    ap.add_argument("--rank", type=int, default=0, help="rank of the config (0 = best)")
     ap.add_argument("--col", default="original_fitness",
-                     help="columna a usar como recompensa (default: original_fitness)")
-    ap.add_argument("--ann", type=float, default=None, help="score publicado del benchmark ANN (mean_reward)")
+                     help="column to use as reward (default: original_fitness)")
+    ap.add_argument("--ann", type=float, default=None, help="published score of the ANN benchmark (mean_reward)")
     ap.add_argument("--ann-std", type=float, default=None,
-                     help="std_reward del ANN (opcional). Si se entrega junto con --ann-n, "
-                          "propaga la incertidumbre del benchmark en vez de tratarlo como constante")
+                     help="std_reward of the ANN (optional). If given together with --ann-n, "
+                          "it propagates the benchmark's uncertainty instead of treating it as a constant")
     ap.add_argument("--ann-n", type=int, default=None,
-                     help="n_eval_episodes usado para --ann-std (requerido junto con --ann-std)")
-    ap.add_argument("--gym", type=float, default=None, help="score publicado del benchmark Gymnasium (mean_reward)")
+                     help="n_eval_episodes used for --ann-std (required together with --ann-std)")
+    ap.add_argument("--gym", type=float, default=None, help="published score of the Gymnasium benchmark (mean_reward)")
     ap.add_argument("--gym-std", type=float, default=None,
-                     help="std_reward del benchmark Gymnasium (opcional, ver --ann-std)")
+                     help="std_reward of the Gymnasium benchmark (optional, see --ann-std)")
     ap.add_argument("--gym-n", type=int, default=None,
-                     help="n_eval_episodes usado para --gym-std (requerido junto con --gym-std)")
+                     help="n_eval_episodes used for --gym-std (required together with --gym-std)")
     ap.add_argument("--n-boot", type=int, default=10000)
     ap.add_argument("--ci", type=float, default=0.95)
     ap.add_argument("--pct", type=float, default=None,
-                     help="si se indica (ej. 0.9), en vez de comparar contra el "
-                          "score exacto evalua el objetivo 'alcanzar al menos pct%% del benchmark' "
-                          "(consciente del signo, ver docstring)")
-    ap.add_argument("--seed", type=int, default=0, help="semilla del RNG del bootstrap (reproducibilidad)")
+                     help="if given (e.g. 0.9), instead of comparing against the "
+                          "exact score it evaluates the target 'reach at least pct%% of the benchmark' "
+                          "(sign-aware, see docstring)")
+    ap.add_argument("--seed", type=int, default=0, help="seed of the bootstrap RNG (reproducibility)")
     args = ap.parse_args()
 
     if (args.ann_std is None) != (args.ann_n is None):
-        raise SystemExit("--ann-std y --ann-n deben entregarse juntos.")
+        raise SystemExit("--ann-std and --ann-n must be given together.")
     if (args.gym_std is None) != (args.gym_n is None):
-        raise SystemExit("--gym-std y --gym-n deben entregarse juntos.")
+        raise SystemExit("--gym-std and --gym-n must be given together.")
 
     df = pd.read_csv(args.csv)
     sub = df[df["rank"] == args.rank].dropna(subset=[args.col])
     samples = sub[args.col].values
     n = len(samples)
     if n < 2:
-        raise SystemExit(f"Solo {n} muestras para rank {args.rank}; se necesitan al menos 2.")
+        raise SystemExit(f"Only {n} samples for rank {args.rank}; at least 2 are needed.")
 
     rng = np.random.default_rng(args.seed)
     mean, lo, hi, boot_means = bootstrap_ci(samples, n_boot=args.n_boot, ci=args.ci, rng=rng)
 
     print(f"n = {n} seeds | media = {mean:.2f} | IC{int(args.ci * 100)}% = [{lo:.2f}, {hi:.2f}]")
 
-    # cota inferior de una sola cola (percentil alpha), para el chequeo de objetivo
+    # one-sided lower bound (percentile alpha), for the target check
     lo_one_sided = np.percentile(boot_means, (1 - args.ci) * 100)
 
     for name, bench, bench_std, bench_n in (
@@ -135,50 +135,50 @@ def main():
 
         if args.pct is not None:
             if bench_std is not None:
-                print(f"  [nota] --{name.lower()}-std se ignora en modo --pct "
-                      f"(el objetivo usa el punto estimado del benchmark).")
+                print(f"  [note] --{name.lower()}-std is ignored in --pct mode "
+                      f"(the target uses the benchmark's point estimate).")
             target = scaled_target(bench, args.pct)
             reaches = lo_one_sided >= target
             estado = "SI" if reaches else "NO"
-            # alpha resultante: nivel de significancia de una cola al que el
-            # objetivo queda justo en el borde del intervalo (menor = mas confianza)
+            # resulting alpha: one-sided significance level at which the
+            # target sits just at the edge of the interval (lower = more confidence)
             alpha_result = np.mean(boot_means < target)
-            print(f"  objetivo >= {args.pct*100:.0f}% de {name} ({bench:.2f}) "
-                  f"-> target={target:.2f}: {estado} se alcanza "
-                  f"(cota inferior {int(args.ci*100)}% de una cola = {lo_one_sided:.2f}, "
-                  f"alpha resultante={alpha_result:.4f}, se exige alpha<={1 - args.ci:.2f})")
+            print(f"  target >= {args.pct*100:.0f}% of {name} ({bench:.2f}) "
+                  f"-> target={target:.2f}: {estado} is reached "
+                  f"(one-sided {int(args.ci*100)}% lower bound = {lo_one_sided:.2f}, "
+                  f"resulting alpha={alpha_result:.4f}, alpha<={1 - args.ci:.2f} is required)")
             continue
 
         if bench_std is not None:
-            # Propaga la incertidumbre del benchmark: simula su distribucion
-            # muestral de la media y bootstrapea la diferencia (tu_agente - benchmark).
+            # Propagates the benchmark's uncertainty: simulates its sampling
+            # distribution of the mean and bootstraps the difference (your_agent - benchmark).
             diffs, se_bench = diff_bootstrap(boot_means, bench, bench_std, bench_n, rng)
             diff_mean = mean - bench
             d_lo, d_hi = np.percentile(diffs, [(1 - args.ci) / 2 * 100, (1 + args.ci) / 2 * 100])
             p = 2 * min(np.mean(diffs < 0), np.mean(diffs > 0))
             inside = d_lo <= 0 <= d_hi
             if inside:
-                verdict = "sin diferencia significativa"
+                verdict = "no significant difference"
             elif diff_mean > 0:
-                verdict = "tu agente SUPERA"
+                verdict = "your agent EXCEEDS"
             else:
-                verdict = "tu agente por DEBAJO de"
+                verdict = "your agent BELOW"
             print(f"  vs {name} ({bench:.2f} ± SE={se_bench:.2f}, "
                   f"std={bench_std:.2f}, n={bench_n}): {verdict} "
-                  f"(diferencia={diff_mean:.2f}, IC{int(args.ci*100)}%=[{d_lo:.2f}, {d_hi:.2f}], "
-                  f"p={p:.4f}, 0 {'dentro' if inside else 'fuera'} del IC de la diferencia)")
+                  f"(difference={diff_mean:.2f}, CI{int(args.ci*100)}%=[{d_lo:.2f}, {d_hi:.2f}], "
+                  f"p={p:.4f}, 0 {'inside' if inside else 'outside'} the CI of the difference)")
             continue
 
         p = p_value_vs_benchmark(boot_means, bench)
         inside = lo <= bench <= hi
         if inside:
-            verdict = "sin diferencia significativa"
+            verdict = "no significant difference"
         elif mean > bench:
-            verdict = "tu agente SUPERA"
+            verdict = "your agent EXCEEDS"
         else:
-            verdict = "tu agente por DEBAJO de"
+            verdict = "your agent BELOW"
         print(f"  vs {name} ({bench:.2f}): {verdict} "
-              f"(p={p:.4f}, benchmark {'dentro' if inside else 'fuera'} del IC)")
+              f"(p={p:.4f}, benchmark {'inside' if inside else 'outside'} the CI)")
 
 
 if __name__ == "__main__":

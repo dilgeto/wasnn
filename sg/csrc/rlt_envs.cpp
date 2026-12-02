@@ -1,17 +1,17 @@
-// Entornos vectorizados de RLTools para Python.
+// Vectorised RLTools environments for Python.
 //
 //   env = _rlt_envs.make("Pendulum", num_envs=16, seed=0, num_threads=1)
 //   obs = env.reset()                                   # (N, obs_dim) float64
 //   obs, rew, terminated, truncated, final_obs = env.step(actions)   # actions: (N, act_dim)
 //
-// Cada entorno tiene su propio RNG y se reinicia solo al terminar (autoreset). `obs` ya es la
-// observación del episodio nuevo; `final_obs` es la última observación del episodio que acaba de
-// cerrarse (igual que `obs` en los entornos que siguen corriendo), necesaria para hacer bootstrap
-// del valor cuando el episodio se corta por límite de tiempo (truncated) y no por terminación.
+// Each environment has its own RNG and restarts by itself when it ends (autoreset). `obs` is already the
+// observation of the new episode; `final_obs` is the last observation of the episode that has just
+// ended (same as `obs` in the environments that keep running), needed to bootstrap
+// the value when the episode is cut by the time limit (truncated) and not by termination.
 //
-// Sólo usa la interfaz genérica de RLTools (sample_initial_parameters / sample_initial_state /
-// step / reward / observe / terminated), la misma que usa su bucle PPO, así que cualquier entorno
-// que la cumpla se registra con una línea en PYBIND11_MODULE.
+// It only uses RLTools' generic interface (sample_initial_parameters / sample_initial_state /
+// step / reward / observe / terminated), the same one its PPO loop uses, so any environment
+// that satisfies it is registered with one line in PYBIND11_MODULE.
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
 #include <rl_tools/operations/cpu.h>
@@ -49,16 +49,16 @@ public:
     virtual TI n_agents() const = 0;
 };
 
-// LIMIT (> 0) sustituye al EPISODE_STEP_LIMIT del entorno de RLTools; REWARD_SHIFT se suma a la recompensa
-// de cada paso. Sólo los usa MountainCarDiscrete (200 pasos y -1 por paso, como en wann-cpp).
+// LIMIT (> 0) replaces the RLTools environment's EPISODE_STEP_LIMIT; REWARD_SHIFT is added to the reward
+// of each step. Only MountainCarDiscrete uses them (200 steps and -1 per step, as in wann_snn).
 template <typename ENV, TI LIMIT = 0, int REWARD_SHIFT = 0>
 class VecEnv : public VecEnvBase {
 public:
     static constexpr TI OBS_DIM = ENV::Observation::DIM;
     static constexpr TI ACT_DIM = ENV::ACTION_DIM;
-    // Multiagente (Bottleneck): obs y acciones conjuntas = N_AGENTS bloques contiguos iguales.
+    // Multi-agent (Bottleneck): joint obs and actions = N_AGENTS equal contiguous blocks.
     static constexpr TI N_AGENTS = [] { if constexpr (requires { ENV::N_AGENTS; }) return (TI)ENV::N_AGENTS; else return (TI)1; }();
-    // Car no define EPISODE_STEP_LIMIT; 1000 es el que usan sus ejemplos de RLTools.
+    // Car does not define EPISODE_STEP_LIMIT; 1000 is the one its RLTools examples use.
     static constexpr TI DEFAULT_LIMIT = [] { if constexpr (requires { ENV::EPISODE_STEP_LIMIT; }) return (TI)ENV::EPISODE_STEP_LIMIT; else return (TI)1000; }();
     using ObsMatrix = rlt::Matrix<rlt::matrix::Specification<T, TI, 1, OBS_DIM, false>>;
     using ActMatrix = rlt::Matrix<rlt::matrix::Specification<T, TI, 1, ACT_DIM, false>>;
@@ -85,7 +85,7 @@ public:
 
     py::tuple step(py::array_t<T, py::array::c_style | py::array::forcecast> actions) override {
         if (actions.ndim() != 2 || (TI)actions.shape(0) != n_ || (TI)actions.shape(1) != ACT_DIM)
-            throw std::invalid_argument("actions debe tener forma (" + std::to_string(n_) + ", " + std::to_string(ACT_DIM) + ")");
+            throw std::invalid_argument("actions must have shape (" + std::to_string(n_) + ", " + std::to_string(ACT_DIM) + ")");
         py::array_t<T> obs({(py::ssize_t)n_, (py::ssize_t)OBS_DIM});
         py::array_t<T> final_obs({(py::ssize_t)n_, (py::ssize_t)OBS_DIM});
         py::array_t<T> reward(n_);
@@ -160,17 +160,20 @@ using PendulumSpec = rlt::rl::environments::pendulum::Specification<T, TI>;
 using AcrobotSpec = rlt::rl::environments::acrobot::Specification<T, TI>;
 using MountainCarSpec = rlt::rl::environments::mountain_car::Specification<T, TI>;
 
-// Las tres tareas (Acrobot, MountainCarDiscrete, CarTrack) deben ser EXACTAMENTE las de wann-cpp, o los
-// resultados de los dos repos no son comparables. Copiado de wann-cpp/src/{SnnAcrobotTask,SnnDiscMCTask,
-// SnnCarTask}.cpp; tests/test_wann_envs.py fija trayectorias de referencia generadas con esos archivos.
-//  Acrobot: torque ±1 N·m, escala de Gymnasium (RLTools usa ±5 por defecto). Mismo límite de 500 pasos.
+// The three tasks (Acrobot, MountainCarDiscrete, CarTrack) must be EXACTLY those of wann_snn, or the
+// results of the two components are not comparable. Copied from wann_snn/src/{SnnAcrobotTask,SnnDiscMCTask,
+// SnnCarTask}.cpp; tests/test_wann_envs.py pins reference trajectories generated with those files.
+//  Acrobot: torque ±1 N·m, Gymnasium scale (RLTools uses ±5 by default). Same 500-step limit.
 struct GymAcrobotParams : rlt::rl::environments::acrobot::DefaultParameters<T> {
     static constexpr T MIN_TORQUE = -1.0;
     static constexpr T MAX_TORQUE = +1.0;
 };
 using GymAcrobotSpec = rlt::rl::environments::acrobot::Specification<T, TI, GymAcrobotParams>;
-//  MountainCarDiscrete: MountainCar-v0 de Gymnasium. Fuerza {-1, 0, 1} * power, meta en 0.5, sin coste de
-//  acción ni bonus de meta; la recompensa es -1 por paso (REWARD_SHIFT) y el episodio dura 200 pasos.
+//  MountainCarDiscrete: Gymnasium's MountainCar-v0. Force {-1, 0, 1} * power, goal at 0.5, no action cost
+//  and no goal bonus; the reward is -1 per step (REWARD_SHIFT) and the episode lasts 200 steps.
+//  The environment is the rl-tools translation of Gymnasium's Python Mountain Car
+//  (third_party/rl_tools_overlay/, see third_party/README.md); source of MountainCar-v0:
+//  https://github.com/Farama-Foundation/Gymnasium/blob/main/gymnasium/envs/classic_control/mountain_car.py
 struct DiscMCParams {
     static constexpr T min_action = -1.0;
     static constexpr T max_action = 1.0;
@@ -187,10 +190,10 @@ struct DiscMCParams {
 };
 using DiscMCSpec = rlt::rl::environments::mountain_car::Specification<T, TI, DiscMCParams>;
 static constexpr TI MC_DISCRETE_STEPS = 200;
-//  CarTrack: pista de 100x100 celdas de 50 mm (arena de 5 x 5 m), 1000 pasos.
+//  CarTrack: track of 100x100 cells of 50 mm (5 x 5 m arena), 1000 steps.
 using CarTrackSpec = rlt::rl::environments::car::SpecificationTrack<T, TI, 100, 100, 50>;
 
-// Bottleneck con los parámetros del zoo de RLTools (src/rl/zoo/bottleneck-v0/environment.h).
+// Bottleneck with the parameters of the RLTools zoo (src/rl/zoo/bottleneck-v0/environment.h).
 struct BottleneckParameters : rlt::rl::environments::multi_agent::bottleneck::DefaultParameters<T, TI> {
     static constexpr TI N_AGENTS = 5;
     static constexpr TI LIDAR_RESOLUTION = 5;
@@ -224,11 +227,11 @@ std::unique_ptr<VecEnvBase> make(const std::string& name, TI n, unsigned seed, i
     if (name == "BipedalWalkerHardcore")
         return std::make_unique<VecEnv<E::BipedalWalkerHardcore<BWSpec>>>(n, seed, threads, max_steps);
 #endif
-    throw std::invalid_argument("entorno desconocido: " + name);
+    throw std::invalid_argument("unknown environment: " + name);
 }
 
 PYBIND11_MODULE(_rlt_envs, m) {
-    m.doc() = "Entornos vectorizados de RLTools (autoreset, OpenMP opcional)";
+    m.doc() = "Vectorised RLTools environments (autoreset, optional OpenMP)";
     py::class_<VecEnvBase>(m, "VecEnv")
         .def("reset", &VecEnvBase::reset, py::arg("seed") = py::none())
         .def("step", &VecEnvBase::step, py::arg("actions"))

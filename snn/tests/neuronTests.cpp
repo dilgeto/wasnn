@@ -24,7 +24,7 @@ TEST_CASE("Inhibitory conductance suppresses spiking") {
     int spikeCountExc = 0;
     int spikeCountInh = 0;
 
-    // Solo excitatorio
+    // Excitatory only
     IzhikevichNeuron n1(NeuronType::REGULAR_SPIKING);
     for (double t = 0; t < simulationTime; t += dt) {
         n1.addExcConductance(10.0);
@@ -32,7 +32,7 @@ TEST_CASE("Inhibitory conductance suppresses spiking") {
         if (n1.hasSpiked()) spikeCountExc++;
     }
 
-    // Excitatorio + inhibitorio fuerte
+    // Excitatory + strong inhibitory
     IzhikevichNeuron n2(NeuronType::REGULAR_SPIKING);
     for (double t = 0; t < simulationTime; t += dt) {
         n2.addExcConductance(10.0);

@@ -1,117 +1,117 @@
 #!/usr/bin/env python3
 """
-Compara la robustez a ruido de memristores del mejor modelo WANN de cada tarea
-(wann_{car,acrobot,disc_mc}_noise) contra checkpoints de gradientes surrogados
-de runs/sg (scripts/noise_eval.py), con el MISMO protocolo en
-ambos lados, y lo hace todo en paralelo (un solo planificador para las tareas).
+Compares the memristor-noise robustness of the best WANN model of each task
+(wann_{car,acrobot,disc_mc}_noise) against surrogate-gradient checkpoints
+from runs/sg (scripts/noise_eval.py), with the SAME protocol on
+both sides, and does it all in parallel (a single scheduler for the tasks).
 
-Solo evalúa, nunca entrena. Orquesta (1) los barridos, (2) la consolidación en
-un CSV normalizado por tarea y (3) las figuras de plot_noise_compare.py.
+It only evaluates, never trains. It orchestrates (1) the sweeps, (2) the consolidation into
+a normalised CSV per task and (3) the figures of plot_noise_compare.py.
 
-Métodos que se comparan (todos entrenados SIN ruido)
+Methods compared (all trained WITHOUT noise)
 ----------------------------------------------------
-  wann      la mejor red WANN de la tarea (con sus 6 pesos compartidos)
-  sgrl      SGRL 64×64 de la búsqueda Optuna original (runs_default/, 5 mejores semillas)
-  sgrl_con  SGRL con tantas CONEXIONES como la red WANN (runs/ + screening/), solo el mejor modelo
-  sgrl_neu  SGRL con tantas NEURONAS como la red WANN (runs_neuronas/ + screening_neuronas/), solo el mejor
-Con --sg-quant-bits B se añaden las versiones CUANTIZADAS (PTQ por redondeo de los pesos, esquema `odin`:
-B bits de magnitud + signo, ver sgrl/quantize.py) de esos tres modelos principales: sgrlq, sgrlq_con, sgrlq_neu.
-Los checkpoints cuantizados son los que escribe runs/sg/scripts/quantize_eval.py en
-runs_quant/<esquema>/<carpeta de runs>/<corrida>/w<B>/ (primero cuantiza, DESPUÉS se inyecta el ruido; los
-sesgos quedan en float, como en el modelo de ruido). WANN no se cuantiza: todas sus sinapsis valen ±w (una
-sola magnitud), así que ya es representable con un nivel. Las figuras de este grupo se escriben aparte
-(<tarea>_wann_vs_sgrlq<B>_*.png) con la versión sin cuantizar como referencia punteada.
-Para las dos variantes, "el mejor" = el rank de la fase 3 con mayor media de validación
-(screening*/<tarea>/p3_summary.json) y, dentro de él, la semilla de mayor final_eval
-(--sgv-top). --sg-variants controla cuáles se incluyen (def.: con neu; sin valores = ninguna).
-Los resultados ya existentes de wann/sgrl en --out-dir se reutilizan (partes reanudables): relanzar
-solo calcula los modelos nuevos. Si en el clúster faltan esas partes, el --dry-run lo muestra
-(columna "hechos") antes de gastar cómputo.
+  wann      the task's best WANN network (with its 6 shared weights)
+  sgrl      64×64 SGRL from the original Optuna search (runs_default/, 5 best seeds)
+  sgrl_con  SGRL with as many CONNECTIONS as the WANN network (runs/ + screening/), only the best model
+  sgrl_neu  SGRL with as many NEURONS as the WANN network (runs_neuronas/ + screening_neuronas/), only the best
+With --sg-quant-bits B the QUANTIZED versions are added (PTQ by rounding the weights, `odin` scheme:
+B magnitude bits + sign, see sgrl/quantize.py) of those three main models: sgrlq, sgrlq_con, sgrlq_neu.
+The quantized checkpoints are those written by runs/sg/scripts/quantize_eval.py in
+runs_quant/<scheme>/<runs folder>/<run>/w<B>/ (first it quantizes, THEN the noise is injected; the
+biases stay in float, as in the noise model). WANN is not quantized: all its synapses are worth ±w (a
+single magnitude), so it is already representable with one level. The figures of this group are written separately
+(<task>_wann_vs_sgrlq<B>_*.png) with the unquantized version as a dotted reference.
+For both variants, "the best" = the phase 3 rank with the highest validation mean
+(screening*/<task>/p3_summary.json) and, within it, the seed with the highest final_eval
+(--sgv-top). --sg-variants controls which ones are included (default: with neu; no values = none).
+The already existing wann/sgrl results in --out-dir are reused (resumable parts): relaunching
+only computes the new models. If those parts are missing on the cluster, --dry-run shows it
+(column "done") before spending compute.
 
-Modo --replicas: TODAS las semillas de revalidación (11) de la configuración elegida de cada método
+--replicas mode: ALL the revalidation seeds (11) of each method's chosen configuration
 ---------------------------------------------------------------------------------------------------
-El modo normal evalúa un modelo "principal" por método (el mejor, con el sesgo de selección que eso trae).
-Con --replicas se evalúan las 11 redes entrenadas de cada método —WANN (cada semilla con SU mejor peso
-compartido, el de la revalidación), SGRL 64×64, SGRL por conexiones y por neuronas— y, con --sg-quant-bits,
-también todas sus versiones cuantizadas. Con 11 redes por método hay réplica real: se puede contrastar
-MÉTODOS (unidad = red) y no solo modelos concretos. Un protocolo reducido hace viable el costo: por defecto
-30 chips × 1 lectura × 1 semilla por celda y 27 celdas (intensidad 1/2/3/5, deriva a 1 h/1 día/1 año,
-ablación a escala 3; --replica-cells full usa las 191 celdas de siempre). De WANN se evalúan los 6 pesos
-compartidos de cada red. Por defecto (--replica-wann-weights odin) son los niveles ENTEROS 1..7, los únicos pesos
-que ODIN puede guardar (el signo lo da la sinapsis excitadora/inhibidora; peso simulado = nivel, w_max = 7, igual
-que wann_car_odin_finetune), y NO los de WEIGHT_VALS (0.5, 1.5, 2.5 y 8 no son representables). El análisis
-principal usa, por semilla, el nivel de mejor desempeño SIN ruido medido con episodios independientes (celda
-`none` con la semilla 999, que no se usa en ninguna otra celda); se puede ver también el promedio de los niveles
-(--wann-view mean). Salida aparte en
-eval_results/<tarea>_replicas/ (otro protocolo: no se mezcla con lo anterior) y sus propias figuras y
-contrastes (plot_noise_replicas.py, stats_noise_replicas.py). Uso:
+The normal mode evaluates one "main" model per method (the best, with the selection bias that brings).
+With --replicas the 11 trained networks of each method are evaluated —WANN (each seed with ITS best shared
+weight, the one from the revalidation), 64×64 SGRL, SGRL per connections and per neurons— and, with --sg-quant-bits,
+also all their quantized versions. With 11 networks per method there is real replication: METHODS can be contrasted
+(unit = network) and not only specific models. A reduced protocol makes the cost feasible: by default
+30 chips × 1 read × 1 seed per cell and 27 cells (intensity 1/2/3/5, drift at 1 h/1 day/1 year,
+ablation at scale 3; --replica-cells full uses the usual 191 cells). Of WANN the 6 shared weights
+of each network are evaluated. By default (--replica-wann-weights odin) they are the INTEGER levels 1..7, the only weights
+that ODIN can store (the sign comes from the excitatory/inhibitory synapse; simulated weight = level, w_max = 7, same
+as wann_car_odin_finetune), and NOT those of WEIGHT_VALS (0.5, 1.5, 2.5 and 8 are not representable). The main
+analysis uses, per seed, the level of best noise-free performance measured with independent episodes (`none`
+cell with seed 999, which is not used in any other cell); the average of the levels can also be seen
+(--wann-view mean). Separate output in
+eval_results/<task>_replicas/ (another protocol: it is not mixed with the above) and its own figures and
+contrasts (plot_noise_replicas.py, stats_noise_replicas.py). Usage:
   python wann_snn/scripts/run_noise_compare.py --replicas --sg-quant-bits 3 --jobs 300
 
-Dos supuestos de mapeo para WANN (--wann-mappings; modo --replicas con niveles ODIN)
+Two mapping assumptions for WANN (--wann-mappings; --replicas mode with ODIN levels)
 ------------------------------------------------------------------------------------
-El ruido es físico (µS) y casi independiente del valor del peso, así que lo que importa es QUÉ FRACCIÓN de g_max
-ocupa el peso: la robustez de WANN depende de ese supuesto de hardware (ver wmax_check_car.py).
-  odin       (fuente `wann`)     peso = nivel L (1..7), w_max = 7: el nivel L ocupa L/7 de g_max, sin compensar nada.
-  fullscale  (fuente `wann_fs`)  la misma red y el mismo peso L, pero guardado en fondo de escala (w_max = L): supone
-                                 que la ganancia/umbral de la neurona compensa la escala (no verificado en el chip).
-SGRL no cambia (su mapeo se calibra solo: w_max = max|W| de cada capa). Los resultados ya calculados se reutilizan:
-añadir `fullscale` solo calcula las redes nuevas. --only-methods wann wann_fs limita lo que se SIMULA a esas fuentes
-(la consolidación usa todo lo que haya en parts/).
+The noise is physical (µS) and almost independent of the weight value, so what matters is WHAT FRACTION of g_max
+the weight occupies: WANN's robustness depends on that hardware assumption (see wmax_check_car.py).
+  odin       (source `wann`)     weight = level L (1..7), w_max = 7: level L occupies L/7 of g_max, compensating nothing.
+  fullscale  (source `wann_fs`)  the same network and the same weight L, but stored at full scale (w_max = L): it assumes
+                                 that the neuron's gain/threshold compensates the scale (not verified on the chip).
+SGRL does not change (its mapping calibrates itself: w_max = max|W| of each layer). Already computed results are reused:
+adding `fullscale` only computes the new networks. --only-methods wann wann_fs limits what is SIMULATED to those sources
+(the consolidation uses everything in parts/).
 
-Tareas y modelos (se eligen solos; ver --dry-run)
+Tasks and models (chosen automatically; see --dry-run)
 -------------------------------------------------
-  car      WANN: mejor modelo de car_ttfs_first_spike_discrete      SGRL: carrace-f2
-  disc_mc  WANN: mejor de las búsquedas disc_mc_*_discrete          SGRL: mountaincar-f2
-           ("Mountain Car" = el discreto, ver CLAUDE.md)
-  acrobot  WANN: mejor de las búsquedas acrobot_* (la original)     SGRL: acrobot-f2
-"Mejor" = mayor recompensa revalidada (la columna `reward` de los *_best.csv de
-eval_p3_weights.py), la misma regla que usa el bootstrap (pick_winner). En
-SGRL: el trial con mayor media de validación y sus --sg-top mejores semillas.
+  car      WANN: best model of car_ttfs_first_spike_discrete      SGRL: carrace-f2
+  disc_mc  WANN: best of the disc_mc_*_discrete searches          SGRL: mountaincar-f2
+           ("Mountain Car" = the discrete one)
+  acrobot  WANN: best of the acrobot_* searches (the original)    SGRL: acrobot-f2
+"Best" = highest revalidated reward (the `reward` column of the *_best.csv of
+eval_p3_weights.py), the same rule used by the bootstrap (pick_winner). For
+SGRL: the trial with the highest validation mean and its --sg-top best seeds.
 
-Qué se evalúa (todo en una sola pasada, por tarea)
+What is evaluated (all in a single pass, per task)
 --------------------------------------------------
-  intensidad   --noise-scales a t fijo (pcm 0 s, reram 1 s, reramcmo 1 s)
-  tiempo       t desde la programación, a escala 1.0
-  grilla       escala × tiempo (heatmaps)
-  ablación     un mecanismo activo cada vez (programación / lectura / deriva)
-               en pcm y reramcmo; se omite con --no-ablation
-  base         --noise-model none (referencia sin ruido para la retención)
-Las celdas repetidas entre estos barridos se calculan una sola vez.
+  intensity   --noise-scales at fixed t (pcm 0 s, reram 1 s, reramcmo 1 s)
+  time        t since programming, at scale 1.0
+  grid        scale × time (heatmaps)
+  ablation    one mechanism active at a time (programming / read / drift)
+               on pcm and reramcmo; omitted with --no-ablation
+  base        --noise-model none (noise-free reference for the retention)
+Cells repeated between these sweeps are computed only once.
 
-Protocolo común (lo que hace comparables ambos lados)
+Common protocol (what makes both sides comparable)
 -----------------------------------------------------
-  - mismo entorno y mismos modelos de ruido (el puerto de SGRL está validado
-    contra memristor_noise.hpp); las tres tareas de SGRL son las de wann-cpp;
-  - mismo generador por (semilla, chip): programar un chip, luego
-    --reads-per-chip lecturas con ruido fresco;
-  - cada fila promedia --episodes episodios (por defecto alg_nReps del config);
-  - recompensa ORIGINAL del entorno (SGRL nunca usa shaping al evaluar).
-  Diferencias intrínsecas que no se pueden igualar: en WANN cada sinapsis vale
-  ±(peso compartido) y w_max es el mayor peso de la tarea (max WEIGHT_VALS),
-  mientras que SGRL tiene pesos entrenados con w_max = max|W| por capa; el ruido
-  relativo cae distinto sobre cada red.
+  - same environment and same noise models (SGRL's port is validated
+    against memristor_noise.hpp); the three SGRL tasks are those of wann_snn;
+  - same generator per (seed, chip): program a chip, then
+    --reads-per-chip reads with fresh noise;
+  - each row averages --episodes episodes (by default the config's alg_nReps);
+  - the environment's ORIGINAL reward (SGRL never uses shaping when evaluating).
+  Intrinsic differences that cannot be equalised: in WANN each synapse is worth
+  ±(shared weight) and w_max is the largest weight of the task (max WEIGHT_VALS),
+  whereas SGRL has trained weights with w_max = max|W| per layer; the relative
+  noise falls differently on each network.
 
-Paralelismo
+Parallelism
 -----------
-Cada trabajo es UNA celda (modelo, escala, t, mecanismo) para UNA semilla de
-UN modelo, de unas 90 filas con los valores por defecto (≲1 min WANN, ≲5 min
-SGRL): suficientemente fino para llenar --jobs hebras y suficientemente grueso
-para que el arranque de Python/torch (~3 s) sea <2 %. Los trabajos más caros
-(SGRL) salen primero. --jobs-sgrl limita cuántos procesos Python corren a la
-vez: cada uno carga torch (del orden de 0.5 GB de RAM; ver --dry-run). Las
-estimaciones de tiempo son cotas superiores (se midieron en car, la tarea con
-episodios más largos).
+Each job is ONE cell (model, scale, t, mechanism) for ONE seed of
+ONE model, of about 90 rows with the default values (≲1 min WANN, ≲5 min
+SGRL): fine enough to fill --jobs threads and coarse enough
+for the Python/torch startup (~3 s) to be <2 %. The most expensive jobs
+(SGRL) go first. --jobs-sgrl limits how many Python processes run at
+once: each one loads torch (on the order of 0.5 GB of RAM; see --dry-run). The
+time estimates are upper bounds (measured on car, the task with the
+longest episodes).
 
-Reanudable: cada trabajo escribe <out-dir>/parts/<modelo>/<celda>.csv de forma
-atómica; al relanzar se saltan los que ya existen (--rerun los rehace). Un
-trabajo que falla no aborta el resto: se registra en failed_jobs.txt y, tras
-consolidar lo hecho, el script sale con código 1 sin graficar (--plot-anyway).
+Resumable: each job writes <out-dir>/parts/<model>/<cell>.csv atomically;
+when relaunched, those that already exist are skipped (--rerun redoes them). A job
+that fails does not abort the rest: it is recorded in failed_jobs.txt and, after
+consolidating what was done, the script exits with code 1 without plotting (--plot-anyway).
 
-Uso:
+Usage:
   python wann_snn/scripts/run_noise_compare.py --dry-run
-  python wann_snn/scripts/run_noise_compare.py --jobs 300                      # las 3 tareas, 4 métodos
+  python wann_snn/scripts/run_noise_compare.py --jobs 300                      # the 3 tasks, 4 methods
   python wann_snn/scripts/run_noise_compare.py --task acrobot --sg-top 1 --wann-weights 1
-  python wann_snn/scripts/run_noise_compare.py --skip-run                      # solo consolidar y graficar
+  python wann_snn/scripts/run_noise_compare.py --skip-run                      # only consolidate and plot
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_snn/
@@ -132,13 +132,13 @@ import pandas as pd
 REPO = WS
 
 REAL_MODELS = ["pcm", "reram", "reramcmo"]
-# t por defecto de cada modelo (coincide con wann_*_noise y con SGRL NoiseConfig.t)
+# default t of each model (matches wann_*_noise and SGRL's NoiseConfig.t)
 INTENSITY_T = {"simple": 0.0, "pcm": 0.0, "reram": 1.0, "reramcmo": 1.0}
 ABLATION_MECHS = ("prog", "read", "drift")
 MECH_FLAG = {"prog": "--prog-noise-scale", "read": "--read-noise-scale", "drift": "--drift-scale"}
-# Costo aproximado por fila (s de CPU, una hebra); solo para ordenar y estimar. Medido: WANN en car;
-# SGRL 64x64 en car (16 pasos de simulación por paso de entorno); las variantes de car son ~8x más caras
-# por tener 43 pasos de simulación; en acrobot y Mountain Car el costo por fila es mínimo (~0.2-0.3 s).
+# Approximate cost per row (CPU s, one thread); only to order and estimate. Measured: WANN on car;
+# 64x64 SGRL on car (16 simulation steps per environment step); the car variants are ~8x more expensive
+# for having 43 simulation steps; on acrobot and Mountain Car the cost per row is minimal (~0.2-0.3 s).
 COST_PER_ROW = {"wann": 0.8, "sgrl": 3.2}
 
 
@@ -149,9 +149,9 @@ def row_cost(kind: str, source: str, task: str) -> float:
         return COST_PER_ROW["sgrl"] if source in ("sgrl", "sgrlq") else 7.5
     return 0.3
 
-# ret_floor: recompensa del peor desenlace (fracaso total); la "retención" se mide entre este
-# piso y el retorno sin ruido del propio modelo. car: sin piso negativo (0 ⇒ retorno/base);
-# acrobot: -1 por paso hasta 500; Mountain Car discreto: -1 por paso hasta 200.
+# ret_floor: reward of the worst outcome (total failure); the "retention" is measured between this
+# floor and the model's own noise-free return. car: no negative floor (0 ⇒ return/base);
+# acrobot: -1 per step up to 500; discrete Mountain Car: -1 per step up to 200.
 TASKS = {
     "car": dict(
         label="CarTrack", binary="./build/wann_car_noise", base_config="p/car_snn.json",
@@ -169,18 +169,18 @@ TASKS = {
         eval_csvs=["eval_results/acrobot_w8/acrobot_best.csv"]),
 }
 
-# Variantes de SGRL con la red del tamaño de la de WANN: carpeta de corridas y de screening (relativas a --sg-repo).
+# SGRL variants with a network the size of WANN's: runs and screening folder (relative to --sg-repo).
 VARIANTS = {
-    "con": dict(runs="runs", screening="screening", what="mismas conexiones"),
-    "neu": dict(runs="runs_neuronas", screening="screening_neuronas", what="mismas neuronas"),
-    # SGRL 64x64 con la misma metodología de screening (fase 2/3) que las otras dos; fuente `sgrl_64`. NO entra por
-    # defecto en --sg-variants (el 64x64 de runs_default/ usó otra metodología de hiperparámetros: no se usa).
+    "con": dict(runs="runs", screening="screening", what="same connections"),
+    "neu": dict(runs="runs_neuronas", screening="screening_neuronas", what="same neurons"),
+    # 64x64 SGRL with the same screening methodology (phase 2/3) as the other two; source `sgrl_64`. NOT included by
+    # default in --sg-variants (the 64x64 of runs_default/ used another hyperparameter methodology: it is not used).
     "64": dict(runs="runs_64x64", screening="screening_64x64", what="64x64"),
 }
 
 
 def kind_of(source: str) -> str:
-    """'wann' o 'sgrl' (cualquier variante de SGRL): determina costo, ejecutable y tope --jobs-sgrl."""
+    """'wann' or 'sgrl' (any SGRL variant): determines cost, executable and the --jobs-sgrl cap."""
     return "sgrl" if source.startswith("sgrl") else "wann"
 
 
@@ -190,7 +190,7 @@ NORMALIZED_COLS = ["source", "model_id", "noise_model", "mechanism", "scale", "t
 
 
 def fmt(x: float) -> str:
-    """Número para la línea de comandos y los nombres de archivo (sin notación científica)."""
+    """Number for the command line and file names (without scientific notation)."""
     return str(int(x)) if float(x).is_integer() else repr(float(x))
 
 
@@ -199,12 +199,12 @@ def csv_floats(s: str) -> list[float]:
 
 
 # --------------------------------------------------------------------------------------------
-# Celdas del experimento
+# Experiment cells
 # --------------------------------------------------------------------------------------------
 def replica_cells(a) -> list[tuple]:
-    """Celdas del protocolo reducido de --replicas (27): sin ruido; intensidad a escalas 1/2/3/5 por dispositivo
-    (t por defecto); deriva a escala 1 (PCM y CMO a 1 h/1 día/1 año, ReRAM a 1 día); ablación a escala 3
-    (PCM a ablation_t, CMO a 1 s) y la escala 0 de CMO (efecto del piso g_min)."""
+    """Cells of the reduced --replicas protocol (27): no noise; intensity at scales 1/2/3/5 per device
+    (default t); drift at scale 1 (PCM and CMO at 1 h/1 day/1 year, ReRAM at 1 day); ablation at scale 3
+    (PCM at ablation_t, CMO at 1 s) and CMO's scale 0 (effect of the g_min floor)."""
     cells = {("none", 0.0, 0.0, "all"), ("reramcmo", 0.0, 1.0, "all")}
     for m in REAL_MODELS:
         for sc in (1.0, 2.0, 3.0, 5.0):
@@ -220,7 +220,7 @@ def replica_cells(a) -> list[tuple]:
 
 
 def build_cells(a) -> list[tuple]:
-    """Celdas del experimento; --devices restringe los dispositivos simulados (la celda `none` siempre se conserva)."""
+    """Cells of the experiment; --devices restricts the simulated devices (the `none` cell is always kept)."""
     cells = _all_cells(a)
     devs = getattr(a, "devices", None)
     return cells if not devs else [c for c in cells if c[0] == "none" or c[0] in devs]
@@ -229,23 +229,23 @@ def build_cells(a) -> list[tuple]:
 def _all_cells(a) -> list[tuple]:
     if a.replicas and a.replica_cells == "reduced":
         return replica_cells(a)
-    """Celdas únicas (noise_model, scale, t, mechanism). mechanism='all' = los tres mecanismos
-    siguen a `scale`; 'prog'/'read'/'drift' = solo ese vale `scale` y los otros dos 0."""
+    """Unique cells (noise_model, scale, t, mechanism). mechanism='all' = the three mechanisms
+    follow `scale`; 'prog'/'read'/'drift' = only that one is worth `scale` and the other two 0."""
     cells = {("none", 0.0, 0.0, "all")}
     models = REAL_MODELS + (["simple"] if a.with_simple else [])
     times = {"pcm": a.time_points_pcm, "reram": a.time_points_reram, "reramcmo": a.time_points_reramcmo}
     for m in models:
         for s in a.noise_scales:
-            cells.add((m, s, INTENSITY_T[m], "all"))           # intensidad
+            cells.add((m, s, INTENSITY_T[m], "all"))           # intensity
     for m in REAL_MODELS:
         for s in a.noise_scales:
             for t in times[m]:
-                cells.add((m, s, t, "all"))                    # grilla escala×tiempo
+                cells.add((m, s, t, "all"))                    # scale×time grid
         for t in times[m]:
-            cells.add((m, 1.0, t, "all"))                      # tiempo a escala 1.0
+            cells.add((m, 1.0, t, "all"))                      # time at scale 1.0
     if not a.no_ablation:
         for m, t in (("pcm", a.ablation_t), ("reramcmo", 1.0)):
-            cells.add((m, 0.0, t, "all"))                      # punto s=0 de las tres curvas
+            cells.add((m, 0.0, t, "all"))                      # s=0 point of the three curves
             for mech in ABLATION_MECHS:
                 for s in a.noise_scales:
                     if s > 0:
@@ -254,7 +254,7 @@ def _all_cells(a) -> list[tuple]:
 
 
 def scale_flags(cell, noise_scale_flag: str) -> list[str]:
-    """Flags de escala; son los mismos nombres y semántica en wann_*_noise y noise_eval.py."""
+    """Scale flags; they are the same names and semantics in wann_*_noise and noise_eval.py."""
     model, s, _t, mech = cell
     if model == "none":
         return []
@@ -267,7 +267,7 @@ def scale_flags(cell, noise_scale_flag: str) -> list[str]:
 
 
 # --------------------------------------------------------------------------------------------
-# Selección de modelos
+# Model selection
 # --------------------------------------------------------------------------------------------
 def read_alg_nreps(base_cfg: Path, override: str | None) -> int | None:
     n = None
@@ -281,35 +281,35 @@ def read_alg_nreps(base_cfg: Path, override: str | None) -> int | None:
 
 
 def pick_wann_best(task: str, spec: dict, a) -> dict:
-    """Mejor (run_key, rank, seed) por recompensa revalidada, entre los *_best.csv de la tarea."""
-    if a.wann_net:    # selección manual (solo con una tarea)
+    """Best (run_key, rank, seed) by revalidated reward, among the *_best.csv of the task."""
+    if a.wann_net:    # manual selection (only with one task)
         return dict(net=a.wann_net, override=a.wann_override, run_key="(manual)", rank=-1, seed_idx=-1,
                     weight_index=a.wann_winner_weight, reward=float("nan"), reward_std=float("nan"))
     csvs = [c for c in spec["eval_csvs"] if Path(c).is_file()]
     if not csvs:
-        sys.exit(f"Error [{task}]: no hay CSV de revalidación ({spec['eval_csvs']}). "
-                 f"Corré bootstrap_results/*_auto.py o eval_p3_weights.py, o pasá --wann-net.")
+        sys.exit(f"Error [{task}]: there is no revalidation CSV ({spec['eval_csvs']}). "
+                 f"Run bootstrap_results/*_auto.py or eval_p3_weights.py, or pass --wann-net.")
     df = pd.concat([pd.read_csv(c) for c in csvs], ignore_index=True)
     if "reward_type" in df.columns and (df.reward_type == "original").any():
-        df = df[df.reward_type == "original"]          # la recompensa comparable con SGRL
+        df = df[df.reward_type == "original"]          # the reward comparable with SGRL
     if a.wann_run_key:
         df = df[df.run_key.str.contains(a.wann_run_key)]
         if df.empty:
-            sys.exit(f"Error [{task}]: ningún run_key coincide con {a.wann_run_key!r}.")
+            sys.exit(f"Error [{task}]: no run_key matches {a.wann_run_key!r}.")
     best = df.sort_values("reward", ascending=False).iloc[0]
     rk, r, s = best.run_key, int(best["rank"]), int(best.seed_idx)
     net = f"log/full_p3_{rk}/rank{r:02d}_seed{s:02d}_best.out"
     override = f"screening_full/{rk}/p3_configs/rank{r:02d}_seed{s:02d}.json"
     for p in (net, override):
         if not Path(p).is_file():
-            sys.exit(f"Error [{task}]: no existe {p}")
+            sys.exit(f"Error [{task}]: {p} does not exist")
     return dict(net=net, override=override, run_key=rk, rank=r, seed_idx=s,
                 weight_index=int(best.weight_index), reward=float(best.reward),
                 reward_std=float(best.reward_std))
 
 
 def hidden_of(run_dir: Path) -> str:
-    """Capas ocultas del actor (p. ej. '64x64') leídas del config.json de la corrida."""
+    """Hidden layers of the actor (e.g. '64x64') read from the run's config.json."""
     try:
         return "x".join(str(h) for h in json.loads((run_dir / "config.json").read_text())["args"]["hidden"])
     except (OSError, KeyError, json.JSONDecodeError):
@@ -327,25 +327,25 @@ def select_sgrl(task: str, spec: dict, a) -> list[dict]:
     else:
         val_path = runs_dir / f"{study}-validation.json"
         if not val_path.is_file():
-            sys.exit(f"Error [{task}]: no existe {val_path}. Pasá --sg-study o --sg-runs.")
+            sys.exit(f"Error [{task}]: {val_path} does not exist. Pass --sg-study or --sg-runs.")
         val = json.loads(val_path.read_text())
         trial = a.sg_trial if a.sg_trial != "auto" else max(val, key=lambda k: val[k]["mean"])
         if trial not in val:
-            sys.exit(f"Error [{task}]: el trial {trial} no está en {val_path.name} (hay: {sorted(val, key=int)}).")
+            sys.exit(f"Error [{task}]: trial {trial} is not in {val_path.name} (there are: {sorted(val, key=int)}).")
         scored = []
         for d in sorted(runs_dir.glob(f"{study}-t{trial}-s*")):
             fe = d / "final_eval.json"
             if fe.is_file():
                 scored.append((json.loads(fe.read_text())["return_mean"], d))
         if not scored:
-            sys.exit(f"Error [{task}]: sin corridas con final_eval.json para {study}-t{trial} en {runs_dir}.")
+            sys.exit(f"Error [{task}]: no runs with final_eval.json for {study}-t{trial} in {runs_dir}.")
         scored.sort(key=lambda x: -x[0])
         dirs = [d for _, d in scored[:a.sg_top]]
     out = []
     for d in dirs:
         ck = d / ckpt_name
         if not ck.is_file():
-            sys.exit(f"Error [{task}]: no existe {ck}")
+            sys.exit(f"Error [{task}]: {ck} does not exist")
         fe = d / "final_eval.json"
         ret = json.loads(fe.read_text())["return_mean"] if fe.is_file() else float("nan")
         out.append(dict(model_id=f"sgrl_{d.name}", source="sgrl", label=f"SGRL {d.name}", path=str(ck),
@@ -354,15 +354,15 @@ def select_sgrl(task: str, spec: dict, a) -> list[dict]:
 
 
 def select_sgrl_variant(task: str, spec: dict, a, variant: str) -> list[dict]:
-    """Mejor(es) modelo(s) de una variante de SGRL con la red del tamaño de la de WANN: el rank de la
-    fase 3 con mayor media de validación y, dentro de él, las semillas de mayor final_eval."""
+    """Best model(s) of an SGRL variant with a network the size of WANN's: the phase 3
+    rank with the highest validation mean and, within it, the seeds with the highest final_eval."""
     v = VARIANTS[variant]
     repo = Path(a.sg_repo).resolve()
     sg_task = spec["sg_task"]
     summ = repo / getattr(a, f"sg_{variant}_screening") / sg_task / "p3_summary.json"
     runs = repo / getattr(a, f"sg_{variant}_runs")
     if not summ.is_file():
-        sys.exit(f"Error [{task}]: no existe {summ} (variante {variant}: {v['what']}). Revisá --sg-{variant}-screening.")
+        sys.exit(f"Error [{task}]: {summ} does not exist (variant {variant}: {v['what']}). Check --sg-{variant}-screening.")
     val = json.loads(summ.read_text())
     rank = max(val, key=lambda k: val[k]["mean"])
     scored = []
@@ -371,7 +371,7 @@ def select_sgrl_variant(task: str, spec: dict, a, variant: str) -> list[dict]:
         if fe.is_file() and (d / f"{a.sg_ckpt}.pt").is_file():
             scored.append((json.loads(fe.read_text())["return_mean"], d))
     if not scored:
-        sys.exit(f"Error [{task}]: sin corridas {sg_task}-p3-rank{rank}-s* con {a.sg_ckpt}.pt en {runs}.")
+        sys.exit(f"Error [{task}]: no runs {sg_task}-p3-rank{rank}-s* with {a.sg_ckpt}.pt in {runs}.")
     scored.sort(key=lambda x: -x[0])
     out = []
     for ret, d in scored[:a.sgv_top]:
@@ -392,9 +392,9 @@ def replica_seed_of(name: str) -> int | None:
 
 
 def select_wann_replicas(task: str, spec: dict, a, best: dict) -> list[dict]:
-    """Las 11 semillas de revalidación de la configuración (run_key, rank) ganadora; cada red con SU mejor peso."""
+    """The 11 revalidation seeds of the winning (run_key, rank) configuration; each network with ITS best weight."""
     if best["rank"] < 0:
-        sys.exit("Error: --replicas necesita que la red WANN se elija sola (sin --wann-net).")
+        sys.exit("Error: --replicas needs the WANN network to be chosen automatically (without --wann-net).")
     df = pd.concat([pd.read_csv(c) for c in spec["eval_csvs"] if Path(c).is_file()], ignore_index=True)
     if "reward_type" in df.columns and (df.reward_type == "original").any():
         df = df[df.reward_type == "original"]
@@ -407,9 +407,9 @@ def select_wann_replicas(task: str, spec: dict, a, best: dict) -> list[dict]:
         ov = f"screening_full/{r.run_key}/p3_configs/rank{int(r.rank):02d}_seed{int(r.seed_idx):02d}.json"
         for f in (net, ov):
             if not Path(f).is_file():
-                sys.exit(f"Error [{task}]: no existe {f}")
-        # el peso "mejor" es el de la revalidación SIN ruido (fijado antes de ver el ruido); con
-        # --replica-wann-weights all se evalúan además los demás pesos compartidos de cada red
+                sys.exit(f"Error [{task}]: {f} does not exist")
+        # the "best" weight is the one from the NOISE-FREE revalidation (fixed before seeing the noise); with
+        # --replica-wann-weights all the other shared weights of each network are also evaluated
         if a.replica_wann_weights == "odin":
             for L in levels:
                 if "odin" in a.wann_mappings:
@@ -417,7 +417,7 @@ def select_wann_replicas(task: str, spec: dict, a, best: dict) -> list[dict]:
                                     label=f"WANN {r.run_key} rank{int(r.rank):02d}-seed{int(r.seed_idx):02d} (ODIN level {L})",
                                     path=net, net=net, override=ov, weight_value=float(L), w_max=a.wann_wmax,
                                     train_return=float(r.reward), replica_seed=int(r.seed_idx)))
-                if "fullscale" in a.wann_mappings:     # misma red y peso, guardado en fondo de escala (w_max = L)
+                if "fullscale" in a.wann_mappings:     # same network and weight, stored at full scale (w_max = L)
                     out.append(dict(model_id=f"wann_fs_s{int(r.seed_idx):02d}_L{L}", source="wann_fs",
                                     label=f"WANN {r.run_key} rank{int(r.rank):02d}-seed{int(r.seed_idx):02d} (level {L}, full-scale)",
                                     path=net, net=net, override=ov, weight_value=float(L), w_max=float(L),
@@ -433,19 +433,19 @@ def select_wann_replicas(task: str, spec: dict, a, best: dict) -> list[dict]:
 
 
 def occ_tag(occ: float) -> str:
-    """Etiqueta de una ocupación para los model_id/archivos: 0.0625 -> 6p25."""
+    """Label of an occupancy for the model_id/files: 0.0625 -> 6p25."""
     return f"{occ * 100:g}".replace(".", "p")
 
 
 def chosen_odin_levels(task: str, a) -> dict[int, float]:
-    """Nivel ODIN (1..7) de cada red WANN (replica_seed -> nivel), elegido SIN ruido con la semilla reservada 999
-    en la celda `none` de <--levels-from>/<tarea>_replicas (el mismo criterio de stats_noise_replicas.network_table).
-    Como la ocupación solo reescala la conductancia, el desempeño sin ruido (y por tanto el nivel elegido) no cambia."""
+    """ODIN level (1..7) of each WANN network (replica_seed -> level), chosen WITHOUT noise with the reserved seed 999
+    in the `none` cell of <--levels-from>/<task>_replicas (the same criterion as stats_noise_replicas.network_table).
+    Since occupancy only rescales the conductance, the noise-free performance (and hence the chosen level) does not change."""
     d = Path(a.levels_from) / f"{task}_replicas{a.rep_suffix}"
     sw, mo = d / "sweep_all.csv", d / "models.csv"
     if not (sw.is_file() and mo.is_file()):
-        sys.exit(f"Error [{task}]: --occupancies necesita {sw} y {mo} (réplicas ODIN ya calculadas) para elegir el nivel de "
-                 f"cada red sin ruido; ajustá --levels-from.")
+        sys.exit(f"Error [{task}]: --occupancies needs {sw} and {mo} (ODIN replicas already computed) to choose the level of "
+                 f"each network without noise; adjust --levels-from.")
     df = pd.read_csv(sw, usecols=["model_id", "seed", "ret"])
     sel = df[df.seed == SELECT_SEED].groupby("model_id")["ret"].mean()
     mo = pd.read_csv(mo)
@@ -456,11 +456,11 @@ def chosen_odin_levels(task: str, a) -> dict[int, float]:
 
 
 def occupancy_models(task: str, spec: dict, a, best: dict) -> list[dict]:
-    """--occupancies: por cada red WANN, SU nivel ODIN elegido sin ruido guardado a cada ocupación de g_max
-    (w_max = nivel / ocupación; fuente `wann_occ`), y por cada red SGRL de las variantes con/neu, la misma red con
-    el mayor |w| de cada capa a esa fracción de g_max (fuente `sgrl_<variante>_occ`; requiere el parche
-    sg/patches/sgrl_occupancy.patch en runs/sg). Para SGRL la ocupación 1.0 es el comportamiento por
-    defecto (ya calculado en las fuentes sgrl_con/sgrl_neu): se omite salvo con --sgrl-full-occupancy."""
+    """--occupancies: for each WANN network, ITS ODIN level chosen without noise stored at each occupancy of g_max
+    (w_max = level / occupancy; source `wann_occ`), and for each SGRL network of the con/neu variants, the same network with
+    the largest |w| of each layer at that fraction of g_max (source `sgrl_<variant>_occ`; requires
+    apply_sgrl_cmo_mapping.py to have been applied in runs/sg). For SGRL occupancy 1.0 is the default
+    behaviour (already computed in the sgrl_con/sgrl_neu sources): it is omitted except with --sgrl-full-occupancy."""
     levels = chosen_odin_levels(task, a)
     saved = (a.wann_mappings, a.replica_wann_weights)
     a.wann_mappings, a.replica_wann_weights = ["odin"], "odin"
@@ -475,7 +475,7 @@ def occupancy_models(task: str, spec: dict, a, best: dict) -> list[dict]:
             out.append({**m, "model_id": f"wann_occ{occ_tag(occ)}_s{m['replica_seed']:02d}_L{int(L)}", "source": "wann_occ",
                         "label": f"{m['label']}, occupancy {occ * 100:g}%", "w_max": L / occ, "occupancy": occ})
     if len({m["replica_seed"] for m in out}) != len({m["replica_seed"] for m in base}):
-        sys.exit(f"Error [{task}]: no se encontró un nivel ODIN elegido para todas las redes WANN en --levels-from.")
+        sys.exit(f"Error [{task}]: no ODIN level chosen for all the WANN networks was found in --levels-from.")
     for variant in a.sg_variants:
         for m in select_sgrl_variant(task, spec, a, variant):
             run = Path(m["path"]).parent.name
@@ -489,7 +489,7 @@ def occupancy_models(task: str, spec: dict, a, best: dict) -> list[dict]:
 
 
 def select_sgrl_quant(task: str, a, models: list[dict], all_models: bool = False) -> list[dict]:
-    """Versión cuantizada del modelo principal (el primero) de cada fuente SGRL ya elegida; con all_models, de TODOS."""
+    """Quantized version of the main model (the first) of each already chosen SGRL source; with all_models, of ALL."""
     repo = Path(a.sg_repo).resolve()
     out = []
     bases = [(src, qsrc, base) for src, qsrc in QUANT_OF.items()
@@ -497,12 +497,12 @@ def select_sgrl_quant(task: str, a, models: list[dict], all_models: bool = False
                           else [next((b for b in models if b["source"] == src), None)]) if base is not None]
     for src, qsrc, base in bases:
         ck = Path(base["path"])
-        run, runs_dir = ck.parent.name, ck.parent.parent.name        # <carpeta de runs>/<corrida>/final.pt
+        run, runs_dir = ck.parent.name, ck.parent.parent.name        # <runs folder>/<run>/final.pt
         qdir = repo / a.sg_quant_dir / a.sg_quant_scheme / runs_dir / run / f"w{a.sg_quant_bits}"
         for f in (f"{a.sg_ckpt}.pt", "config.json"):
             if not (qdir / f).is_file():
-                sys.exit(f"Error [{task}]: falta {qdir / f}. Generalo con scripts/quantize_eval.py de {repo.name} "
-                         f"(--scheme {a.sg_quant_scheme} --bits {a.sg_quant_bits}) o revisá --sg-quant-dir.")
+                sys.exit(f"Error [{task}]: {qdir / f} is missing. Generate it with scripts/quantize_eval.py of {repo.name} "
+                         f"(--scheme {a.sg_quant_scheme} --bits {a.sg_quant_bits}) or check --sg-quant-dir.")
         out.append(dict(model_id=f"{qsrc}_w{a.sg_quant_bits}_{run}", source=qsrc,
                         label=f"{base['label']} ({a.sg_quant_bits}-bit {a.sg_quant_scheme})",
                         path=str(qdir / f"{a.sg_ckpt}.pt"), train_return=float("nan"), weight_index="",
@@ -512,18 +512,18 @@ def select_sgrl_quant(task: str, a, models: list[dict], all_models: bool = False
 
 
 class TaskCtx:
-    """Todo lo que depende de la tarea: modelos elegidos, rutas de salida, binario, episodios."""
+    """Everything that depends on the task: chosen models, output paths, binary, episodes."""
 
     def __init__(self, task: str, a):
         self.name, self.spec = task, dict(TASKS[task])
-        if a.wann_eval_csv:              # p. ej. las redes `_w3` (pesos 0.5..3): otra revalidación, otra carpeta
+        if a.wann_eval_csv:              # e.g. the `_w3` networks (weights 0.5..3): another revalidation, another folder
             self.spec["eval_csvs"] = list(a.wann_eval_csv)
         spec = self.spec
         self.wann = pick_wann_best(task, spec, a)
         self.binary = spec["binary"]
         self.base_config = spec["base_config"]
         if not Path(self.binary).is_file() and not a.skip_run:
-            sys.exit(f"Error [{task}]: no existe {self.binary}. Compilar primero: ./build.sh")
+            sys.exit(f"Error [{task}]: {self.binary} does not exist. Build first: ./build.sh")
         self.episodes = a.episodes or read_alg_nreps(Path(self.base_config), self.wann["override"]) or 6
         suffix = ("replicas" + a.rep_suffix) if a.replicas else "wann_vs_sgrl"
         self.out_dir = Path(a.out_dir) / f"{task}_{suffix}" if a.out_dir else Path("eval_results") / f"{task}_{suffix}"
@@ -532,10 +532,10 @@ class TaskCtx:
         w = self.wann
         wlabel = f"WANN {w['run_key']} rank{w['rank']:02d}-seed{w['seed_idx']:02d}" if w["rank"] >= 0 else "WANN (manual)"
         if a.replicas:
-            a.sg_top = a.sgv_top = 999            # todas las semillas del trial/rank elegido
+            a.sg_top = a.sgv_top = 999            # all the seeds of the chosen trial/rank
         if a.occupancies:
             if not a.replicas:
-                sys.exit("Error: --occupancies solo con --replicas.")
+                sys.exit("Error: --occupancies only with --replicas.")
             self.models = occupancy_models(task, spec, a, w)
         elif a.replicas:
             self.models = select_wann_replicas(task, spec, a, w) + ([] if a.no_sg else select_sgrl(task, spec, a))
@@ -545,7 +545,7 @@ class TaskCtx:
                            for wi in a.wann_weights] + ([] if a.no_sg else select_sgrl(task, spec, a))
         for variant in ([] if a.occupancies else a.sg_variants):
             self.models += select_sgrl_variant(task, spec, a, variant)
-        if a.replicas and not a.occupancies:   # réplica = el nº de semilla de entrenamiento de cada red SGRL
+        if a.replicas and not a.occupancies:   # replica = the training seed number of each SGRL network
             for m in self.models:
                 if m["source"].startswith("sgrl"):
                     m["replica_seed"] = replica_seed_of(Path(m["path"]).parent.name)
@@ -554,20 +554,20 @@ class TaskCtx:
 
     def describe(self):
         w = self.wann
-        print(f"[{self.name}] WANN: {w['run_key']} rank{w['rank']:02d} seed{w['seed_idx']:02d}, peso idx "
-              f"{w['weight_index']} (reward revalidado {w['reward']:.1f} ± {w['reward_std']:.1f}); "
-              f"{self.episodes} episodios por fila.")
+        print(f"[{self.name}] WANN: {w['run_key']} rank{w['rank']:02d} seed{w['seed_idx']:02d}, weight idx "
+              f"{w['weight_index']} (revalidated reward {w['reward']:.1f} ± {w['reward_std']:.1f}); "
+              f"{self.episodes} episodes per row.")
         for src in sorted({m["source"] for m in self.models if m["source"] != "wann"}):
             sg = [m for m in self.models if m["source"] == src]
             if src == "wann_fs":
-                print(f"    wann_fs   {len(sg)} redes×nivel de WANN en fondo de escala (w_max = nivel)")
+                print(f"    wann_fs   {len(sg)} networks×WANN level at full scale (w_max = level)")
                 continue
             if src == "wann_occ" or src.endswith("_occ"):
                 occs = sorted({m["occupancy"] for m in sg})
-                print(f"    {src:14s} {len(sg)} modelos = {len(sg) // len(occs)} redes × ocupaciones "
+                print(f"    {src:14s} {len(sg)} models = {len(sg) // len(occs)} networks × occupancies "
                       f"{', '.join(f'{o * 100:g}%' for o in occs)}")
                 continue
-            extra = (f", rank {sg[0]['rank']} (validación {sg[0]['val_mean']:.1f})" if "rank" in sg[0]
+            extra = (f", rank {sg[0]['rank']} (validation {sg[0]['val_mean']:.1f})" if "rank" in sg[0]
                      else f", {sg[0]['quant_bits']}-bit {sg[0]['quant_scheme']}" if "quant_bits" in sg[0] else "")
             names = [Path(m["path"]).parent.name for m in sg]
             shown = ", ".join(names) if len(names) <= 5 else f"{names[0]} … {names[-1]}"
@@ -575,7 +575,7 @@ class TaskCtx:
 
 
 # --------------------------------------------------------------------------------------------
-# Trabajos
+# Jobs
 # --------------------------------------------------------------------------------------------
 class Job:
     def __init__(self, ctx, model, cell, seed, cmd, part, rows):
@@ -584,7 +584,7 @@ class Job:
         self.cmd, self.part, self.rows = cmd, part, rows
         self.tmp = part.with_suffix(".csv.tmp")
         self.err = part.with_suffix(".err")
-        self.cost = rows * row_cost(self.kind, self.source, ctx.name) + (3.0 if self.kind == "sgrl" else 0.2)  # + arranque
+        self.cost = rows * row_cost(self.kind, self.source, ctx.name) + (3.0 if self.kind == "sgrl" else 0.2)  # + startup
 
     @property
     def label(self):
@@ -592,7 +592,7 @@ class Job:
         return f"[{self.ctx.name}] {self.model['model_id']} {m}/{mech} scale={fmt(s)} t={fmt(t)} seed={self.seed}"
 
 
-SELECT_SEED = 999      # semilla de chips/episodios SOLO para elegir el mejor nivel de WANN sin ruido (celda `none`)
+SELECT_SEED = 999      # chips/episodes seed ONLY to choose the best WANN level without noise (`none` cell)
 
 
 def seeds_for(a, model, cell) -> list[int]:
@@ -657,12 +657,12 @@ def build_jobs(a, ctx: TaskCtx, cells: list[tuple]) -> list[Job]:
 
 
 # --------------------------------------------------------------------------------------------
-# Planificador: hasta --jobs procesos a la vez, como mucho --jobs-sgrl de ellos de SGRL
+# Scheduler: up to --jobs processes at a time, at most --jobs-sgrl of them SGRL
 # --------------------------------------------------------------------------------------------
 def child_env() -> dict:
     env = dict(os.environ)
     for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        env[k] = "1"   # una hebra por proceso: el paralelismo es entre procesos
+        env[k] = "1"   # one thread per process: parallelism is across processes
     return env
 
 
@@ -670,25 +670,25 @@ def launch(job: Job, env) -> subprocess.Popen:
     job.part.parent.mkdir(parents=True, exist_ok=True)
     err = open(job.err, "w")
     if job.kind == "wann":
-        out = open(job.tmp, "w")           # wann_*_noise escribe el CSV por stdout
+        out = open(job.tmp, "w")           # wann_*_noise writes the CSV to stdout
     else:
-        out = subprocess.DEVNULL           # noise_eval.py escribe su --out (job.tmp)
+        out = subprocess.DEVNULL           # noise_eval.py writes its --out (job.tmp)
     try:
         p = subprocess.Popen(job.cmd, stdout=out, stderr=err, env=env)
     finally:
-        err.close()                        # el hijo conserva su copia: así no se acumulan descriptores
+        err.close()                        # the child keeps its copy: this way descriptors do not accumulate
         if out is not subprocess.DEVNULL:
             out.close()
     return p
 
 
 def finish_ok(job: Job) -> str | None:
-    """Valida y publica la parte. Devuelve None si está bien o el motivo del fallo."""
+    """Validates and publishes the part. Returns None if fine or the reason for the failure."""
     if not job.tmp.is_file():
-        return "no produjo CSV"
+        return "produced no CSV"
     n = sum(1 for _ in open(job.tmp)) - 1
     if n != job.rows:
-        return f"filas inesperadas: {n} (esperadas {job.rows})"
+        return f"unexpected rows: {n} (expected {job.rows})"
     os.replace(job.tmp, job.part)
     job.err.unlink(missing_ok=True)
     return None
@@ -699,17 +699,17 @@ def run_jobs(jobs: list[Job], a) -> list[tuple[Job, str]]:
     skipped = len(jobs) - len(todo)
     for j in todo:
         j.tmp.unlink(missing_ok=True)
-    todo.sort(key=lambda j: -j.cost)       # lo más caro primero: reduce la cola final
-    print(f"Trabajos: {len(jobs)} en total, {skipped} ya hechos, {len(todo)} por correr "
-          f"(hasta {a.jobs} a la vez, {a.jobs_sgrl} de SGRL).")
+    todo.sort(key=lambda j: -j.cost)       # the most expensive first: reduces the final queue
+    print(f"Jobs: {len(jobs)} in total, {skipped} already done, {len(todo)} to run "
+          f"(up to {a.jobs} at a time, {a.jobs_sgrl} of SGRL).")
     env, running, failures = child_env(), {}, []
     n_sgrl, done, t0, last_print = 0, 0, time.time(), 0.0
 
     def stop_all(*_):
         for p in running:
             p.terminate()
-        sys.exit("\nInterrumpido: se terminaron los procesos hijos; lo ya terminado queda en parts/ "
-                 "(relanzá el mismo comando para reanudar).")
+        sys.exit("\nInterrupted: the child processes were terminated; what was already finished stays in parts/ "
+                 "(relaunch the same command to resume).")
     signal.signal(signal.SIGTERM, stop_all)
 
     try:
@@ -740,24 +740,24 @@ def run_jobs(jobs: list[Job], a) -> list[tuple[Job, str]]:
                     why = finish_ok(job)
                 elif why is None:
                     tail = job.err.read_text()[-400:].strip() if job.err.is_file() else ""
-                    why = f"código {rc}: {tail}"
+                    why = f"code {rc}: {tail}"
                 if why:
                     failures.append((job, why))
-                    print(f"  [FALLÓ] {job.label}: {why}", flush=True)
+                    print(f"  [FAILED] {job.label}: {why}", flush=True)
             if time.time() - last_print > 30:
                 last_print = time.time()
-                print(f"  {done}/{done + len(todo) + len(running)} hechos, {len(running)} corriendo, "
-                      f"{len(failures)} fallidos, {(last_print - t0) / 60:.1f} min", flush=True)
+                print(f"  {done}/{done + len(todo) + len(running)} done, {len(running)} running, "
+                      f"{len(failures)} failed, {(last_print - t0) / 60:.1f} min", flush=True)
     except KeyboardInterrupt:
         for p in running:
             p.terminate()
-        sys.exit("\nInterrumpido (Ctrl-C): lo ya terminado queda en parts/; relanzá para reanudar.")
-    print(f"Listo en {(time.time() - t0) / 60:.1f} min; {len(failures)} fallidos.")
+        sys.exit("\nInterrupted (Ctrl-C): what was already finished stays in parts/; relaunch to resume.")
+    print(f"Done in {(time.time() - t0) / 60:.1f} min; {len(failures)} failed.")
     return failures
 
 
 # --------------------------------------------------------------------------------------------
-# Consolidación
+# Consolidation
 # --------------------------------------------------------------------------------------------
 def load_part(job: Job) -> pd.DataFrame:
     df = pd.read_csv(job.part)
@@ -777,44 +777,44 @@ def consolidate(ctx: TaskCtx, jobs: list[Job], a) -> int:
     frames = [load_part(j) for j in mine if j.part.is_file()]
     missing = sum(1 for j in mine if not j.part.is_file())
     if not frames:
-        print(f"[{ctx.name}] nada que consolidar.")
+        print(f"[{ctx.name}] nothing to consolidate.")
         return missing
     df = pd.concat(frames, ignore_index=True)
     df.to_csv(ctx.out_dir / "sweep_all.csv", index=False)
     mf = pd.DataFrame(ctx.models)
-    # principal: WANN = el peso ganador; SGRL = la mejor semilla (la primera seleccionada)
+    # main: WANN = the winning weight; SGRL = the best seed (the first one selected)
     mf["main"] = 0
     wm = mf[mf.source == "wann"]
-    # sin columna weight_index (réplicas ODIN con --no-sg: solo la ponían las filas SGRL) no hay peso ganador que marcar
+    # without a weight_index column (ODIN replicas with --no-sg: only the SGRL rows had it) there is no winning weight to mark
     pick = wm[wm.weight_index == ctx.wann["weight_index"]] if "weight_index" in wm.columns else wm.iloc[0:0]
     if len(wm):
         mf.loc[(pick.index[0] if len(pick) else wm.index[0]), "main"] = 1
     if a.replicas:
-        mf["main"] = 1                  # réplicas: no hay modelo principal, todas las redes cuentan
-    for src in ([] if a.replicas else mf.source.unique()):   # cada variante de SGRL: su primer modelo es el principal
+        mf["main"] = 1                  # replicas: there is no main model, all the networks count
+    for src in ([] if a.replicas else mf.source.unique()):   # each SGRL variant: its first model is the main one
         if src != "wann":
             mf.loc[mf[mf.source == src].index[0], "main"] = 1
     mf.to_csv(ctx.out_dir / "models.csv", index=False)
-    print(f"[{ctx.name}] consolidado: {ctx.out_dir / 'sweep_all.csv'} ({len(df)} filas, {len(frames)} partes, "
-          f"{missing} faltantes) y models.csv")
+    print(f"[{ctx.name}] consolidated: {ctx.out_dir / 'sweep_all.csv'} ({len(df)} rows, {len(frames)} parts, "
+          f"{missing} missing) and models.csv")
     return missing
 
 
 def input_files(ctx: TaskCtx, a) -> list[tuple[str, Path]]:
-    """Todos los archivos que deciden QUÉ se evalúa, como (etiqueta, ruta). Las rutas de SGRL se rotulan
-    'sgrl:<ruta relativa a --sg-repo>' para que la etiqueta sea la misma en cualquier máquina."""
+    """All the files that decide WHAT is evaluated, as (label, path). The SGRL paths are labelled
+    'sgrl:<path relative to --sg-repo>' so that the label is the same on any machine."""
     sg_repo = Path(a.sg_repo).resolve()
     files = [("wann:" + str(ctx.wann["net"]), Path(ctx.wann["net"])), ("wann:" + ctx.base_config, Path(ctx.base_config))]
     if ctx.wann["override"]:
         files.append(("wann:" + str(ctx.wann["override"]), Path(ctx.wann["override"])))
-    for m in ctx.models:                      # --replicas: cada semilla de WANN trae su propia red y override
+    for m in ctx.models:                      # --replicas: each WANN seed brings its own network and override
         if m["source"] in ("wann", "wann_fs", "wann_occ") and "net" in m:
             files += [("wann:" + m["net"], Path(m["net"])), ("wann:" + m["override"], Path(m["override"]))]
-    files += [("wann:" + c, Path(c)) for c in ctx.spec["eval_csvs"]]       # deciden cuál es "el mejor"
+    files += [("wann:" + c, Path(c)) for c in ctx.spec["eval_csvs"]]       # they decide which one is "the best"
     default_dir = a.sg_default_dir or ("runs_default" if (sg_repo / "runs_default").is_dir() else "runs")
     study = a.sg_study or ctx.spec["sg_study"]
-    sel = [sg_repo / default_dir / f"{study}-validation.json"]                   # decide el trial de 64x64
-    for v in a.sg_variants:                                                      # deciden el rank de cada variante
+    sel = [sg_repo / default_dir / f"{study}-validation.json"]                   # decides the 64x64 trial
+    for v in a.sg_variants:                                                      # they decide the rank of each variant
         sel.append(sg_repo / getattr(a, f"sg_{v}_screening") / ctx.spec["sg_task"] / "p3_summary.json")
     for m in ctx.models:
         if m["source"].startswith("sgrl"):
@@ -831,161 +831,161 @@ def input_files(ctx: TaskCtx, a) -> list[tuple[str, Path]]:
 
 
 def write_manifest(ctxs, a, out: Path):
-    """Estilo sha256sum: '<sha256>  <bytes>  <etiqueta>'. Corré lo mismo en el PC y en el clúster y compará con diff."""
+    """sha256sum style: '<sha256>  <bytes>  <label>'. Run the same on the PC and on the cluster and compare with diff."""
     import hashlib
     lines = []
     for ctx in ctxs:
-        lines.append(f"# tarea {ctx.name}")
+        lines.append(f"# task {ctx.name}")
         for label, f in input_files(ctx, a):
             if f.is_file():
                 lines.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.stat().st_size:>9d}  {label}")
             else:
-                lines.append(f"{'FALTA':64s}  {'-':>9s}  {label}")
+                lines.append(f"{'MISSING':64s}  {'-':>9s}  {label}")
     out.write_text("\n".join(lines) + "\n")
-    miss = sum(l.startswith("FALTA") for l in lines)
-    print(f"Manifiesto: {out} ({len(lines) - len(ctxs)} archivos, {miss} faltantes)")
+    miss = sum(l.startswith("MISSING") for l in lines)
+    print(f"Manifest: {out} ({len(lines) - len(ctxs)} files, {miss} missing)")
 
 
 def check_protocol(ctx: TaskCtx, a):
-    """Las partes se nombran por (modelo, celda, semilla), NO por n_chips/lecturas/episodios ni por la
-    red: relanzar con otro protocolo sobre la misma carpeta mezclaría resultados incompatibles."""
+    """The parts are named by (model, cell, seed), NOT by n_chips/reads/episodes nor by the
+    network: relaunching with another protocol on the same folder would mix incompatible results."""
     p = ctx.out_dir / "protocol.json"
     if not p.is_file() or a.rerun:
         return
     old = json.loads(p.read_text())
     diffs = []
     for k in ("n_chips", "reads_per_chip", "n_levels", "reramcmo_g_max", "reramcmo_g_min", "reramcmo_mapping"):
-        # protocol.json anteriores al flag no lo guardan: equivalen a "legacy" (comportamiento histórico)
+        # protocol.json files prior to the flag do not store it: they are equivalent to "legacy" (historical behaviour)
         if str(getattr(a, k)) != old.get("args", {}).get(k, "legacy" if k == "reramcmo_mapping" else None):
             diffs.append(f"{k}: {old.get('args', {}).get(k)} -> {getattr(a, k)}")
     if old.get("episodes") != ctx.episodes:
         diffs.append(f"episodes: {old.get('episodes')} -> {ctx.episodes}")
     if old.get("wann", {}).get("net") != ctx.wann["net"]:
         diffs.append(f"red WANN: {old.get('wann', {}).get('net')} -> {ctx.wann['net']}")
-    # Se compara "<corrida>/<archivo>" y no la ruta completa: mover runs/ a runs_default/ no cambia el modelo.
+    # "<run>/<file>" is compared and not the full path: moving runs/ to runs_default/ does not change the model.
     tail = lambda path: "/".join(Path(path).parts[-2:])
     old_paths = {m["model_id"]: m["path"] for m in old.get("models", [])}
     for m in ctx.models:
         if m["model_id"] in old_paths and tail(old_paths[m["model_id"]]) != tail(m["path"]):
             diffs.append(f"{m['model_id']}: {old_paths[m['model_id']]} -> {m['path']}")
     if diffs:
-        sys.exit(f"[{ctx.name}] {ctx.out_dir} ya tiene resultados con otro protocolo:\n  " + "\n  ".join(diffs) +
-                 "\nUsá otra --out-dir (recomendado) o --rerun para rehacerlo todo; si no, se mezclarían partes incompatibles.")
+        sys.exit(f"[{ctx.name}] {ctx.out_dir} already has results with another protocol:\n  " + "\n  ".join(diffs) +
+                 "\nUse another --out-dir (recommended) or --rerun to redo everything; otherwise incompatible parts would be mixed.")
 
 
 # --------------------------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", nargs="+", choices=list(TASKS), default=list(TASKS),
-                    help="tareas a comparar (def.: las tres)")
+                    help="tasks to compare (default: all three)")
     g = ap.add_argument_group("WANN")
-    g.add_argument("--wann-run-key", default=None, help="restringe la búsqueda del mejor modelo a run_keys que contengan este texto")
+    g.add_argument("--wann-run-key", default=None, help="restricts the search for the best model to run_keys containing this text")
     g.add_argument("--wann-weights", default="0,1,2,3,4,5",
-                   help="índices de peso compartido a evaluar (WANN es agnóstica al peso: se muestran todos)")
+                   help="shared-weight indices to evaluate (WANN is weight-agnostic: all are shown)")
     g.add_argument("--wann-eval-csv", nargs="+", default=None,
-                   help="CSV(s) de revalidación (eval_p3_weights.py) de donde elegir la red/las réplicas WANN, en vez de los "
-                        "de TASKS[tarea] (solo con una tarea; p. ej. las redes `_w3`, entrenadas con pesos 0.5..3)")
-    g.add_argument("--wann-net", default=None, help="red .out manual (solo con una tarea; si no, se elige la mejor)")
-    g.add_argument("--wann-override", default=None, help="override JSON de esa red (con --wann-net)")
-    g.add_argument("--wann-winner-weight", type=int, default=1, help="índice del peso ganador (con --wann-net)")
-    g = ap.add_argument_group("Gradientes surrogados")
+                   help="revalidation CSV(s) (eval_p3_weights.py) from which to choose the WANN network/replicas, instead of those of "
+                        "TASKS[task] (only with one task; e.g. the `_w3` networks, trained with weights 0.5..3)")
+    g.add_argument("--wann-net", default=None, help="manual .out network (only with one task; otherwise the best is chosen)")
+    g.add_argument("--wann-override", default=None, help="JSON override of that network (with --wann-net)")
+    g.add_argument("--wann-winner-weight", type=int, default=1, help="index of the winning weight (with --wann-net)")
+    g = ap.add_argument_group("Surrogate gradients")
     g.add_argument("--sg-repo", default=str(WASNN_REPO / "runs" / "sg"))
     g.add_argument("--sg-python", default=None, help="def.: <sg-repo>/.venv/bin/python")
-    g.add_argument("--sg-study", default=None, help="def.: carrace-f2 / mountaincar-f2 / acrobot-f2 según la tarea")
-    g.add_argument("--sg-trial", default="auto", help="trial de Optuna; auto = el de mayor media de validación")
-    g.add_argument("--sg-top", type=int, default=5, help="mejores semillas (por final_eval) del trial")
+    g.add_argument("--sg-study", default=None, help="default: carrace-f2 / mountaincar-f2 / acrobot-f2 depending on the task")
+    g.add_argument("--sg-trial", default="auto", help="Optuna trial; auto = the one with the highest validation mean")
+    g.add_argument("--sg-top", type=int, default=5, help="best seeds (by final_eval) of the trial")
     g.add_argument("--sg-ckpt", choices=["final", "best"], default="final")
-    g.add_argument("--sg-runs", nargs="+", default=None, help="carpetas de corrida explícitas (solo con una tarea)")
+    g.add_argument("--sg-runs", nargs="+", default=None, help="explicit run folders (only with one task)")
     g.add_argument("--sg-device", default="cpu")
     g.add_argument("--sg-default-dir", default=None,
-                   help="carpeta (dentro de --sg-repo) de las corridas 64×64 originales; def.: runs_default si existe, si no runs")
+                   help="folder (inside --sg-repo) of the original 64×64 runs; default: runs_default if it exists, otherwise runs")
     g.add_argument("--sg-variants", nargs="*", choices=list(VARIANTS), default=["con", "neu"],
-                   help="variantes con la red del tamaño de la de WANN: con (mismas conexiones), neu (mismas neuronas); "
-                        "sin valores = ninguna (def.: las dos)")
-    g.add_argument("--sgv-top", type=int, default=1, help="semillas por variante (def.: 1 = solo el mejor modelo)")
+                   help="variants with a network the size of WANN's: con (same connections), neu (same neurons); "
+                        "no values = none (default: both)")
+    g.add_argument("--sgv-top", type=int, default=1, help="seeds per variant (default: 1 = only the best model)")
     g.add_argument("--sg-quant-bits", type=int, default=0,
-                   help="si > 0, añade las versiones cuantizadas (B bits) de los modelos principales de SGRL; 0 = no (def.)")
+                   help="if > 0, adds the quantized versions (B bits) of the main SGRL models; 0 = no (default)")
     g.add_argument("--sg-quant-scheme", default="odin", choices=["odin", "symmetric"])
-    g.add_argument("--sg-quant-dir", default="runs_quant", help="carpeta (en --sg-repo) con los checkpoints de quantize_eval.py")
-    g.add_argument("--sg-64-runs", default="runs_64x64", help="corridas de la variante 64x64 (metodología nueva)")
+    g.add_argument("--sg-quant-dir", default="runs_quant", help="folder (in --sg-repo) with the checkpoints of quantize_eval.py")
+    g.add_argument("--sg-64-runs", default="runs_64x64", help="runs of the 64x64 variant (new methodology)")
     g.add_argument("--sg-64-screening", default="screening_64x64")
-    g.add_argument("--sg-con-runs", default="runs", help="corridas de la variante por conexiones")
+    g.add_argument("--sg-con-runs", default="runs", help="runs of the per-connections variant")
     g.add_argument("--sg-con-screening", default="screening")
-    g.add_argument("--sg-neu-runs", default="runs_neuronas", help="corridas de la variante por neuronas")
+    g.add_argument("--sg-neu-runs", default="runs_neuronas", help="runs of the per-neurons variant")
     g.add_argument("--sg-neu-screening", default="screening_neuronas")
-    g = ap.add_argument_group("Protocolo de ruido (igual en ambos lados)")
+    g = ap.add_argument_group("Noise protocol (the same on both sides)")
     g.add_argument("--rep-suffix", default="",
-                   help="--replicas: sufijo de la carpeta (<tarea>_replicas<sufijo>, también en --levels-from). Obligatorio "
-                        "para evaluar OTRAS redes WANN de la misma tarea en una --out-dir ya usada: los model_id no llevan "
-                        "el run_key y las partes existentes se saltan (se reutilizarían en silencio las de otras redes)")
+                   help="--replicas: suffix of the folder (<task>_replicas<suffix>, also in --levels-from). Mandatory "
+                        "to evaluate OTHER WANN networks of the same task in an already used --out-dir: the model_ids do not carry "
+                        "the run_key and the existing parts are skipped (those of other networks would be silently reused)")
     g.add_argument("--no-sg", action="store_true",
-                   help="solo WANN: no se eligen ni evalúan redes SGRL (ni variantes ni cuantizadas)")
+                   help="WANN only: no SGRL networks are chosen or evaluated (neither variants nor quantized)")
     g.add_argument("--replicas", action="store_true",
-                   help="evaluar las 11 semillas de cada método (ver el docstring); salida en <tarea>_replicas/")
+                   help="evaluate the 11 seeds of each method (see the docstring); output in <task>_replicas/")
     g.add_argument("--replica-wann-weights", choices=["odin", "original", "best"], default="odin",
-                   help="--replicas: pesos compartidos de WANN por red. odin (def.) = niveles ENTEROS 1..7, los únicos que "
-                        "ODIN puede guardar (peso simulado = nivel, w_max = 7); original = los 6 de WEIGHT_VALS (0.5..8, "
-                        "algunos no representables en ODIN); best = solo el mejor de la revalidación original")
-    g.add_argument("--odin-levels", default="1,2,3,4,5,6,7", help="niveles de magnitud de WANN con --replica-wann-weights odin")
-    g.add_argument("--wann-wmax", type=float, default=7.0, help="w_max de WANN con pesos odin (nivel 7 = g_max)")
+                   help="--replicas: shared weights of WANN per network. odin (default) = INTEGER levels 1..7, the only ones "
+                        "ODIN can store (simulated weight = level, w_max = 7); original = the 6 of WEIGHT_VALS (0.5..8, "
+                        "some not representable on ODIN); best = only the best one of the original revalidation")
+    g.add_argument("--odin-levels", default="1,2,3,4,5,6,7", help="WANN magnitude levels with --replica-wann-weights odin")
+    g.add_argument("--wann-wmax", type=float, default=7.0, help="WANN's w_max with odin weights (level 7 = g_max)")
     g.add_argument("--wann-mappings", nargs="+", choices=["odin", "fullscale"], default=["odin", "fullscale"],
-                   help="--replicas con niveles odin: supuestos de mapeo de WANN a evaluar (ver el docstring); def.: los dos")
+                   help="--replicas with odin levels: WANN mapping assumptions to evaluate (see the docstring); default: both")
     g.add_argument("--devices", nargs="+", choices=REAL_MODELS + ["simple"], default=None,
-                   help="simular solo estos modelos de dispositivo (def.: todos); la celda sin ruido (`none`) se conserva siempre")
+                   help="simulate only these device models (default: all); the noise-free cell (`none`) is always kept")
     g.add_argument("--occupancies", type=float, nargs="+", default=None,
-                   help="--replicas: fracciones de g_max (p. ej. 0.0625 0.125 0.25 0.5 1) a las que se guarda el peso de cada "
-                        "red (protocolo aparte: solo el nivel ODIN elegido de cada WANN y las variantes con/neu de SGRL; "
-                        "usar --devices pcm reramcmo y una --out-dir propia). SGRL requiere apply_sgrl_cmo_mapping.py (ocupación incluida)")
+                   help="--replicas: fractions of g_max (e.g. 0.0625 0.125 0.25 0.5 1) at which each network's weight is stored "
+                        "(separate protocol: only each WANN's chosen ODIN level and the SGRL con/neu variants; "
+                        "use --devices pcm reramcmo and your own --out-dir). SGRL requires apply_sgrl_cmo_mapping.py (occupancy included)")
     g.add_argument("--levels-from", default="eval_results",
-                   help="--occupancies: carpeta con <tarea>_replicas/{sweep_all,models}.csv ya calculados, de donde sale el "
-                        "nivel ODIN elegido sin ruido de cada red (def.: eval_results)")
+                   help="--occupancies: folder with already computed <task>_replicas/{sweep_all,models}.csv, from which comes the "
+                        "noise-free chosen ODIN level of each network (default: eval_results)")
     g.add_argument("--sgrl-full-occupancy", nargs="*", choices=list(VARIANTS), default=[],
-                   help="--occupancies: variantes de SGRL que se simulan también a ocupación 1.0 (por defecto se reutiliza "
-                        "sgrl_con/sgrl_neu ya calculadas; la 64 es nueva y hay que simularla a 1.0)")
+                   help="--occupancies: SGRL variants that are also simulated at occupancy 1.0 (by default the already computed "
+                        "sgrl_con/sgrl_neu are reused; 64 is new and must be simulated at 1.0)")
     g.add_argument("--only-methods", nargs="+", default=None,
-                   help="simular solo las fuentes dadas (p. ej. wann_fs); la consolidación usa todo lo que haya en parts/")
+                   help="simulate only the given sources (e.g. wann_fs); the consolidation uses everything in parts/")
     g.add_argument("--replica-cells", choices=["reduced", "full"], default="reduced",
-                   help="celdas del modo --replicas: reduced = 27 (def.), full = las 191 de siempre")
-    g.add_argument("--seeds", type=int, nargs="+", default=None, help="def.: 0 1 (0 con --replicas)")
+                   help="cells of the --replicas mode: reduced = 27 (default), full = the usual 191")
+    g.add_argument("--seeds", type=int, nargs="+", default=None, help="default: 0 1 (0 with --replicas)")
     g.add_argument("--n-chips", type=int, default=None, help="def.: 30")
-    g.add_argument("--reads-per-chip", type=int, default=None, help="def.: 3 (1 con --replicas)")
-    g.add_argument("--episodes", type=int, default=None, help="def.: alg_nReps del config de WANN")
+    g.add_argument("--reads-per-chip", type=int, default=None, help="default: 3 (1 with --replicas)")
+    g.add_argument("--episodes", type=int, default=None, help="default: alg_nReps of the WANN config")
     g.add_argument("--n-levels", type=int, default=0)
     g.add_argument("--noise-scales", default="0,0.5,1,2,3,4,5")
     g.add_argument("--time-points-pcm", default="0,60,300,3600,21600,86400,604800,2592000,31536000")
-    g.add_argument("--time-points-reram", default="1,86400,172800", help="deben ser EXACTAMENTE estas 3 claves")
+    g.add_argument("--time-points-reram", default="1,86400,172800", help="must be EXACTLY these 3 keys")
     g.add_argument("--time-points-reramcmo", default="0,60,300,3600,21600,86400,604800,2592000,31536000")
-    g.add_argument("--ablation-t", type=float, default=86400.0, help="t (s) de la ablación en PCM")
+    g.add_argument("--ablation-t", type=float, default=86400.0, help="t (s) of the ablation on PCM")
     g.add_argument("--no-ablation", action="store_true")
-    g.add_argument("--with-simple", action="store_true", help="incluir el modelo 'simple' (placeholder) en intensidad")
+    g.add_argument("--with-simple", action="store_true", help="include the 'simple' model (placeholder) in intensity")
     g.add_argument("--reramcmo-g-max", type=float, default=25.0)
     g.add_argument("--reramcmo-g-min", type=float, default=1.0)
     g.add_argument("--reramcmo-mapping", choices=("legacy", "pair", "single"), default="legacy",
-                   help="ReRAM-CMO peso->conductancia. legacy (def.): histórico, el recorte a g_min deforma los pesos incluso a "
-                        "escala 0; pair: par diferencial con g_min en ambas ramas (piso cancelado); single: un dispositivo "
-                        "afín, como el SingleDeviceConductanceConverter de aihwkit. SGRL necesita apply_sgrl_cmo_mapping.py. "
-                        "Usar una --out-dir propia por mapeo: mezclarlos es incompatible")
-    g = ap.add_argument_group("Ejecución")
-    g.add_argument("--jobs", type=int, default=500, help="procesos simultáneos en total")
+                   help="ReRAM-CMO weight->conductance. legacy (default): historical, the clipping to g_min distorts the weights even at "
+                        "scale 0; pair: differential pair with g_min on both branches (floor cancelled); single: one affine "
+                        "device, like aihwkit's SingleDeviceConductanceConverter. SGRL needs apply_sgrl_cmo_mapping.py. "
+                        "Use your own --out-dir per mapping: mixing them is incompatible")
+    g = ap.add_argument_group("Execution")
+    g.add_argument("--jobs", type=int, default=500, help="total simultaneous processes")
     g.add_argument("--jobs-sgrl", type=int, default=None,
-                   help="tope de procesos Python/torch simultáneos (def.: --jobs); ~0.5 GB de RAM cada uno")
-    g.add_argument("--timeout", type=int, default=3600, help="segundos por trabajo")
-    g.add_argument("--out-dir", default=None, help="carpeta base (def.: eval_results); cada tarea va a <base>/<tarea>_wann_vs_sgrl")
+                   help="cap on simultaneous Python/torch processes (default: --jobs); ~0.5 GB of RAM each")
+    g.add_argument("--timeout", type=int, default=3600, help="seconds per job")
+    g.add_argument("--out-dir", default=None, help="base folder (default: eval_results); each task goes to <base>/<task>_wann_vs_sgrl")
     g.add_argument("--graficos-dir", default=None, help="def.: graficos/<Tarea> (Racing Car / Mountain Car / Acrobot)")
-    g.add_argument("--rerun", action="store_true", help="rehacer también las partes ya existentes")
-    g.add_argument("--plot-tag", default="", help="--replicas: sufijo del prefijo de las figuras (p. ej. _fs → <tarea>_replicas_fs_*.png) "
-                   "para no sobrescribir las que ya tengas")
-    g.add_argument("--skip-run", action="store_true", help="no correr nada: solo consolidar y graficar")
+    g.add_argument("--rerun", action="store_true", help="also redo the already existing parts")
+    g.add_argument("--plot-tag", default="", help="--replicas: suffix of the figure prefix (e.g. _fs → <task>_replicas_fs_*.png) "
+                   "so as not to overwrite those you already have")
+    g.add_argument("--skip-run", action="store_true", help="run nothing: only consolidate and plot")
     g.add_argument("--skip-plots", action="store_true")
-    g.add_argument("--plot-anyway", action="store_true", help="graficar aunque haya trabajos fallidos")
-    g.add_argument("--dry-run", action="store_true", help="solo imprimir el plan y la estimación")
+    g.add_argument("--plot-anyway", action="store_true", help="plot even if there are failed jobs")
+    g.add_argument("--dry-run", action="store_true", help="only print the plan and the estimate")
     g.add_argument("--manifest", type=Path, default=None,
-                   help="escribe la lista (con sha256) de los archivos que deciden qué modelos se evalúan, y sale; "
-                        "corrélo en el PC y en el clúster y compará con diff")
+                   help="writes the list (with sha256) of the files that decide which models are evaluated, and exits; "
+                        "run it on the PC and on the cluster and compare with diff")
     a = ap.parse_args()
 
     if len(a.task) > 1 and (a.wann_net or a.wann_eval_csv or a.sg_runs or a.sg_study or a.graficos_dir):
-        sys.exit("Error: --wann-net/--wann-eval-csv/--sg-runs/--sg-study/--graficos-dir valen para UNA tarea (--task X).")
+        sys.exit("Error: --wann-net/--wann-eval-csv/--sg-runs/--sg-study/--graficos-dir are valid for ONE task (--task X).")
     if a.no_sg:
         a.sg_variants, a.sgrl_full_occupancy, a.sg_quant_bits = [], [], 0
     a.wann_weights = [int(x) for x in a.wann_weights.split(",") if x.strip()]
@@ -997,9 +997,9 @@ def main():
         setattr(a, k, csv_floats(getattr(a, k)))
     a.jobs_sgrl = a.jobs if a.jobs_sgrl is None else a.jobs_sgrl
     if a.sg_python is None:
-        # venv de SG: runs/sg/.venv, o el .venv del repositorio; si no hay ninguno, el intérprete actual.
-        # absolute() y NO resolve(): el python del venv es un symlink al intérprete base, y al
-        # resolverlo se pierde el pyvenv.cfg y, con él, los paquetes del venv (torch, snntorch).
+        # SG venv: runs/sg/.venv, or the repository's .venv; if there is none, the current interpreter.
+        # absolute() and NOT resolve(): the venv's python is a symlink to the base interpreter, and
+        # resolving it loses the pyvenv.cfg and, with it, the venv's packages (torch, snntorch).
         venvs = [Path(a.sg_repo) / ".venv" / "bin" / "python", WASNN_REPO / ".venv" / "bin" / "python"]
         venv = next((v for v in venvs if v.is_file()), None)
         a.sg_python = str(venv.absolute()) if venv else sys.executable
@@ -1018,21 +1018,21 @@ def main():
     rows = a.n_chips * a.reads_per_chip
     todo = [j for j in jobs if (a.rerun or not j.part.is_file()) and (not a.only_methods or j.source in a.only_methods)]
     cpu = {k: sum(j.cost for j in todo if j.kind == k) for k in COST_PER_ROW}
-    print(f"\nPlan: {len(ctxs)} tareas × {len(ctxs[0].models)} modelos × {len(cells)} celdas × {len(a.seeds)} semillas "
-          f"= {len(jobs)} trabajos de {rows} filas; {len(jobs) - len(todo)} ya hechos, {len(todo)} por correr.")
-    print("Por modelo (partes hechas / totales):")
+    print(f"\nPlan: {len(ctxs)} tasks × {len(ctxs[0].models)} models × {len(cells)} cells × {len(a.seeds)} seeds "
+          f"= {len(jobs)} jobs of {rows} rows; {len(jobs) - len(todo)} already done, {len(todo)} to run.")
+    print("Per model (parts done / total):")
     for ctx in ctxs:
         for m in ctx.models:
             mine = [j for j in jobs if j.ctx is ctx and j.model is m]
             print(f"  [{ctx.name}] {m['model_id']:42s} {sum(j.part.is_file() for j in mine):4d}/{len(mine)}")
-    # pared ≥ máx(total/jobs, SGRL/jobs_sgrl, trabajo más largo): el tope de SGRL deja hebras ociosas
-    # cuando WANN (la parte barata) ya terminó, así que cuenta como cota inferior propia.
+    # wall ≥ max(total/jobs, SGRL/jobs_sgrl, longest job): the SGRL cap leaves threads idle
+    # when WANN (the cheap part) has already finished, so it counts as its own lower bound.
     longest = max((j.cost for j in todo), default=0.0)
     wall = max(sum(cpu.values()) / a.jobs, cpu["sgrl"] / min(a.jobs, a.jobs_sgrl), longest)
-    print(f"CPU pendiente estimada (cota superior): WANN {cpu['wann'] / 3600:.1f} h + SGRL {cpu['sgrl'] / 3600:.1f} h; con "
-          f"{a.jobs} procesos ({min(a.jobs, a.jobs_sgrl)} de SGRL) ≈ {wall / 60:.0f} min de pared (el trabajo más "
-          f"largo ≈ {longest / 60:.1f} min).")
-    print(f"Memoria máxima aprox. de SGRL: {min(a.jobs, a.jobs_sgrl)} procesos × ~0.5 GB "
+    print(f"Estimated pending CPU (upper bound): WANN {cpu['wann'] / 3600:.1f} h + SGRL {cpu['sgrl'] / 3600:.1f} h; with "
+          f"{a.jobs} processes ({min(a.jobs, a.jobs_sgrl)} of SGRL) ≈ {wall / 60:.0f} min wall-clock (the longest "
+          f"job ≈ {longest / 60:.1f} min).")
+    print(f"Approximate maximum SGRL memory: {min(a.jobs, a.jobs_sgrl)} processes × ~0.5 GB "
           f"= {min(a.jobs, a.jobs_sgrl) * 0.5:.0f} GB.")
     if a.dry_run:
         for ctx in ctxs:
@@ -1044,14 +1044,14 @@ def main():
         h = subprocess.run([a.sg_python, str(Path(a.sg_repo).resolve() / "scripts" / "noise_eval.py"), "--help"],
                            capture_output=True, text=True)
         if "--occupancy" not in h.stdout:
-            sys.exit(f"Error: {a.sg_repo}/scripts/noise_eval.py no tiene --occupancy. Aplicá el parche:\n"
-                     f"  python {SCRIPTS / 'apply_sgrl_cmo_mapping.py'} {a.sg_repo}   (aplica ocupación y mapeo CMO; "
-                     f"sgrl_occupancy.patch ya no hace falta y falla si el mapeo está aplicado)")
+            sys.exit(f"Error: {a.sg_repo}/scripts/noise_eval.py does not have --occupancy. Apply the patch:\n"
+                     f"  python {SCRIPTS / 'apply_sgrl_cmo_mapping.py'} {a.sg_repo}   (applies occupancy and "
+                     f"the CMO mapping)")
     if a.reramcmo_mapping != "legacy" and any(m["source"].startswith("sgrl") for c in ctxs for m in c.models):
         h = subprocess.run([a.sg_python, str(Path(a.sg_repo).resolve() / "scripts" / "noise_eval.py"), "--help"],
                            capture_output=True, text=True)
         if "--reramcmo-mapping" not in h.stdout:
-            sys.exit(f"Error: {a.sg_repo}/scripts/noise_eval.py no tiene --reramcmo-mapping. Aplicá el cambio:\n"
+            sys.exit(f"Error: {a.sg_repo}/scripts/noise_eval.py does not have --reramcmo-mapping. Apply the change:\n"
                      f"  python {SCRIPTS / 'apply_sgrl_cmo_mapping.py'} {a.sg_repo}")
     for ctx in ctxs:
         check_protocol(ctx, a)
@@ -1072,14 +1072,14 @@ def main():
             with open(ctx.out_dir / "failed_jobs.txt", "w") as f:
                 for j, why in fl:
                     f.write(f"{j.label}: {why}\n   $ {' '.join(j.cmd)}\n")
-            print(f"[{ctx.name}] fallos en {ctx.out_dir / 'failed_jobs.txt'}; relanzá el mismo comando para reintentarlos.")
+            print(f"[{ctx.name}] failures in {ctx.out_dir / 'failed_jobs.txt'}; relaunch the same command to retry them.")
     bad = False
     for ctx in ctxs:
         missing = consolidate(ctx, jobs, a)
         if a.skip_plots:
             continue
         if missing and not a.plot_anyway:
-            print(f"[{ctx.name}] {missing} trabajos sin resultado: no se grafica (usá --plot-anyway para forzar).")
+            print(f"[{ctx.name}] {missing} jobs without a result: not plotting (use --plot-anyway to force).")
             bad = True
             continue
         if a.replicas:

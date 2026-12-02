@@ -1,18 +1,18 @@
-"""Orquesta los barridos de ruido de un checkpoint y genera las figuras (puerto de wann-cpp `run_car_noise_sweeps.py`).
+"""Orchestrates the noise sweeps of a checkpoint and generates the figures (port of wann_snn's `run_car_noise_sweeps.py`).
 
-  1. INTENSIDAD (--noise-scales, t fijo)        -> <prefix>_noise_sweep.csv  -> *_noise_robustness.png
-  2. TIEMPO (--time-points-*, escala 1.0)       -> <prefix>_time_sweep.csv   -> *_time_robustness.png
-  3. --grid: grilla escala×tiempo               -> <prefix>_grid_sweep.csv   -> *_heatmap_<modelo>.png
-  4. --ablation: un mecanismo activo cada vez    -> <prefix>_ablation.csv     -> *_ablation_<modelo>.png
-     (sólo programación / sólo lectura / sólo deriva, sobre pcm y reramcmo, que los separan)
-  5. siempre que haya intensidad: *_rmse.png (retorno vs error efectivo de pesos)
+  1. INTENSITY (--noise-scales, fixed t)        -> <prefix>_noise_sweep.csv  -> *_noise_robustness.png
+  2. TIME (--time-points-*, scale 1.0)          -> <prefix>_time_sweep.csv   -> *_time_robustness.png
+  3. --grid: scale×time grid                    -> <prefix>_grid_sweep.csv   -> *_heatmap_<model>.png
+  4. --ablation: one mechanism active at a time  -> <prefix>_ablation.csv     -> *_ablation_<model>.png
+     (programming only / read only / drift only, on pcm and reramcmo, which separate them)
+  5. whenever there is intensity: *_rmse.png (return vs effective weight error)
 
-Cada invocación de noise_eval.py carga el checkpoint una vez y barre escalas y tiempos por dentro, así que
-hay un trabajo por modelo (por mecanismo en la ablación), en paralelo con --jobs. Los CSV intermedios van a
-<out-dir>/parts/. Incluye siempre una referencia sin ruido (`--noise-model none`) en el CSV de intensidad.
+Each noise_eval.py invocation loads the checkpoint once and sweeps scales and times inside, so
+there is one job per model (per mechanism in the ablation), in parallel with --jobs. The intermediate CSVs go to
+<out-dir>/parts/. It always includes a noise-free reference (`--noise-model none`) in the intensity CSV.
 
     python scripts/run_noise_sweeps.py runs/Pendulum-lif-s0/final.pt --n-chips 20 --jobs 3 --grid --ablation
-    python scripts/run_noise_sweeps.py runs/Pendulum-lif-s0/final.pt --dry-run     # sólo imprime los comandos
+    python scripts/run_noise_sweeps.py runs/Pendulum-lif-s0/final.pt --dry-run     # only prints the commands
 """
 import argparse
 import concurrent.futures
@@ -26,11 +26,11 @@ HERE = Path(__file__).resolve().parent
 NOISE_EVAL = str(HERE / "noise_eval.py")
 PLOT = str(HERE / "plot_noise.py")
 MODELS = ["simple", "pcm", "reram", "reramcmo"]
-# Modelos que separan programación / lectura / deriva (reram usa un solo valor para los tres)
+# Models that separate programming / read / drift (reram uses a single value for the three)
 ABLATION_MODELS = ["pcm", "reramcmo"]
-MECHANISMS = {"programacion": ("--prog-noise-scale", "--read-noise-scale", "--drift-scale"),
-              "lectura": ("--read-noise-scale", "--prog-noise-scale", "--drift-scale"),
-              "deriva": ("--drift-scale", "--prog-noise-scale", "--read-noise-scale")}
+MECHANISMS = {"programming": ("--prog-noise-scale", "--read-noise-scale", "--drift-scale"),
+              "read": ("--read-noise-scale", "--prog-noise-scale", "--drift-scale"),
+              "drift": ("--drift-scale", "--prog-noise-scale", "--read-noise-scale")}
 
 
 def base_cmd(a):
@@ -47,14 +47,14 @@ def times_for(a, model):
 def intensity_jobs(a, parts):
     jobs = [("intensity none", "", base_cmd(a) + ["--noise-model", "none", "--out", str(parts / "intensity_none.csv")])]
     for m in MODELS:
-        # reram sólo admite sus claves exactas; reramcmo con t=0 es un bypass total: 1 s ejercita los tres mecanismos
+        # reram only accepts its exact keys; reramcmo with t=0 is a total bypass: 1 s exercises the three mechanisms
         t = ["--t-inference", "1"] if m in ("reram", "reramcmo") else []
         jobs.append((f"intensity {m}", "", base_cmd(a) + ["--noise-model", m, "--noise-scales", a.noise_scales, *t,
                                                            "--out", str(parts / f"intensity_{m}.csv")]))
     return jobs
 
 
-def time_jobs(a, parts):  # `simple` no tiene deriva: se excluye, como en plot_noise.py
+def time_jobs(a, parts):  # `simple` has no drift: it is excluded, as in plot_noise.py
     return [(f"time {m}", "", base_cmd(a) + ["--noise-model", m, "--noise-scales", "1.0", "--t-inference", times_for(a, m),
                                               "--out", str(parts / f"time_{m}.csv")]) for m in ("pcm", "reram", "reramcmo")]
 
@@ -70,7 +70,7 @@ def ablation_jobs(a, parts):
     for m in ABLATION_MODELS:
         t = ["--t-inference", "1"] if m == "reramcmo" else ["--t-inference", a.ablation_t]
         for tag, (on, off1, off2) in MECHANISMS.items():
-            # el mecanismo activo sigue --noise-scales; los otros dos quedan en 0
+            # the active mechanism follows --noise-scales; the other two stay at 0
             jobs.append((f"ablation {m} {tag}", f"{m}:{tag}",
                          base_cmd(a) + ["--noise-model", m, "--noise-scales", a.noise_scales, off1, "0", off2, "0", *t,
                                         "--out", str(parts / f"ablation_{m}_{tag}.csv")]))
@@ -88,7 +88,7 @@ def run_one(label, cmd, timeout):
 
 
 def run_many(jobs, a):
-    """Corre los trabajos (en paralelo) y devuelve [(tag, csv_parcial)]; en --dry-run sólo los imprime."""
+    """Runs the jobs (in parallel) and returns [(tag, partial_csv)]; with --dry-run it only prints them."""
     if a.dry_run:
         for label, _, cmd in jobs:
             print(f"[dry-run] {label}: {' '.join(cmd)}")
@@ -108,7 +108,7 @@ def combine(parts, out_csv, tagged=False):
     out = pd.concat(frames, ignore_index=True)
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(out_csv, index=False)
-    print(f"Guardado: {out_csv} ({len(out)} filas)")
+    print(f"Saved: {out_csv} ({len(out)} rows)")
 
 
 def plot(kind, csv, png, title, *extra):
@@ -122,30 +122,30 @@ def main(argv=None):
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1])
     ap.add_argument("--n-chips", type=int, default=20)
     ap.add_argument("--reads-per-chip", type=int, default=1)
-    ap.add_argument("--episodes", type=int, default=10, help="episodios por lectura")
+    ap.add_argument("--episodes", type=int, default=10, help="episodes per read")
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--n-levels", type=int, default=0, help="cuantización de conductancia (<=1: continua)")
-    ap.add_argument("--noise-scales", default="0,0.5,1,2,3,4", help="escalas de los barridos de intensidad, grilla y ablación")
+    ap.add_argument("--n-levels", type=int, default=0, help="conductance quantization (<=1: continuous)")
+    ap.add_argument("--noise-scales", default="0,0.5,1,2,3,4", help="scales of the intensity, grid and ablation sweeps")
     ap.add_argument("--time-points-pcm", default="0,60,300,3600,21600,86400,604800,2592000,31536000",
-                    help="s desde la programación; grilla log de 60 s a 1 año más 0 = recién programado")
-    ap.add_argument("--time-points-reram", default="1,86400,172800", help="deben ser EXACTAMENTE estas 3 claves")
+                    help="s since programming; log grid from 60 s to 1 year plus 0 = just programmed")
+    ap.add_argument("--time-points-reram", default="1,86400,172800", help="must be EXACTLY these 3 keys")
     ap.add_argument("--time-points-reramcmo", default="0,60,300,3600,21600,86400,604800,2592000,31536000",
-                    help="t=0 es un bypass total en este modelo")
+                    help="t=0 is a total bypass in this model")
     ap.add_argument("--ablation-t", default="86400",
-                    help="t (s) de la ablación en PCM; a t=0 la deriva de PCM no actúa, así que no uses 0")
+                    help="t (s) of the ablation on PCM; at t=0 PCM's drift does not act, so do not use 0")
     ap.add_argument("--reramcmo-g-max", type=float, default=25.0)
     ap.add_argument("--reramcmo-g-min", type=float, default=1.0)
-    ap.add_argument("--out-dir", type=Path, default=None, help="def.: <carpeta del checkpoint>/noise")
-    ap.add_argument("--prefix", default=None, help="def.: nombre de la carpeta del checkpoint")
+    ap.add_argument("--out-dir", type=Path, default=None, help="default: <checkpoint folder>/noise")
+    ap.add_argument("--prefix", default=None, help="default: name of the checkpoint's folder")
     ap.add_argument("--title", default=None)
-    ap.add_argument("--jobs", type=int, default=3, help="invocaciones de noise_eval.py en paralelo")
-    ap.add_argument("--timeout", type=int, default=7200, help="segundos por invocación")
-    ap.add_argument("--grid", action="store_true", help="además, la grilla escala×tiempo y sus heatmaps")
-    ap.add_argument("--ablation", action="store_true", help="además, la ablación por mecanismo (pcm y reramcmo)")
+    ap.add_argument("--jobs", type=int, default=3, help="parallel invocations of noise_eval.py")
+    ap.add_argument("--timeout", type=int, default=7200, help="seconds per invocation")
+    ap.add_argument("--grid", action="store_true", help="in addition, the scale×time grid and its heatmaps")
+    ap.add_argument("--ablation", action="store_true", help="in addition, the per-mechanism ablation (pcm and reramcmo)")
     ap.add_argument("--skip-intensity", action="store_true")
     ap.add_argument("--skip-time", action="store_true")
     ap.add_argument("--skip-plots", action="store_true")
-    ap.add_argument("--dry-run", action="store_true", help="sólo imprimir los comandos")
+    ap.add_argument("--dry-run", action="store_true", help="only print the commands")
     a = ap.parse_args(argv)
 
     out_dir = a.out_dir or a.checkpoint.parent / "noise"
@@ -157,10 +157,10 @@ def main(argv=None):
     csvs = {k: out_dir / f"{prefix}_{k}.csv" for k in ("noise_sweep", "time_sweep", "grid_sweep", "ablation")}
 
     for enabled, name, make, key, tagged in [
-        (not a.skip_intensity, "Barrido de intensidad (--noise-scale)", intensity_jobs, "noise_sweep", False),
-        (not a.skip_time, "Barrido de tiempo (--t-inference)", time_jobs, "time_sweep", False),
-        (a.grid, "Grilla escala×tiempo", grid_jobs, "grid_sweep", False),
-        (a.ablation, "Ablación por mecanismo", ablation_jobs, "ablation", True),
+        (not a.skip_intensity, "Intensity sweep (--noise-scale)", intensity_jobs, "noise_sweep", False),
+        (not a.skip_time, "Time sweep (--t-inference)", time_jobs, "time_sweep", False),
+        (a.grid, "Scale×time grid", grid_jobs, "grid_sweep", False),
+        (a.ablation, "Per-mechanism ablation", ablation_jobs, "ablation", True),
     ]:
         if not enabled:
             continue
@@ -171,7 +171,7 @@ def main(argv=None):
 
     if a.dry_run or a.skip_plots:
         return
-    print("== Figuras ==")
+    print("== Figures ==")
     if csvs["noise_sweep"].is_file():
         plot("intensity", csvs["noise_sweep"], out_dir / f"{prefix}_noise_robustness.png", title)
         plot("rmse", csvs["noise_sweep"], out_dir / f"{prefix}_rmse.png", title)

@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-bootstrap_snn_vs_wann_allseeds.py — como bootstrap_compare_snn_vs_wann.py, pero en vez de usar solo
-el mejor modelo (seed, peso) de cada método usa las 11 seeds de entrenamiento del rank ganador, cada
-una con su propio mejor peso compartido (el de su *_best.csv). Los episodios de las 11 seeds se juntan
-(--n episodios por seed, las mismas seeds de entorno para todos los modelos) y sobre ese conjunto se
-hace el mismo bootstrap no pareado. Después arma una macrofigura con una fila por tarea
-(Acrobot, Mountain Car, Racing Car) y 3 paneles por fila (histograma superpuesto, bootstrap sin línea del 90 %, boxplot).
+bootstrap_snn_vs_wann_allseeds.py — like bootstrap_compare_snn_vs_wann.py, but instead of using only
+the best model (seed, weight) of each method it uses the 11 training seeds of the winning rank, each
+with its own best shared weight (the one in its *_best.csv). The episodes of the 11 seeds are pooled
+(--n episodes per seed, the same environment seeds for all models) and the same unpaired
+bootstrap is done on that set. It then builds a macro-figure with one row per task
+(Acrobot, Mountain Car, Racing Car) and 3 panels per row (overlaid histogram, bootstrap without the 90 % line, boxplot).
 
-  WANN      eval_results/<tarea>/<tarea>_best.csv  (rank ganador de eval_results/<tarea>/<tarea>_winner.json)
-  WANN+SNN  mismo CSV de wann-cpp que bootstrap_compare_snn_vs_wann.py (ver SNN_CSV): run_key y rank
-            de la fila de mayor reward, todas sus seeds
+  WANN      eval_results/<task>/<task>_best.csv  (winning rank of eval_results/<task>/<task>_winner.json)
+  WANN+SNN  same wann_snn CSV as bootstrap_compare_snn_vs_wann.py (see SNN_CSV): run_key and rank
+            of the row with the highest reward, all its seeds
 
-Nota: los episodios de una misma seed comparten modelo, así que no son independientes entre sí; el
-bootstrap remuestrea episodios sueltos del conjunto junto.
+Note: the episodes of one seed share a model, so they are not independent of each other; the
+bootstrap resamples individual episodes of the pooled set.
 
-Uso:
-  python wann_ann/scripts/bootstrap_snn_vs_wann_allseeds.py                  # evalúa las 3 tareas + figura
-  python wann_ann/scripts/bootstrap_snn_vs_wann_allseeds.py --figure-only    # solo rehace la figura
+Usage:
+  python wann_ann/scripts/bootstrap_snn_vs_wann_allseeds.py                  # evaluates the 3 tasks + figure
+  python wann_ann/scripts/bootstrap_snn_vs_wann_allseeds.py --figure-only    # only redraws the figure
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_ann/
@@ -72,12 +72,12 @@ def run_task(task: str, args) -> None:
 
     parts = {"wann_snn": [], "wann": []}
     for _, w in srows.iterrows():
-        print(f"  WANN+SNN seed {int(w['seed_idx']):2d} (w índice {int(w['weight_index'])}) ...", flush=True)
+        print(f"  WANN+SNN seed {int(w['seed_idx']):2d} (w index {int(w['weight_index'])}) ...", flush=True)
         parts["wann_snn"].append((int(w["seed_idx"]),
                                   eval_snn(snn_root, task, snn_task, w, args.n, args.seed0, omp, args.timeout)))
     for _, w in wrows.iterrows():
         model, cfg = model_files(w["run_key"], int(w["rank"]), int(w["seed_idx"]))
-        print(f"  WANN     seed {int(w['seed_idx']):2d} (w índice {int(w['weight_index'])}) ...", flush=True)
+        print(f"  WANN     seed {int(w['seed_idx']):2d} (w index {int(w['weight_index'])}) ...", flush=True)
         parts["wann"].append((int(w["seed_idx"]),
                               eval_wann(task, model, WANN_TASKS[task]["base_config"], str(cfg),
                                         int(w["weight_index"]), args.n, args.seed0, omp, args.timeout)))
@@ -88,7 +88,7 @@ def run_task(task: str, args) -> None:
     run_comparison(r_snn, r_ann, args, suptitle=f"{label} — WANN+SNN vs WANN, {len(srows)} seeds",
                    plot_stem=f"{task}_snn_vs_wann_allseeds", ann_label="WANN", wann_label="WANN+SNN",
                    wann_agent="wann_snn", base_agent="wann")
-    # rewards.csv de run_comparison numera episodios corridos; acá se guarda de qué seed es cada uno
+    # rewards.csv of run_comparison numbers the episodes consecutively; here it is saved which seed each one belongs to
     pd.DataFrame([{"agent": agent, "train_seed": ts, "env_seed": args.seed0 + i, "reward": float(x)}
                   for agent, lst in parts.items() for ts, r in lst for i, x in enumerate(r)]
                  ).to_csv(OUT_ROOT / task / "rewards.csv", index=False)
@@ -97,7 +97,7 @@ def run_task(task: str, args) -> None:
     per_seed.to_csv(OUT_ROOT / task / "per_seed_summary.csv", index=False)
 
 
-# Versión para la revista (Neural Networks): 190 mm de ancho, texto >= 7 pt, sans-serif (Liberation Sans ~ Arial), fuentes embebidas.
+# Journal version (Neural Networks): 190 mm wide, text >= 7 pt, sans-serif (Liberation Sans ~ Arial), embedded fonts.
 JOURNAL_RC = {
     "font.family": "sans-serif", "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica", "DejaVu Sans"],
     "mathtext.fontset": "custom", "mathtext.rm": "Liberation Sans", "mathtext.it": "Liberation Sans:italic",
@@ -107,13 +107,13 @@ JOURNAL_RC = {
     "xtick.major.size": 2.5, "ytick.major.size": 2.5, "grid.linewidth": 0.4,
     "savefig.dpi": 600, "savefig.pad_inches": 0.03, "pdf.fonttype": 42, "ps.fonttype": 42,
 }
-JOURNAL_W = 7.48       # pulgadas = 190 mm (página completa)
+JOURNAL_W = 7.48       # inches = 190 mm (full page)
 
 
 def macro_figure(out: Path, journal: bool = False) -> None:
-    """Una fila por tarea (ROW_ORDER), 3 paneles por fila: histograma superpuesto de ambos métodos,
-    distribución bootstrap del rendimiento relativo (sin la línea del objetivo 90 %) y boxplot.
-    journal=True: mismo contenido y datos, dibujado al tamaño final de la revista (ver JOURNAL_RC)."""
+    """One row per task (ROW_ORDER), 3 panels per row: overlaid histogram of both methods,
+    bootstrap distribution of the relative performance (without the 90 % target line) and boxplot.
+    journal=True: same content and data, drawn at the final journal size (see JOURNAL_RC)."""
     with plt.rc_context(JOURNAL_RC if journal else {}):
         _macro_figure(out, journal)
 
@@ -168,14 +168,14 @@ def _macro_figure(out: Path, journal: bool) -> None:
                       textcoords="axes fraction", rotation=90, va="center", ha="center",
                       fontsize=8 if journal else 11, fontweight="bold")
     _panel_labels(axes)
-    if journal:                      # _panel_labels usa 11 pt fijo
+    if journal:                      # _panel_labels uses a fixed 11 pt
         for t in [t for ax in np.ravel(axes) for t in ax.texts if t.get_text().startswith("(")]:
             t.set_fontsize(8)
     fig.tight_layout(h_pad=0.8, w_pad=0.8) if journal else fig.tight_layout()
     fig.savefig(out.with_suffix(".png"))
     fig.savefig(out.with_suffix(".pdf"))
     plt.close(fig)
-    print(f"Figura: {out.with_suffix('.png')} (+ .pdf)")
+    print(f"Figure: {out.with_suffix('.png')} (+ .pdf)")
 
 
 def main() -> None:
@@ -183,10 +183,10 @@ def main() -> None:
     ap.add_argument("--task", choices=ROW_ORDER, nargs="+", default=ROW_ORDER)
     ap.add_argument("--wann-cpp", default=str(sibling_workspace("wann_snn")), dest="wann_cpp")
     ap.add_argument("--snn-run-key", default=None, dest="snn_run_key")
-    ap.add_argument("--figure-only", action="store_true", help="No evalúa: rehace solo la macrofigura")
+    ap.add_argument("--figure-only", action="store_true", help="Does not evaluate: only redraws the macro-figure")
     ap.add_argument("--journal", action="store_true",
-                    help="Rehace la macrofigura al tamaño de la revista (190 mm, texto >= 7 pt, sans-serif) y la guarda (png + pdf) en "
-                         "--journal-out sin tocar bootstrap_macrofigure.*; implica --figure-only")
+                    help="Redraws the macro-figure at the journal size (190 mm, text >= 7 pt, sans-serif) and saves it (png + pdf) in "
+                         "--journal-out without touching bootstrap_macrofigure.*; implies --figure-only")
     ap.add_argument("--journal-out", type=Path, dest="journal_out",
                     default=sibling_workspace("wann_snn") / "graficos" / "paper" / "send_to_journal" / "figura_01")
     args = ap.parse_args()

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-seed_summary_table.py — tabla WANN vs WANN+SNN a partir de bootstrap_snn_vs_wann_allseeds.py:
-estadísticos de las 11 seeds de entrenamiento (cada una con su mejor peso compartido), la mejor
-seed (la elegida para el bootstrap de bootstrap_compare_snn_vs_wann.py), la peor, la complejidad y
-un Mann-Whitney U entre las 11 seeds de cada método.
+seed_summary_table.py — WANN vs WANN+SNN table from bootstrap_snn_vs_wann_allseeds.py:
+statistics of the 11 training seeds (each with its best shared weight), the best
+seed (the one chosen for the bootstrap of bootstrap_compare_snn_vs_wann.py), the worst, the complexity and
+a Mann-Whitney U between the 11 seeds of each method.
 
-Escribe bootstrap_results/snn_vs_wann_allseeds/seed_summary_table.csv y lo imprime.
+Writes bootstrap_results/snn_vs_wann_allseeds/seed_summary_table.csv and prints it.
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_ann/
@@ -19,7 +19,7 @@ from scipy.stats import mannwhitneyu
 ROOT = WS
 SNN_ROOT = sibling_workspace("wann_snn")
 OUT = ROOT / "bootstrap_results" / "snn_vs_wann_allseeds"
-# tarea: (nombre, seed WANN del bootstrap, run_key SNN, rank SNN, seed SNN del bootstrap, CSV SNN)
+# task: (name, WANN seed of the bootstrap, SNN run_key, SNN rank, SNN seed of the bootstrap, SNN CSV)
 TASKS = {
     "acrobot": ("Acrobot", 7, "acrobot_small_first_spike", 1, 1, "eval_results/eval_p3_weights/acrobot_best.csv"),
     "disc_mc": ("Mountain Car", 2, "disc_mc_small_rate_argmax_discrete", 1, 6,

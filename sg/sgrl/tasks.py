@@ -1,20 +1,20 @@
-"""Hiperparámetros de partida por tarea (se aplican como valores por defecto del CLI).
+"""Starting hyperparameters per task (applied as CLI defaults).
 
-Son puntos de partida razonables, no óptimos: se comprobó que cada tarea corre y entrena (ver
-README para qué se verificó); no se ajustaron para convergencia salvo donde el README lo diga.
-Cualquier flag explícito en la línea de comandos tiene prioridad.
+They are reasonable starting points, not optimal ones: it was checked that each task runs and trains (see the
+README for what was verified); they were not tuned for convergence except where the README says so.
+Any explicit command-line flag takes priority.
 """
 
 PRESETS = {
     "Acrobot": dict(steps=1_000_000, gamma=0.99, epochs=10, minibatch=512, actor_lr=1e-3,
                     num_envs=16, rollout_steps=128),
-    # Recompensa -1 por paso hasta llegar a la meta (episodios de 200 pasos): algo de entropía ayuda a
-    # descubrir la meta.
+    # Reward -1 per step until the goal is reached (200-step episodes): some entropy helps to
+    # discover the goal.
     "MountainCarDiscrete": dict(steps=1_000_000, gamma=0.99, epochs=10, minibatch=512, actor_lr=1e-3,
                                 ent_coef=0.02, num_envs=16, rollout_steps=256),
     "CarTrack": dict(steps=2_000_000, gamma=0.99, epochs=10, minibatch=1024, actor_lr=5e-4,
                      num_envs=16, rollout_steps=256),
-    # 5 agentes con actor compartido: cada muestra son 5 pasadas del actor, por eso minilote menor.
+    # 5 agents with a shared actor: each sample is 5 actor passes, hence the smaller minibatch.
     "Bottleneck": dict(steps=3_000_000, gamma=0.99, epochs=10, minibatch=512, actor_lr=5e-4,
                        num_envs=16, rollout_steps=200),
     "BipedalWalker": dict(steps=5_000_000, gamma=0.99, epochs=10, minibatch=2048, actor_lr=3e-4,

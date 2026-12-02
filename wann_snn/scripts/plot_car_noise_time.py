@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """
-Grafica cómo cambia la recompensa con el TIEMPO transcurrido desde la
-programación (--t-inference), a intensidad de ruido fija (--noise-scale no
-varía entre puntos — por defecto 1.0, el ajuste de IBM/literatura). Es el
-otro corte posible del barrido de wann_car_noise, complementario a
-plot_car_noise.py (que fija t_inference y varía --noise-scale).
+Plots how the reward changes with the TIME elapsed since
+programming (--t-inference), at a fixed noise intensity (--noise-scale does not
+vary between points — 1.0 by default, the IBM/literature fit). It is the
+other possible slice of the wann_car_noise sweep, complementary to
+plot_car_noise.py (which fixes t_inference and varies --noise-scale).
 
-El modelo "simple" (DeviceModel/NoisyCrossbar) queda afuera a propósito: no
-tiene ningún término de deriva — su read_weights() ignora t_inference por
-completo — así que un barrido de tiempo le daría una línea plana sin
-significado (sólo el ruido de lectura re-muestreado, sin relación con el
-tiempo). PCM y ReRAM CMO/HfOx tienen deriva continua (cualquier t_inference
-sirve, aunque en ReRAM CMO/HfOx específicamente t_inference=0 es un bypass
-total: devuelve el valor ya programado sin cambios, ni deriva ni ruido de
-lectura — distinto de PCM, donde incluso a t=0 hay algo de ruido de lectura
-base). ReRAM Wan2022 solo tiene 3 instantes medidos, sin ley continua ni
-bypass — pasar cualquier otro valor lanza una excepción.
+The "simple" model (DeviceModel/NoisyCrossbar) is left out on purpose: it
+has no drift term at all — its read_weights() ignores t_inference
+completely — so a time sweep would give it a flat line with no
+meaning (only the re-sampled read noise, unrelated to
+time). PCM and ReRAM CMO/HfOx have continuous drift (any t_inference
+works, although in ReRAM CMO/HfOx specifically t_inference=0 is a total
+bypass: it returns the already programmed value unchanged, no drift and no read
+noise — unlike PCM, where even at t=0 there is some baseline read
+noise). ReRAM Wan2022 only has 3 measured instants, with no continuous law or
+bypass — passing any other value raises an exception.
 
-Eje X en escala symlog (lineal cerca de 0, log más allá de linthresh) porque
-los t_inference típicos van de 0 a ~10^6-10^7 segundos y "0" no tiene
-logaritmo. Texto del gráfico en inglés y estilo de publicación (fuentes
-grandes, dpi 300, paleta segura para daltonismo) vía plot_style.py.
+X axis on a symlog scale (linear near 0, log beyond linthresh) because
+typical t_inference values go from 0 to ~10^6-10^7 seconds and "0" has no
+logarithm. Plot text in English and publication style (large
+fonts, dpi 300, colour-blind-safe palette) via plot_style.py.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_car_noise_time.py \
       --csv log/car_ttfs_first_spike_time_sweep.csv \
       --out "graficos/Racing Car/car_ttfs_first_spike_time_robustness.png"
@@ -50,20 +50,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", nargs="+", required=True,
-                     help="uno o más CSV crudos de wann_car_noise (se concatenan)")
-    ap.add_argument("--out", required=True, help="ruta del PNG de salida")
+                     help="one or more raw CSVs of wann_car_noise (concatenated)")
+    ap.add_argument("--out", required=True, help="path of the output PNG")
     ap.add_argument("--reward", choices=["shaped", "original"], default="shaped")
     ap.add_argument("--title", default="Reward vs. time since programming")
     ap.add_argument("--show", action="store_true",
-                     help="además de guardar, abrir una ventana interactiva")
+                     help="in addition to saving, open an interactive window")
     args = ap.parse_args()
 
     setup_publication_style()
     df = load_rows(args.csv)
     df = df[df["noise_model"] != "simple"]
     if df.empty:
-        sys.exit("Error: no quedaron filas tras excluir noise_model=simple "
-                  "(¿el CSV solo tenía ese modelo?).")
+        sys.exit("Error: no rows left after excluding noise_model=simple "
+                  "(did the CSV only have that model?).")
 
     summary = summarize(df)
     col = f"reward_{args.reward}"
@@ -85,11 +85,11 @@ def main():
     LINTHRESH = 60
     ax.set_xscale("symlog", linthresh=LINTHRESH)
 
-    # Funde ticks que caen a una distancia menor a linthresh (p. ej. t=0 de
-    # PCM y t=1s de ReRAM): a esta escala son indistinguibles en pantalla y
-    # dos etiquetas tan juntas solo se superponen. Se queda con una por grupo
-    # (preferencia: el valor con etiqueta conocida en TIME_TICKS, si no el
-    # más chico).
+    # Merges ticks that fall at a distance smaller than linthresh (e.g. PCM's t=0 and
+    # ReRAM's t=1s): at this scale they are indistinguishable on screen and
+    # two labels so close together just overlap. One per group is kept
+    # (preference: the value with a known label in TIME_TICKS, otherwise the
+    # smallest).
     sorted_ticks = sorted(used_ticks)
     groups, current = [], [sorted_ticks[0]]
     for t in sorted_ticks[1:]:
@@ -107,8 +107,8 @@ def main():
         labels.append(TIME_TICKS.get(rep, str(rep)))
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels)
-    # "1 day"/"2 days" quedan a sólo 0.3 décadas de distancia (86400 vs
-    # 172800s) y sus textos colisionan en horizontal sin esto.
+    # "1 day"/"2 days" end up only 0.3 decades apart (86400 vs
+    # 172800s) and their texts collide horizontally without this.
     plt.setp(ax.get_xticklabels(), rotation=20, ha="right")
     ax.set_xlabel("Time since programming")
     ax.set_ylabel(f"Mean episode reward ({args.reward})")
@@ -120,7 +120,7 @@ def main():
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path)
-    print(f"Guardado: {out_path}")
+    print(f"Saved: {out_path}")
     if args.show:
         plt.show()
 

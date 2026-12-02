@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Visualización interactiva de la red WANN con pyvis.
+Interactive visualisation of the WANN network with pyvis.
 
-Uso:
+Usage:
     python wann_snn/scripts/graph_network.py
     python wann_snn/scripts/graph_network.py --prefix log/snn_car --nInput 9 --nOutput 2
 """
@@ -17,15 +17,15 @@ import numpy as np
 from pyvis.network import Network
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Argumentos
+# Arguments
 # ─────────────────────────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
 parser.add_argument("--prefix",  default="log/snn_mountain_car",
-                    help="Prefijo de los archivos de log")
+                    help="Prefix of the log files")
 parser.add_argument("--nInput",  type=int, default=2,
-                    help="Número de entradas del WANN (sin bias)")
+                    help="Number of WANN inputs (without bias)")
 parser.add_argument("--nOutput", type=int, default=1,
-                    help="Número de salidas del WANN")
+                    help="Number of WANN outputs")
 args = parser.parse_args()
 
 PREFIX   = args.prefix
@@ -34,11 +34,11 @@ N_OUTPUT = args.nOutput
 TASK     = os.path.basename(PREFIX)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Leer peso matrix
+# Read weight matrix
 # ─────────────────────────────────────────────────────────────────────────────
 best_file = PREFIX + "_best.out"
 if not os.path.exists(best_file):
-    print(f"No se encontró {best_file}")
+    print(f"Not found: {best_file}")
     exit(1)
 
 rows = []
@@ -74,7 +74,7 @@ node_labels = (
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Tipos de nodo y colores
+# Node types and colours
 # ─────────────────────────────────────────────────────────────────────────────
 node_type = {0: "bias"}
 for i in range(1, 1 + N_INPUT):
@@ -94,7 +94,7 @@ layer_color = {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Profundidad topológica (longest-path desde fuentes)
+# Topological depth (longest path from sources)
 # ─────────────────────────────────────────────────────────────────────────────
 succs_map = [[] for _ in range(N)]
 in_deg    = [0] * N
@@ -118,7 +118,7 @@ max_pre = max((depth[n] for n in range(N) if n not in output_set), default=0)
 for n in output_set:
     depth[n] = max_pre + 1
 
-# Posiciones en píxeles
+# Positions in pixels
 layer_groups: dict[int, list] = collections.defaultdict(list)
 for node in range(N):
     layer_groups[depth[node]].append(node)
@@ -132,7 +132,7 @@ for d, nodes_in_layer in layer_groups.items():
         pos[idx] = (d * X_SPACING, (k - (total - 1) / 2.0) * Y_SPACING)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Construir grafo pyvis
+# Build the pyvis graph
 # ─────────────────────────────────────────────────────────────────────────────
 net = Network(height="800px", width="100%", directed=True,
               bgcolor="#f9f9f9", font_color="#222222")
@@ -147,9 +147,9 @@ for idx in range(N):
     ntype = node_type.get(idx, "hidden")
     col   = layer_color[ntype]
     title = (f"<b>{lbl}</b><br>"
-             f"tipo: {ntype}<br>"
-             f"neurona SNN: {aname}<br>"
-             f"índice: {idx}")
+             f"type: {ntype}<br>"
+             f"SNN neuron: {aname}<br>"
+             f"index: {idx}")
     net.add_node(idx,
                  label=f"{lbl}\n{aname}",
                  title=title,
@@ -174,7 +174,7 @@ for src in range(N):
         net.add_edge(src, dst,
                      color={"color": color, "highlight": "#FF8C00"},
                      width=width,
-                     title=f"peso: {w:+.4f}",
+                     title=f"weight: {w:+.4f}",
                      arrows="to",
                      smooth={"type": "curvedCW", "roundness": 0.15})
 
@@ -189,7 +189,7 @@ net.set_options("""{
 }""")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Guardar y abrir
+# Save and open
 # ─────────────────────────────────────────────────────────────────────────────
 out_html = PREFIX + "_network.html"
 try:
@@ -197,7 +197,7 @@ try:
 except AttributeError:
     net.save_graph(out_html)
 
-# Forzar modo claro sin importar la preferencia del navegador/SO
+# Force light mode regardless of the browser/OS preference
 with open(out_html, "r") as f:
     html = f.read()
 html = html.replace(
@@ -209,5 +209,5 @@ html = html.replace(
 with open(out_html, "w") as f:
     f.write(html)
 
-print(f"Red guardada en: {out_html}")
+print(f"Network saved to: {out_html}")
 webbrowser.open("file://" + os.path.abspath(out_html))

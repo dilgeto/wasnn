@@ -8,44 +8,44 @@
 
 class Network {
 private:
-    // Contenedores principales
+    // Main containers
     std::vector<IzhikevichNeuron> neurons;
     std::vector<Synapse> synapses;
 
-    // Peso por sinapsis para el modo "per-sinapsis" (ver setSynapseWeight()).
-    // Paralelo a `synapses` (mismo índice = mismo synapse id), 0.0 por
-    // defecto. Solo se mantiene sincronizado con altas (addSynapse); no se
-    // re-sincroniza en removeSynapse/insertNeuron/cascada de aislados — válido
-    // únicamente en una red recién construida que no se vuelve a mutar después
-    // de fijar los pesos (el caso de uso: evaluar una topología ya entrenada).
+    // Weight per synapse for the "per-synapse" mode (see setSynapseWeight()).
+    // Parallel to `synapses` (same index = same synapse id), 0.0 by
+    // default. Only kept in sync on additions (addSynapse); it is not
+    // re-synchronised in removeSynapse/insertNeuron/cascade of isolated neurons — valid
+    // only on a freshly built network that is not mutated again after
+    // the weights are set (the use case: evaluating an already trained topology).
     std::vector<double> synapse_weights;
 
-    // Mapeo para acceso rápido a conexiones
-    // post_synapses[i] = lista de índices de sinapsis que SALEN de la neurona i
+    // Mapping for fast access to connections
+    // post_synapses[i] = list of indices of synapses that LEAVE neuron i
     std::vector<std::vector<int>> post_synapses;
     
-    // pre_synapses[i] = lista de índices de sinapsis que LLEGAN a la neurona i
+    // pre_synapses[i] = list of indices of synapses that ARRIVE at neuron i
     std::vector<std::vector<int>> pre_synapses;
     
-    // Información de capas
+    // Layer information
     std::vector<int> input_neurons;
     std::vector<int> output_neurons;
     std::vector<int> hidden_neurons;
     
-    // Estado de simulación
+    // Simulation state
     double current_time;
     double dt;
 
-    // Topología
+    // Topology
     bool allow_recurrent;
 
-    // Helpers internos de eliminación
+    // Internal removal helpers
     void removeSynapseOnly(int syn_id);
     void removeNeuronOnly(int neuron_id);
     bool isIsolated(int neuron_id) const;
     void cascadeRemoveIsolated();
 
-    // Devuelve true si 'target' es alcanzable desde 'start' siguiendo sinapsis salientes
+    // Returns true if 'target' is reachable from 'start' following outgoing synapses
     bool canReach(int start, int target) const;
     
 public:
@@ -53,51 +53,51 @@ public:
     Network(double timestep = 1.0, bool allow_recurrent = true);
     Network* clone() const { return new Network(*this); }
     
-    // Construcción de la red
+    // Network construction
     int addNeuron(NeuronType type);
     int addInputNeuron(NeuronType type);
     int addOutputNeuron(NeuronType type);
     int addHiddenNeuron(NeuronType type);
     
-    // Agregar sinapsis SIN peso
+    // Add synapse WITHOUT weight
     int addSynapse(int pre_id, int post_id, bool excitatory = true);
 
-    // Eliminación de topología (con cascade: neuronas ocultas que queden aisladas se eliminan)
+    // Topology removal (with cascade: hidden neurons left isolated are removed)
     void removeSynapse(int syn_id);
     void removeNeuron(int neuron_id);
 
-    // Resultado de insertNeuron: IDs necesarios para revertir la mutación
+    // Result of insertNeuron: IDs needed to revert the mutation
     struct NeuronInsertionResult {
-        int neuron_id;    // nueva neurona oculta (-1 si falló)
-        int syn_in;       // sinapsis pre → nueva neurona
-        int syn_out;      // sinapsis nueva neurona → post
-        int syn_disabled; // sinapsis original deshabilitada
+        int neuron_id;    // new hidden neuron (-1 if it failed)
+        int syn_in;       // synapse pre → new neuron
+        int syn_out;      // synapse new neuron → post
+        int syn_disabled; // original disabled synapse
     };
 
-    // Mutación: inserta una neurona oculta deshabilitando la sinapsis existente.
-    // Las dos sinapsis nuevas heredan el g_type original.
+    // Mutation: inserts a hidden neuron by disabling the existing synapse.
+    // The two new synapses inherit the original g_type.
     NeuronInsertionResult insertNeuron(int syn_id, NeuronType type = NeuronType::REGULAR_SPIKING);
 
-    // Habilitar / deshabilitar elementos (reversible, estilo WANN)
+    // Enable / disable elements (reversible, WANN style)
     void disableSynapse(int syn_id);
     void enableSynapse(int syn_id);
     void disableNeuron(int neuron_id);
     void enableNeuron(int neuron_id);
     
-    // Simulación - el peso compartido se pasa como parámetro
+    // Simulation - the shared weight is passed as a parameter
     void step(double shared_weight);
     void reset();
     void run(double duration, double shared_weight);
 
-    // Variantes "per-sinapsis": usan el peso fijado por synapse vía
-    // setSynapseWeight() en vez de un escalar compartido. No modifican ni
-    // comparten código con step(double)/run(double,double) — ver comentario
-    // de `synapse_weights` arriba sobre su alcance.
+    // "Per-synapse" variants: they use the weight set per synapse via
+    // setSynapseWeight() instead of a shared scalar. They neither modify nor
+    // share code with step(double)/run(double,double) — see the comment
+    // on `synapse_weights` above about their scope.
     void setSynapseWeight(int syn_id, double magnitude);
     void step();
     void run(double duration);
 
-    // Entrada/Salida
+    // Input/Output
     void setInputCurrent(int neuron_id, double current);
     void setInputCurrents(const std::vector<double>& currents);
     
@@ -107,11 +107,11 @@ public:
     std::vector<int> getOutputNeuronIds() const { return output_neurons; }
     std::vector<int> getInputNeuronIds() const { return input_neurons; }
     
-    // Recurrencia
+    // Recurrence
     void setRecurrent(bool recurrent) { allow_recurrent = recurrent; }
     bool isRecurrent() const { return allow_recurrent; }
 
-    // Información de la red
+    // Network information
     size_t getNeuronCount() const { return neurons.size(); }
     size_t getSynapseCount() const { return synapses.size(); }
     size_t getActiveNeuronCount() const;
@@ -121,14 +121,14 @@ public:
     double getCurrentTime() const { return current_time; }
     double getTimestep() const { return dt; }
     
-    // Acceso directo (para análisis)
+    // Direct access (for analysis)
     const IzhikevichNeuron& getNeuron(int id) const { return neurons[id]; }
     void setNeuronType(int neuron_id, NeuronType type) { neurons[neuron_id].setNeuronType(type); }
 
-    // Aplica las mismas constantes de tiempo de decaimiento de conductancia
-    // (AMPA/GABA) a TODAS las neuronas de la red. Llamar después de construir
-    // la topología completa (nuevas neuronas agregadas después no se ven
-    // afectadas retroactivamente si se llama antes).
+    // Applies the same conductance decay time constants
+    // (AMPA/GABA) to ALL neurons of the network. Call after building
+    // the complete topology (new neurons added afterwards are not
+    // retroactively affected if it is called before).
     void setTimeConstants(double tau_exc, double tau_inh);
     void setSynapseExcitatory(int syn_id, bool excitatory) { synapses[syn_id].setExcitatory(excitatory); }
     const Synapse& getSynapse(int id) const { return synapses[id]; }
@@ -137,18 +137,18 @@ public:
     void printInfo() const;
     void printTopology() const;
     
-    // Métodos para RL
+    // Methods for RL
 
-    // Aplicar spikes codificacados directamente a neuronas de entrada
+    // Apply spikes encoded directly to input neurons
     void applyInputSpikes(const std::vector<std::vector<double>>& encoded_spikes,
                          double current_time);
     
-    // Ejecutar y recolectar spikes de salida durante una ventana
+    // Run and collect output spikes during a window
     std::vector<std::vector<double>> runAndCollectOutputSpikes(
         double duration,
         double shared_weight);
     
-    // Reset rápido (sin limpiar topología)
+    // Fast reset (without clearing the topology)
     void fastReset();
 };
 

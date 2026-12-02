@@ -39,7 +39,7 @@ import numpy as np
 HERE = str(WS)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Argumentos
+# Arguments
 # ─────────────────────────────────────────────────────────────────────────────
 TASKS = ["car", "acrobot", "disc_mc", "bipedal", "bottleneck"]
 
@@ -76,7 +76,7 @@ import matplotlib.patches as mpatches
 
 try:
     import graphviz
-    graphviz.Digraph(engine="dot").pipe(format="plain")      # comprueba que `dot` existe
+    graphviz.Digraph(engine="dot").pipe(format="plain")      # checks that `dot` exists
     HAS_GRAPHVIZ = True
 except Exception:
     HAS_GRAPHVIZ = False
@@ -132,11 +132,11 @@ def finish(suffix, panels=None):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Tarea y configuración
+# Task and configuration
 # ─────────────────────────────────────────────────────────────────────────────
 def detect_task(prefix):
     low = prefix.lower()
-    # `acro` es un nombre habitual de -o para acrobot; los demás vienen del nombre de la tarea.
+    # `acro` is a common -o name for acrobot; the others come from the task name.
     for t in TASKS + ["acro"]:
         if re.search(rf"(?<![a-z]){t}(?![a-z])", low):
             return "acrobot" if t == "acro" else t

@@ -19,7 +19,7 @@ static const std::vector<NeuronTypeInfo> kNeuronTypes = {
 };
 
 int main(int argc, char** argv) {
-    CLI::App app{"Inyección de corriente directa en neuronas individuales (una por tipo)"};
+    CLI::App app{"Direct current injection into individual neurons (one per type)"};
 
     int    steps      = 100;
     double dt         = 1.0;
@@ -27,11 +27,11 @@ int main(int argc, char** argv) {
     int    start_step = 10;
     std::string output = "current_injection.csv";
 
-    app.add_option("-n,--steps",      steps,      "Cantidad de steps a simular")->check(CLI::PositiveNumber);
+    app.add_option("-n,--steps",      steps,      "Number of steps to simulate")->check(CLI::PositiveNumber);
     app.add_option("-d,--timestep",   dt,         "Timestep (ms)")->check(CLI::PositiveNumber);
-    app.add_option("-c,--current",    current,    "Corriente directa inyectada (mA)");
-    app.add_option("-s,--start-step", start_step, "Step en el que comienza la inyección de corriente")->check(CLI::NonNegativeNumber);
-    app.add_option("-o,--output",     output,     "Archivo CSV de salida");
+    app.add_option("-c,--current",    current,    "Injected direct current (mA)");
+    app.add_option("-s,--start-step", start_step, "Step at which the current injection starts")->check(CLI::NonNegativeNumber);
+    app.add_option("-o,--output",     output,     "Output CSV file");
 
     CLI11_PARSE(app, argc, argv);
 
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
 
     std::ofstream csv(output);
     if (!csv.is_open()) {
-        std::cerr << "No se pudo abrir el archivo de salida: " << output << "\n";
+        std::cerr << "Could not open the output file: " << output << "\n";
         return 1;
     }
 
@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     }
 
     csv.close();
-    std::cout << "Simulación completada. Resultados guardados en " << output << "\n";
+    std::cout << "Simulation completed. Results saved to " << output << "\n";
 
     return 0;
 }

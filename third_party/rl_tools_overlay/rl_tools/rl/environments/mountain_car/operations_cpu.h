@@ -32,7 +32,7 @@ namespace rl_tools {
 
     template <typename DEVICE, typename SPEC>
     std::string get_description(DEVICE& device, rl::environments::MountainCarContinuous<SPEC>& env) {
-        return "C++ port of Gymnasium MountainCarContinuous-v0.";
+        return "C++ translation (rl-tools format) of Gymnasium MountainCarContinuous-v0 / MountainCar-v0 (MIT).";
     }
 
 } // namespace rl_tools

@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
 """
-Figuras de la comparación WANN vs. gradientes surrogados (SGRL, en varias variantes de
-tamaño de red) bajo ruido de memristores, para una tarea (car, acrobot o disc_mc). Lee lo que consolida
-run_noise_compare.py (sweep_all.csv + models.csv + protocol.json en --data-dir);
-no simula nada, se puede relanzar en segundos (p. ej. en tu máquina, tras copiar
-los CSV desde el clúster).
+Figures of the comparison WANN vs. surrogate gradients (SGRL, in several network-size
+variants) under memristor noise, for one task (car, acrobot or disc_mc). Reads what run_noise_compare.py
+consolidates (sweep_all.csv + models.csv + protocol.json in --data-dir);
+it simulates nothing, it can be rerun in seconds (e.g. on your machine, after copying
+the CSVs from the cluster).
 
-Figuras (PNG en --out-dir, nombre <prefix>_<tipo>.png como el resto de graficos/):
-  noise_robustness   retorno y retención vs. escala de ruido, un panel por dispositivo
-  time_robustness    retorno y retención vs. tiempo desde la programación (escala fija)
-  rmse_robustness    retorno y retención vs. error efectivo de pesos (eje común)
-  heatmap_<modelo>   retención escala×tiempo de cada método (fila 1) y su diferencia con WANN (fila 2)
-  ablation_<modelo>  un mecanismo activo cada vez (programación / lectura / deriva)
-  summary            barras: retención de cada método por dispositivo a escalas de ruido fijas
-Además escribe aggregated.csv (todas las celdas × modelos) para tablas.
+Figures (PNG in --out-dir, name <prefix>_<type>.png like the rest of graficos/):
+  noise_robustness   return and retention vs. noise scale, one panel per device
+  time_robustness    return and retention vs. time since programming (fixed scale)
+  rmse_robustness    return and retention vs. effective weight error (common axis)
+  heatmap_<model>    scale×time retention of each method (row 1) and its difference with WANN (row 2)
+  ablation_<model>   one mechanism active at a time (programming / read / drift)
+  summary            bars: retention of each method per device at fixed noise scales
+It also writes aggregated.csv (all the cells × models) for tables.
 
-Métodos (colores de Okabe-Ito, separables con daltonismo; cada uno con su marcador):
-  wann      WANN                                 azul      ○   la red ganadora, peso ganador
-  sgrl      SGRL, red 64×64 (Optuna original)   naranja   □   la mejor semilla
-  sgrl_con  SGRL con las CONEXIONES de WANN      verde     △   su mejor modelo
-  sgrl_neu  SGRL con las NEURONAS de WANN        púrpura   ◇   su mejor modelo
---sources restringe cuáles se dibujan (p. ej. `--sources wann sgrl` reproduce las figuras de 2 métodos).
+Methods (Okabe-Ito colours, colour-blind separable; each with its marker):
+  wann      WANN                                 blue      ○   the winning network, winning weight
+  sgrl      SGRL, 64×64 network (original Optuna) orange   □   the best seed
+  sgrl_con  SGRL with WANN's CONNECTIONS         green     △   its best model
+  sgrl_neu  SGRL with WANN's NEURONS             purple    ◇   its best model
+--sources restricts which ones are drawn (e.g. `--sources wann sgrl` reproduces the 2-method figures).
 
-Qué se dibuja
-  - Línea gruesa con banda = IC 95 % por bootstrap remuestreando CHIPS (las
-    lecturas de un mismo chip no son independientes), del modelo principal de
-    cada método: WANN = red ganadora con su peso ganador; SGRL = su mejor semilla/modelo.
-  - Líneas finas = el resto: otros pesos compartidos de la MISMA red WANN, y las
-    otras semillas SGRL 64×64 (redes distintas); las variantes por conexiones/neuronas
-    traen un solo modelo. Muestran cuánto depende el resultado
-    de la elección del ganador.
-  - Retención = (retorno - piso) / (retorno sin ruido de ESE mismo modelo - piso)
-    × 100, con piso = recompensa del peor desenlace (protocol.json: car 0, que
-    reduce esto a retorno / retorno sin ruido; Mountain Car discreto -200;
-    Acrobot -500, ambos con -1 por paso). Los retornos sin ruido de ambos
-    métodos no son iguales, así que la retención es la comparación justa de
-    robustez; el retorno absoluto está en la fila de arriba. El denominador se
-    trata como constante (la banda no incluye su incertidumbre). Se omite si el
-    retorno sin ruido no supera el piso.
+What is drawn
+  - Thick line with band = 95 % bootstrap CI resampling CHIPS (the
+    reads of the same chip are not independent), of the main model of
+    each method: WANN = winning network with its winning weight; SGRL = its best seed/model.
+  - Thin lines = the rest: other shared weights of the SAME WANN network, and the
+    other 64×64 SGRL seeds (different networks); the per-connections/per-neurons variants
+    bring a single model. They show how much the result depends
+    on the choice of the winner.
+  - Retention = (return - floor) / (noise-free return of THAT same model - floor)
+    × 100, with floor = reward of the worst outcome (protocol.json: car 0, which
+    reduces this to return / noise-free return; discrete Mountain Car -200;
+    Acrobot -500, both with -1 per step). The noise-free returns of both
+    methods are not equal, so retention is the fair comparison of
+    robustness; the absolute return is in the top row. The denominator is
+    treated as a constant (the band does not include its uncertainty). It is omitted if the
+    noise-free return does not exceed the floor.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_noise_compare.py --data-dir eval_results/car_wann_vs_sgrl
   python wann_snn/scripts/plot_noise_compare.py --data-dir eval_results/acrobot_wann_vs_sgrl --out-dir /tmp/figs --only noise,heatmap
 """
@@ -52,7 +52,7 @@ import sys
 from pathlib import Path
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(_SCRIPT_DIR))   # para importar plot_style
+sys.path.insert(0, str(_SCRIPT_DIR))   # to import plot_style
 
 import matplotlib
 matplotlib.use("Agg")
@@ -65,23 +65,23 @@ from matplotlib.patches import Rectangle
 
 from plot_style import TIME_TICK_LABELS, setup_publication_style, tagged_dir
 
-# Color = método (Okabe-Ito, separable con daltonismo) y marcador distinto por método, para que no
-# dependa solo del color. No son los colores por dispositivo de plot_style.MODEL_COLORS: aquí cada
-# panel ya es un dispositivo.
+# Colour = method (Okabe-Ito, colour-blind separable) and a different marker per method, so it does not
+# depend on colour alone. They are not the per-device colours of plot_style.MODEL_COLORS: here each
+# panel is already a device.
 METHODS = {
     "wann":     dict(color="#0072B2", marker="o", name="WANN"),
     "sgrl":     dict(color="#E69F00", marker="s", name="SGRL"),
     "sgrl_con": dict(color="#009E73", marker="^", name="SGRL"),
     "sgrl_neu": dict(color="#CC79A7", marker="D", name="SGRL"),
-    # WANN con el peso guardado en fondo de escala (ganancia de la neurona compensada); solo en el modo réplicas
+    # WANN with the weight stored at full scale (neuron gain compensated); only in replicas mode
     "wann_fs":  dict(color="#56B4E9", marker="v", name="WANN (full-scale)"),
-    # versiones cuantizadas (PTQ): mismo color/marcador que su contraparte en float; se dibujan en un grupo aparte
+    # quantized versions (PTQ): same colour/marker as their float counterpart; they are drawn in a separate group
     "sgrlq":     dict(color="#E69F00", marker="s", name="SGRL (quantized)"),
     "sgrlq_con": dict(color="#009E73", marker="^", name="SGRL (quantized)"),
     "sgrlq_neu": dict(color="#CC79A7", marker="D", name="SGRL (quantized)"),
 }
 FLOAT_OF = {"sgrlq": "sgrl", "sgrlq_con": "sgrl_con", "sgrlq_neu": "sgrl_neu"}
-DEFAULT_SOURCES = ["wann", "sgrl", "sgrl_con", "sgrl_neu"]     # sin cuantizar; los cuantizados van con --sources
+DEFAULT_SOURCES = ["wann", "sgrl", "sgrl_con", "sgrl_neu"]     # unquantized; the quantized ones go with --sources
 COLORS = {k: v["color"] for k, v in METHODS.items()}
 SG_WHAT = {"sgrl": "", "sgrl_con": ", same connections as WANN", "sgrl_neu": ", same neurons as WANN",
            "sgrlq": "", "sgrlq_con": ", same connections as WANN", "sgrlq_neu": ", same neurons as WANN"}
@@ -92,12 +92,12 @@ INTENSITY_T = {"simple": 0.0, "pcm": 0.0, "reram": 1.0, "reramcmo": 1.0}
 MECH_TITLE = {"prog": "Programming noise only", "read": "Read noise only", "drift": "Drift only"}
 KEYS = ["source", "model_id", "noise_model", "mechanism", "scale", "t_inference"]
 RET_CMAP = LinearSegmentedColormap.from_list("ret", ["#F2F7FB", "#9CC3E0", "#2F6FA8", "#0B2F5B"])
-# divergente: naranja (el método supera a WANN) - gris neutro - azul (WANN supera al método)
+# diverging: orange (the method beats WANN) - neutral grey - blue (WANN beats the method)
 DIFF_CMAP = LinearSegmentedColormap.from_list("diff", ["#0072B2", "#E8E8E8", "#E69F00"])
 
 
 # --------------------------------------------------------------------------------------------
-# Agregación
+# Aggregation
 # --------------------------------------------------------------------------------------------
 def bootstrap_ci(x: np.ndarray, rng, n_boot: int) -> tuple[float, float]:
     if len(x) < 2:
@@ -108,7 +108,7 @@ def bootstrap_ci(x: np.ndarray, rng, n_boot: int) -> tuple[float, float]:
 
 
 def aggregate(df: pd.DataFrame, n_boot: int, floor: float = 0.0, seed: int = 0) -> pd.DataFrame:
-    """Una fila por (modelo, celda): media sobre chips, IC bootstrap sobre chips, error de pesos."""
+    """One row per (model, cell): mean over chips, bootstrap CI over chips, weight error."""
     rng = np.random.default_rng(seed)
     rows = []
     for k, g in df.groupby(KEYS, sort=False, dropna=False):
@@ -134,10 +134,10 @@ def curve(agg, model_id, noise_model, mechanism, xcol, **fixed) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------------------------
-# Piezas de dibujo
+# Drawing pieces
 # --------------------------------------------------------------------------------------------
 class Series:
-    """Qué modelos dibujar: uno principal por método y el resto como líneas finas."""
+    """Which models to draw: one main one per method and the rest as thin lines."""
 
     def __init__(self, models: pd.DataFrame, present: set, sources=None, float_ref: bool = True):
         all_models = models[models.model_id.isin(present)]
@@ -148,8 +148,8 @@ class Series:
                      if (g.main == 1).any()}
         self.others = {s: [m for m in g.model_id if m != self.main.get(s)]
                        for s, g in self.models.groupby("source")}
-        self.order = [s for s in METHODS if s in self.main]     # orden fijo: WANN, SGRL, con, neu
-        # cada método cuantizado lleva como referencia punteada a su contraparte en float (mismo modelo, sin redondear)
+        self.order = [s for s in METHODS if s in self.main]     # fixed order: WANN, SGRL, con, neu
+        # each quantized method carries as a dotted reference its float counterpart (same model, without rounding)
         self.float_ref = {}
         if float_ref:
             for q, f in FLOAT_OF.items():
@@ -193,7 +193,7 @@ class Series:
 
 
 def draw_curves(ax, agg, ser: Series, noise_model, mechanism, xcol, ycol, **fixed):
-    """ycol: 'mean' o 'ret_mean'. Dibuja primero las finas y encima las principales con banda."""
+    """ycol: 'mean' or 'ret_mean'. Draws the thin ones first and the main ones with a band on top."""
     lo, hi = ("lo", "hi") if ycol == "mean" else ("ret_lo", "ret_hi")
     for s in ser.order:
         for mid in ser.others.get(s, []):
@@ -222,13 +222,13 @@ def finish_rows(axes, ylabel_abs="Mean episode reward", ylabel_ret="Retained per
 
 
 def set_time_axis(ax, ts):
-    """Eje simétrico-log; funde ticks a < linthresh (t=0 y t=1 s) para que no se pisen las etiquetas."""
+    """Symmetric-log axis; merges ticks closer than linthresh (t=0 and t=1 s) so the labels do not overlap."""
     lin = 60
     ax.set_xscale("symlog", linthresh=lin)
     s = sorted(set(float(t) for t in ts))
     groups, cur = [], [s[0]]
     for t in s[1:]:
-        if t - cur[0] < lin:   # contra el primero del grupo: sin encadenar 0, 1 s, 60 s en un solo tick
+        if t - cur[0] < lin:   # against the first of the group: without chaining 0, 1 s, 60 s into a single tick
             cur.append(t)
         else:
             groups.append(cur)
@@ -248,17 +248,17 @@ def legend_and_save(fig, ser, out, note):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 # --------------------------------------------------------------------------------------------
-# Figuras
+# Figures
 # --------------------------------------------------------------------------------------------
 def fig_intensity(agg, ser, models_present, out, note):
     ms = [m for m in ("simple", "pcm", "reram", "reramcmo") if m in models_present
           and not curve(agg, ser.main[ser.order[0]], m, "all", "scale", t_inference=INTENSITY_T[m]).empty]
     if not ms:
-        return print("Sin datos de intensidad.")
+        return print("No intensity data.")
     fig, axes = plt.subplots(2, len(ms), figsize=(5.4 * len(ms), 8.6), sharex=True, squeeze=False)
     for j, m in enumerate(ms):
         for r, y in enumerate(("mean", "ret_mean")):
@@ -275,7 +275,7 @@ def fig_time(agg, ser, out, note, time_scale):
     ms = [m for m in ("pcm", "reram", "reramcmo")
           if curve(agg, ref, m, "all", "t_inference", scale=time_scale).shape[0] > 1]
     if not ms:
-        return print("Sin datos de tiempo.")
+        return print("No time data.")
     fig, axes = plt.subplots(2, len(ms), figsize=(5.4 * len(ms), 8.6), squeeze=False)
     for j, m in enumerate(ms):
         for r, y in enumerate(("mean", "ret_mean")):
@@ -299,7 +299,7 @@ def binned(x, y, n_bins):
 
 
 def fig_rmse(agg, ser, out, note):
-    """Eje común entre dispositivos: cada punto es una celda (dispositivo, escala, t) del modelo principal."""
+    """Common axis across devices: each point is a cell (device, scale, t) of the main model."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 5.2))
     any_pts = False
     for s in ser.order:
@@ -314,7 +314,7 @@ def fig_rmse(agg, ser, out, note):
                 ax.plot(tr.x, tr.y, color=COLORS[s], lw=2.6)
         any_pts |= len(d) > 0
     if not any_pts:
-        return print("Sin datos para la figura de RMSE.")
+        return print("No data for the RMSE figure.")
     for ax in axes:
         ax.set_xlabel(r"Effective weight RMSE (units of $w_{max}$)")
     axes[0].set_ylabel("Mean episode reward")
@@ -331,7 +331,7 @@ def fig_rmse(agg, ser, out, note):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def grid_matrix(agg, model_id, noise_model, scales, times, col):
@@ -346,27 +346,27 @@ def grid_matrix(agg, model_id, noise_model, scales, times, col):
 
 
 def annotate(ax, z, signed, dark_fn):
-    """Número en cada celda; texto blanco donde el fondo es oscuro (dark_fn(v) -> bool)."""
+    """Number in each cell; white text where the background is dark (dark_fn(v) -> bool)."""
     for i in range(z.shape[0]):
         for k in range(z.shape[1]):
             v = z[i, k]
             if np.isnan(v):
                 continue
-            n = int(round(v))      # int(round()) evita los "-0" de redondear -0.3
+            n = int(round(v))      # int(round()) avoids the "-0" from rounding -0.3
             txt = f"{n:+d}" if (signed and n != 0) else f"{n:d}"
             ax.text(k, i, txt, ha="center", va="center", fontsize=8.5, color="white" if dark_fn(v) else "0.15")
 
 
 def fig_heatmap(agg, ser, m, out, note, stats=None):
-    """Fila 1: retención escala×tiempo de cada método. Fila 2: método − WANN (puntos porcentuales).
-    Con `stats` (stats_vs_wann.csv de stats_noise_compare.py) las celdas NO significativas (BH-FDR) se atenúan."""
+    """Row 1: scale×time retention of each method. Row 2: method − WANN (percentage points).
+    With `stats` (stats_vs_wann.csv from stats_noise_compare.py) the NON-significant cells (BH-FDR) are faded."""
     if "wann" not in ser.main or len(ser.order) < 2:
-        return print(f"Heatmap {m}: hacen falta WANN y al menos un SGRL.")
+        return print(f"Heatmap {m}: WANN and at least one SGRL are needed.")
     d = agg[(agg.noise_model == m) & (agg.mechanism == "all")]
     scales = sorted(d.scale.unique())
     times = sorted(d.t_inference.unique())
     if len(scales) < 2 or len(times) < 2:
-        return print(f"Heatmap {m}: grilla incompleta, se omite.")
+        return print(f"Heatmap {m}: incomplete grid, skipped.")
     z = {s: grid_matrix(agg, ser.main[s], m, scales, times, "ret_mean") for s in ser.order}
     diffs = {s: z[s] - z["wann"] for s in ser.order if s != "wann"}
     allz = np.concatenate([v.ravel() for v in z.values()])
@@ -428,19 +428,19 @@ def fig_heatmap(agg, ser, m, out, note, stats=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 def fig_ablation(agg, ser, m, out, note):
     d = agg[(agg.noise_model == m) & agg.mechanism.isin(MECH_TITLE)]
     if d.empty:
-        return print(f"Ablación {m}: sin datos.")
+        return print(f"Ablation {m}: no data.")
     t = float(d.t_inference.iloc[0])
     fig, axes = plt.subplots(2, 3, figsize=(16.2, 8.8), sharex=True, squeeze=False)
     for j, mech in enumerate(MECH_TITLE):
         for r, y in enumerate(("mean", "ret_mean")):
             ax = axes[r][j]
-            # el punto s=0 de las tres curvas es el mismo: la celda 'all' con escala 0
+            # the s=0 point of the three curves is the same: the 'all' cell with scale 0
             for s in ser.order:
                 for mid in ser.others.get(s, []) + [ser.main[s]]:
                     c = pd.concat([curve(agg, mid, m, "all", "scale", t_inference=t, scale=0.0),
@@ -463,11 +463,11 @@ def fig_ablation(agg, ser, m, out, note):
 
 
 def fig_summary(agg, ser, out, note, scales=(1.0, 3.0)):
-    """Barras: retención del modelo principal de cada método, por dispositivo, a escalas de ruido fijas."""
+    """Bars: retention of each method's main model, per device, at fixed noise scales."""
     devs = [m for m in ("pcm", "reram", "reramcmo")
             if not curve(agg, ser.main[ser.order[0]], m, "all", "scale", t_inference=INTENSITY_T[m]).empty]
     if not devs:
-        return print("Sin datos para el resumen.")
+        return print("No data for the summary.")
     fig, axes = plt.subplots(1, len(scales), figsize=(6.2 * len(scales), 5.4), sharey=True, squeeze=False)
     w = 0.8 / len(ser.order)
     for k, sc in enumerate(scales):
@@ -500,7 +500,7 @@ def fig_summary(agg, ser, out, note, scales=(1.0, 3.0)):
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
     plt.close(fig)
-    print(f"Guardado: {out}")
+    print(f"Saved: {out}")
 
 
 # --------------------------------------------------------------------------------------------
@@ -509,23 +509,23 @@ def main():
     ap.add_argument("--data-dir", type=Path, default=Path("eval_results/car_wann_vs_sgrl"))
     ap.add_argument("--out-dir", default="graficos/Racing Car")
     ap.add_argument("--prefix", default="car_wann_vs_sgrl")
-    ap.add_argument("--flat", action="store_true", help="no crear la subcarpeta ruido/<tag>/ (organización antigua)")
+    ap.add_argument("--flat", action="store_true", help="do not create the ruido/<tag>/ subfolder (old organisation)")
     ap.add_argument("--only", default="noise,time,rmse,heatmap,ablation,summary",
-                    help="subconjunto de figuras, separado por comas")
-    ap.add_argument("--time-scale", type=float, default=1.0, help="escala de ruido fija de la figura de tiempo")
-    ap.add_argument("--boot", type=int, default=2000, help="remuestreos bootstrap por celda")
+                    help="subset of figures, comma-separated")
+    ap.add_argument("--time-scale", type=float, default=1.0, help="fixed noise scale of the time figure")
+    ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples per cell")
     ap.add_argument("--sources", nargs="+", choices=list(METHODS), default=None,
-                    help="métodos a dibujar (def.: wann, sgrl, sgrl_con, sgrl_neu; los cuantizados sgrlq* se piden aquí)")
-    ap.add_argument("--no-stats", action="store_true", help="no atenuar celdas no significativas aunque exista stats_vs_wann.csv")
-    ap.add_argument("--summary-scales", default="1,3", help="escalas de ruido de las barras de la figura summary")
+                    help="methods to draw (default: wann, sgrl, sgrl_con, sgrl_neu; the quantized sgrlq* ones are requested here)")
+    ap.add_argument("--no-stats", action="store_true", help="do not fade non-significant cells even if stats_vs_wann.csv exists")
+    ap.add_argument("--summary-scales", default="1,3", help="noise scales of the bars of the summary figure")
     ap.add_argument("--env-label", default=None, help="def.: task_label de protocol.json")
-    ap.add_argument("--floor", type=float, default=None, help="piso de la retención; def.: ret_floor de protocol.json")
+    ap.add_argument("--floor", type=float, default=None, help="retention floor; default: ret_floor of protocol.json")
     a = ap.parse_args()
 
     sweep, mfile = a.data_dir / "sweep_all.csv", a.data_dir / "models.csv"
     for p in (sweep, mfile):
         if not p.is_file():
-            sys.exit(f"Error: no existe {p}. Corré run_noise_compare.py primero.")
+            sys.exit(f"Error: {p} does not exist. Run run_noise_compare.py first.")
     df = pd.read_csv(sweep)
     models = pd.read_csv(mfile)
     setup_publication_style()
@@ -537,24 +537,24 @@ def main():
     floor = a.floor if a.floor is not None else float(proto.get("ret_floor", 0.0))
     agg = aggregate(df, a.boot, floor)
     agg.to_csv(a.data_dir / "aggregated.csv", index=False)
-    print(f"Agregado: {a.data_dir / 'aggregated.csv'} ({len(agg)} celdas × modelo)")
+    print(f"Aggregated: {a.data_dir / 'aggregated.csv'} ({len(agg)} cells × model)")
     present_sources = set(models.source)
     sources = a.sources or [s for s in DEFAULT_SOURCES if s in present_sources] or None
     ser = Series(models, set(agg.model_id), sources)
     if not ser.main:
-        sys.exit("Error: models.csv no marca ningún modelo principal.")
+        sys.exit("Error: models.csv marks no main model.")
     if len(ser.order) < len(set(models.source) & set(DEFAULT_SOURCES)) and not a.sources:
-        print("  (aviso: hay métodos en models.csv sin resultados completos; se omiten)")
+        print("  (warning: there are methods in models.csv without complete results; they are omitted)")
     for s in ser.order:
         mid = ser.main[s]
         b = agg[(agg.model_id == mid) & (agg.noise_model == "none")]
-        print(f"  {s}: modelo principal {mid}, retorno sin ruido = {b['mean'].iloc[0]:.1f}" if len(b)
-              else f"  {s}: modelo principal {mid} SIN línea base sin ruido")
+        print(f"  {s}: main model {mid}, noise-free return = {b['mean'].iloc[0]:.1f}" if len(b)
+              else f"  {s}: main model {mid} WITHOUT a noise-free baseline")
 
     stats = None
     if (a.data_dir / "stats_vs_wann.csv").is_file() and not a.no_stats:
         stats = pd.read_csv(a.data_dir / "stats_vs_wann.csv")
-        print(f"  heatmaps: atenuando celdas no significativas según {a.data_dir / 'stats_vs_wann.csv'}")
+        print(f"  heatmaps: fading non-significant cells according to {a.data_dir / 'stats_vs_wann.csv'}")
     n_chips = int(agg.n_chips.max())
     note_ret = ("Retention is relative to each model's own noise-free return" +
                 (f" (floor {floor:g} = failure)." if floor else "."))

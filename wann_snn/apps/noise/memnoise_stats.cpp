@@ -1,10 +1,10 @@
-// memnoise_stats — muestrea N veces (programación + lectura) un conjunto de pesos con los modelos de memristor de
-// memristor_noise.hpp y escribe media y desviación estándar POR PESO. Es la contraparte C++ de
-// eval_results/compare_with_aihwkit.py (que compara estos números con los de aihwkit real). No simula redes ni entrena.
+// memnoise_stats — samples N times (programming + read) a set of weights with the memristor models of
+// memristor_noise.hpp and writes mean and standard deviation PER WEIGHT. It is the C++ counterpart of
+// wann_snn/scripts/compare_with_aihwkit.py (which compares these numbers with those of the real aihwkit). It simulates no networks and does not train.
 //
 //   ./memnoise_stats --model reramcmo|pcm --weights w1,w2,... --w-max V --t T --n N
 //       [--mapping legacy|pair|single] [--g-max V] [--g-min V] [--prog S] [--read S] [--drift S] [--seed K]
-// Salida: una línea "mean sd" por peso. Un chip nuevo (programación) por muestra, como apply_noise de aihwkit.
+// Output: one line "mean sd" per weight. A new chip (programming) per sample, like aihwkit's apply_noise.
 #include "wann/memristor_noise.hpp"
 
 #include <cmath>
@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
     bool haveGMax = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        auto next = [&]() -> std::string { if (i + 1 >= argc) { std::cerr << a << " necesita un valor\n"; std::exit(1); } return argv[++i]; };
+        auto next = [&]() -> std::string { if (i + 1 >= argc) { std::cerr << a << " needs a value\n"; std::exit(1); } return argv[++i]; };
         if      (a == "--model")   model = next();
         else if (a == "--mapping") mapping = next();
         else if (a == "--weights") wcsv = next();
@@ -35,18 +35,18 @@ int main(int argc, char** argv) {
         else if (a == "--read")    read = std::stod(next());
         else if (a == "--drift")   drift = std::stod(next());
         else if (a == "--seed")    seed = std::stol(next());
-        else { std::cerr << "argumento desconocido: " << a << "\n"; return 1; }
+        else { std::cerr << "unknown argument: " << a << "\n"; return 1; }
     }
     std::vector<double> w;
     { std::stringstream ss(wcsv); std::string tok; while (std::getline(ss, tok, ',')) if (!tok.empty()) w.push_back(std::stod(tok)); }
-    if (w.empty() || n < 2) { std::cerr << "faltan --weights o --n >= 2\n"; return 1; }
+    if (w.empty() || n < 2) { std::cerr << "--weights or --n >= 2 missing\n"; return 1; }
     if (model == "pcm" && !haveGMax) gMax = 25.0;
 
     memnoise::CmoMapping mp = memnoise::CmoMapping::Single;
     if      (mapping == "legacy") mp = memnoise::CmoMapping::Legacy;
     else if (mapping == "pair")   mp = memnoise::CmoMapping::Pair;
     else if (mapping == "single") mp = memnoise::CmoMapping::Single;
-    else { std::cerr << "--mapping debe ser legacy, pair o single\n"; return 1; }
+    else { std::cerr << "--mapping must be legacy, pair or single\n"; return 1; }
 
     std::vector<double> s(w.size(), 0.0), s2(w.size(), 0.0), o;
     for (long k = 0; k < n; ++k) {
@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
             d.g_max = gMax; d.prog_noise_scale = prog; d.read_noise_scale = read; d.drift_scale = drift;
             memnoise::PCMNoisyCrossbar x(w, wMax, d);
             x.program(rng); x.read_weights(rng, t, o);
-        } else { std::cerr << "--model debe ser reramcmo o pcm\n"; return 1; }
+        } else { std::cerr << "--model must be reramcmo or pcm\n"; return 1; }
         for (size_t i = 0; i < w.size(); ++i) { s[i] += o[i]; s2[i] += o[i] * o[i]; }
     }
     std::printf("%s\n", "mean sd");

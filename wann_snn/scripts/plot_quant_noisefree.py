@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """
-Boxplots SIN RUIDO del efecto de cuantizar los pesos a 3 bits: WANN y las tres familias de SGRL, con un punto por red
-entrenada (11 semillas por método). Una figura por tarea: graficos/<Tarea>/ruido/quant_noisefree/<tarea>_quant_noisefree.png
+NOISE-FREE boxplots of the effect of quantizing the weights to 3 bits: WANN and the three SGRL families, with one point per trained
+network (11 seeds per method). One figure per task: graficos/<Task>/ruido/quant_noisefree/<task>_quant_noisefree.png
 
-  SGRL   float32 vs. 3 bits (PTQ esquema `odin`): retorno medio por red, de runs/sg/runs_quant/odin/
-         quantization.csv. Las dos cajas de cada familia usan las MISMAS redes y los MISMOS episodios (comparación pareada);
-         bajo cada par se anota cuántas de las 11 redes empeoran al cuantizar.
-  WANN   (a) "peso elegido en el entrenamiento": el peso compartido de WEIGHT_VALS que el entrenamiento dejó como ganador de cada
-             red (su _best.wi), medido con episodios NUEVOS en la revalidación (eval_results/*_best.csv). NO es el mejor de los 6
-             sobre esos episodios: la elección del entrenamiento puede no sostenerse al re-medir (maldición del ganador).
-         (b) "nivel entero 1-7": cada red con el nivel de mejor desempeño sin ruido, elegido con episodios independientes
-             (semilla reservada 999) y medido con otros (celda `none` de eval_results/<tarea>_replicas). Es el equivalente
-             de "cuantizado" para WANN: todas sus sinapsis valen ±nivel. Incluye niveles (4, 6, 7) que no estaban entre los 6
-             pesos originales, y se elige con un criterio mejor, por eso puede superar a (a).
-Los retornos son los originales del entorno (sin shaping). No simula nada: solo lee CSV ya calculados.
+  SGRL   float32 vs. 3 bits (PTQ `odin` scheme): mean return per network, from runs/sg/runs_quant/odin/
+         quantization.csv. The two boxes of each family use the SAME networks and the SAME episodes (paired comparison);
+         under each pair it is annotated how many of the 11 networks get worse when quantized.
+  WANN   (a) "weight chosen in training": the shared weight of WEIGHT_VALS that training left as the winner of each
+             network (its _best.wi), measured with NEW episodes in the revalidation (eval_results/*_best.csv). It is NOT the best of the 6
+             on those episodes: the training choice may not hold up when re-measured (winner's curse).
+         (b) "integer level 1-7": each network with the level of best noise-free performance, chosen with independent episodes
+             (reserved seed 999) and measured with others (`none` cell of eval_results/<task>_replicas). It is the equivalent
+             of "quantized" for WANN: all its synapses are worth ±level. It includes levels (4, 6, 7) that were not among the 6
+             original weights, and it is chosen with a better criterion, hence it can exceed (a).
+The returns are the environment's original ones (no shaping). It simulates nothing: it only reads already computed CSVs.
 
-Uso:
+Usage:
   python wann_snn/scripts/plot_quant_noisefree.py
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
@@ -53,7 +53,7 @@ FAMILIES = [("sgrl", "SGRL 64×64"), ("sgrl_con", "SGRL same connections"), ("sg
 
 
 def sgrl_pairs(task: str, models: pd.DataFrame, qcsv: pd.DataFrame) -> dict:
-    """{fuente: DataFrame(seed, float, q3)} con el retorno medio por red antes/después de cuantizar."""
+    """{source: DataFrame(seed, float, q3)} with the mean return per network before/after quantizing."""
     out = {}
     for src, _ in FAMILIES:
         rows = []
@@ -87,8 +87,8 @@ def box(ax, x, v, color, hatch=None, alpha=0.5, width=0.34):
 
 
 def drop_pct(a: pd.Series, b: pd.Series, floor: float, min_den: float):
-    """% de la distancia al piso que se pierde al pasar de `a` a `b`, por red: (a-b)/(a-floor)*100. Positivo = peor.
-    Redes cuyo valor de partida está a menos de `min_den` del piso (o por debajo) quedan fuera: el cociente no tiene sentido."""
+    """% of the distance to the floor that is lost when going from `a` to `b`, per network: (a-b)/(a-floor)*100. Positive = worse.
+    Networks whose starting value is less than `min_den` from the floor (or below it) are left out: the quotient makes no sense."""
     den = a - floor
     ok = den > min_den
     return ((a - b) / den * 100.0).where(ok), int((~ok).sum())
@@ -96,7 +96,7 @@ def drop_pct(a: pd.Series, b: pd.Series, floor: float, min_den: float):
 
 def pct_figure(task, spec, proto, pairs, wo, wl_s, models, out, hid):
     floor = float(proto["ret_floor"])
-    min_den = 0.05 * abs(floor) if floor else 25.0         # 5 % del rango (o 25 de reward en Car, piso 0)
+    min_den = 0.05 * abs(floor) if floor else 25.0         # 5 % of the range (or 25 reward in Car, floor 0)
     groups, excluded, rows = [], {}, []
     for src, name in FAMILIES:
         p = pairs[src]
@@ -105,7 +105,7 @@ def pct_figure(task, spec, proto, pairs, wo, wl_s, models, out, hid):
         d, n_ex = drop_pct(p["float"].reset_index(drop=True), p.q3.reset_index(drop=True), floor, min_den)
         groups.append((src, name, d.dropna().to_numpy()))
         excluded[src] = n_ex
-    wsel = wo.rename_axis("seed").sort_index().reset_index(drop=True)          # seed_idx 0..10 -> posición
+    wsel = wo.rename_axis("seed").sort_index().reset_index(drop=True)          # seed_idx 0..10 -> position
     wlv = wl_s.reset_index(drop=True)
     dw, n_exw = drop_pct(wsel, wlv, floor, min_den)
     groups.insert(0, ("wann", "WANN", dw.dropna().to_numpy()))
@@ -119,8 +119,8 @@ def pct_figure(task, spec, proto, pairs, wo, wl_s, models, out, hid):
                          mean_pct=float(np.mean(v)), q1=float(np.percentile(v, 25)), q3=float(np.percentile(v, 75)),
                          n_worse=int((v > 0).sum())))
     ax.axhline(0, color="0.4", lw=1, ls=":")
-    # el eje se ajusta a las cajas y a SGRL; los puntos de WANN que quedan fuera (ganancias enormes en redes que partían
-    # casi del piso) se marcan con una flecha en el borde y su valor, en vez de aplastar el resto
+    # the axis is fitted to the boxes and to SGRL; the WANN points that fall outside (huge gains in networks that started
+    # almost from the floor) are marked with an arrow at the edge and their value, instead of squashing the rest
     vals = np.concatenate([v for _, _, v in groups])
     lo = min(v.min() for src, _, v in groups if src != "wann")
     wq1 = np.percentile(dict((s_, v) for s_, _, v in groups)["wann"], 25)
@@ -161,20 +161,20 @@ def main():
     a = ap.parse_args()
     qpath = Path(a.quant_csv or Path(a.sg_repo) / "runs_quant" / "odin" / "quantization.csv")
     if not qpath.is_file():
-        sys.exit(f"Error: no existe {qpath}")
+        sys.exit(f"Error: {qpath} does not exist")
     qcsv = pd.read_csv(qpath)
     setup_publication_style()
     for task, spec in TASKS.items():
         D = Path(f"eval_results/{task}_replicas")
         if not (D / "sweep_all.csv").is_file():
-            print(f"[{task}] sin {D}; se omite")
+            print(f"[{task}] no {D}; skipped")
             continue
         models = pd.read_csv(D / "models.csv")
         proto = json.loads((D / "protocol.json").read_text())
         pairs = sgrl_pairs(task, models, qcsv)
         wo = wann_original(task, proto)
         _, base, _ = network_table(D, "best")
-        wl_s = base[base.source == "wann"].set_index("replica_seed").ret_abs.sort_index()   # nivel elegido sin ruido, por red
+        wl_s = base[base.source == "wann"].set_index("replica_seed").ret_abs.sort_index()   # level chosen without noise, per network
         wl = wl_s.to_numpy()
         fig, ax = plt.subplots(figsize=(11.5, 5.8))
         xs = {"wann": 0.0, "sgrl": 1.6, "sgrl_con": 2.8, "sgrl_neu": 4.0}
@@ -208,7 +208,7 @@ def main():
         fig.savefig(out / f"{task}_quant_noisefree.png")
         plt.close(fig)
         pct_figure(task, spec, proto, pairs, wo, wl_s, models, out, hid)
-        print(f"[{task}] redes: WANN {len(wo)}/{len(wl)}, " + ", ".join(f"{s} {len(p)}" for s, p in pairs.items()) + f" -> {out / (task + '_quant_noisefree.png')}")
+        print(f"[{task}] networks: WANN {len(wo)}/{len(wl)}, " + ", ".join(f"{s} {len(p)}" for s, p in pairs.items()) + f" -> {out / (task + '_quant_noisefree.png')}")
 
 
 if __name__ == "__main__":

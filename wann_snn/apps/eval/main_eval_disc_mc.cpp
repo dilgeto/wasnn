@@ -1,14 +1,14 @@
-// wann_disc_mc_eval – carga una red entrenada y evalúa N episodios.
+// wann_disc_mc_eval – loads a trained network and evaluates N episodes.
 //
-// Uso:
+// Usage:
 //   ./wann_disc_mc_eval
 //   ./wann_disc_mc_eval -f log/snn_disc_mc_best.out -d p/disc_mc_snn.json -n 20 -s 0
 //   ./wann_disc_mc_eval -w 2.0 -n 50
-//   ./wann_disc_mc_eval -n 20 -S best          (guarda el mejor episodio)
-//   ./wann_disc_mc_eval -n 20 -S 3             (guarda el episodio 3)
-//   ./wann_disc_mc_eval -n 20 -S best -o mi_replay.csv
-//   ./wann_disc_mc_eval -i 4                    (sobrescribe ann_nInput del config,
-//                                                 para redes entrenadas con -p overrides.json)
+//   ./wann_disc_mc_eval -n 20 -S best          (saves the best episode)
+//   ./wann_disc_mc_eval -n 20 -S 3             (saves episode 3)
+//   ./wann_disc_mc_eval -n 20 -S best -o my_replay.csv
+//   ./wann_disc_mc_eval -i 4                    (overrides ann_nInput of the config,
+//                                                 for networks trained with -p overrides.json)
 
 #include "wann/Hyperparams.h"
 #include "wann/Ind.h"
@@ -28,11 +28,11 @@ int main(int argc, char* argv[]) {
     std::string netFile    = "log/snn_disc_mc_best.out";
     std::string configFile = "p/disc_mc_snn.json";
     std::string weightArg  = "best";
-    std::string saveArg;   // "best", número, o vacío (no guardar)
+    std::string saveArg;   // "best", a number, or empty (do not save)
     std::string outFile;
     int         nEpisodes  = 10;
     int         seed       = 0;
-    int         nInputArg  = -1;  // -1 = usar el valor del config
+    int         nInputArg  = -1;  // -1 = use the config's value
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -46,8 +46,8 @@ int main(int argc, char* argv[]) {
         else if (arg == "-i" && i+1 < argc) { nInputArg  = std::atoi(argv[++i]); }
         else {
             std::cerr << "Uso: wann_disc_mc_eval [-f red.out] [-d config.json]"
-                         " [-w peso|best] [-n episodios] [-s seed]"
-                         " [-S best|N] [-o salida.csv] [-i nInput]\n";
+                         " [-w weight|best] [-n episodes] [-s seed]"
+                         " [-S best|N] [-o output.csv] [-i nInput]\n";
             return 1;
         }
     }
@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
     wann::Hyperparams hyp;
     try { hyp = wann::loadHyp(configFile); }
     catch (const std::exception& e) {
-        std::cerr << "Error cargando config: " << e.what() << '\n';
+        std::cerr << "Error loading config: " << e.what() << '\n';
         return 1;
     }
     if (nInputArg >= 0) hyp.ann_nInput = nInputArg;
@@ -72,19 +72,19 @@ int main(int argc, char* argv[]) {
         if (wif) {
             wif >> chosenWiIdx;
             chosenWeight = task.weightVal(chosenWiIdx);
-            std::cout << "Peso cargado de " << wiFile << ": " << chosenWeight
+            std::cout << "Weight loaded from " << wiFile << ": " << chosenWeight
                       << "  (wi=" << chosenWiIdx << ")\n";
         } else {
             auto allRewards = task.getDistFitness(wVec, aVec, seed);
             chosenWiIdx = static_cast<int>(
                 std::max_element(allRewards.begin(), allRewards.end()) - allRewards.begin());
             chosenWeight = task.weightVal(chosenWiIdx);
-            std::cout << "Pesos evaluados: ";
+            std::cout << "Weights evaluated: ";
             for (int i = 0; i < wann::SnnDiscMCTask::N_WEIGHTS; ++i)
                 std::cout << task.weightVal(i)
                           << "→" << std::fixed << std::setprecision(2) << allRewards[i]
                           << (i+1 < wann::SnnDiscMCTask::N_WEIGHTS ? "  " : "\n");
-            std::cout << "Mejor peso: " << chosenWeight
+            std::cout << "Best weight: " << chosenWeight
                       << "  (reward=" << allRewards[chosenWiIdx] << ")\n";
         }
     } else {
@@ -95,10 +95,10 @@ int main(int argc, char* argv[]) {
             double d = std::abs(task.weightVal(i) - chosenWeight);
             if (d < best_dist) { best_dist = d; chosenWiIdx = i; }
         }
-        std::cout << "Peso fijo: " << chosenWeight << '\n';
+        std::cout << "Fixed weight: " << chosenWeight << '\n';
     }
 
-    std::cout << "Evaluando " << nEpisodes << " episodios (seed base=" << seed << ")...\n\n";
+    std::cout << "Evaluating " << nEpisodes << " episodes (base seed=" << seed << ")...\n\n";
     auto [rewards_shaped, rewards_orig] = task.evalEpisodes(wVec, aVec, chosenWeight, nEpisodes, seed);
 
     auto stats = [&](const std::vector<double>& v) {
@@ -116,10 +116,10 @@ int main(int argc, char* argv[]) {
         std::cout << "  ep " << std::setw(3) << i
                   << ": shaped=" << rewards_shaped[i]
                   << "  original=" << rewards_orig[i] << '\n';
-    std::cout << "\nResumen (" << nEpisodes << " episodios):\n"
-              << "  [Shaped]   Media=" << mean_s << "  StdDev=" << std_s
+    std::cout << "\nSummary (" << nEpisodes << " episodes):\n"
+              << "  [Shaped]   Mean=" << mean_s << "  StdDev=" << std_s
               << "  Min=" << min_s << "  Max=" << max_s << '\n'
-              << "  [Original] Media=" << mean_o << "  StdDev=" << std_o
+              << "  [Original] Mean=" << mean_o << "  StdDev=" << std_o
               << "  Min=" << min_o << "  Max=" << max_o << '\n';
 
     if (!saveArg.empty()) {
@@ -127,11 +127,11 @@ int main(int argc, char* argv[]) {
         if (saveArg == "best") {
             epToSave = static_cast<int>(
                 std::max_element(rewards_shaped.begin(), rewards_shaped.end()) - rewards_shaped.begin());
-            std::cout << "\nGuardando episodio " << epToSave
-                      << " (mejor, shaped=" << rewards_shaped[epToSave] << ")...\n";
+            std::cout << "\nSaving episode " << epToSave
+                      << " (best, shaped=" << rewards_shaped[epToSave] << ")...\n";
         } else {
             epToSave = std::atoi(saveArg.c_str());
-            std::cout << "\nGuardando episodio " << epToSave
+            std::cout << "\nSaving episode " << epToSave
                       << " (shaped=" << rewards_shaped[epToSave] << ")...\n";
         }
 
@@ -140,9 +140,9 @@ int main(int argc, char* argv[]) {
             outFile = stem + "_ep" + std::to_string(epToSave) + "_replay.csv";
         }
 
-        // Reproducir con la misma semilla que usó evalEpisodes para ese episodio.
+        // Reproduce with the same seed that evalEpisodes used for that episode.
         task.exportTrajectory(wVec, aVec, chosenWiIdx, seed + epToSave, outFile, true);
-        std::cout << "Replay guardado en: " << outFile << '\n';
+        std::cout << "Replay saved to: " << outFile << '\n';
     }
 
     return 0;

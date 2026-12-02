@@ -1,56 +1,56 @@
-// wann_eval_weights_{acrobot,car,disc_mc} – carga una red guardada y evalúa
-// los N_WEIGHTS pesos compartidos para una lista de seeds. Imprime un CSV a
-// stdout con una fila por seed; el promedio a través de seeds se calcula en
-// el script Python que orquesta esta herramienta (ver eval_p3_weights.py).
+// wann_eval_weights_{acrobot,car,disc_mc} – loads a saved network and evaluates
+// the N_WEIGHTS shared weights for a list of seeds. Prints a CSV to
+// stdout with one row per seed; the average across seeds is computed in
+// the Python script that orchestrates this tool (see eval_p3_weights.py).
 //
-// --reward shaped   (default) usa getDistFitness(), igual que en entrenamiento.
-// --reward original usa la recompensa sin shaping. getDistFitness() sólo
-//   expone la recompensa shaped, así que para "original" se reproduce el
-//   mismo barrido (mismos pesos, mismos episodios/seeds — episodeSeed =
-//   seed*10000 + wi*100 + rep, idéntico al de evaluate()/getDistFitness())
-//   pero llamando a evalEpisodes() y promediando su componente original.
+// --reward shaped   (default) uses getDistFitness(), as in training.
+// --reward original uses the reward without shaping. getDistFitness() only
+//   exposes the shaped reward, so for "original" the same sweep is reproduced
+//   (same weights, same episodes/seeds — episodeSeed =
+//   seed*10000 + wi*100 + rep, identical to evaluate()/getDistFitness())
+//   but calling evalEpisodes() and averaging its original component.
 //
-// La tarea concreta se fija en tiempo de compilación (una de
-// EVAL_TASK_ACROBOT / EVAL_TASK_CAR / EVAL_TASK_DISC_MC / EVAL_TASK_BIPEDAL) porque cada
-// TaskXxx.cpp instancia símbolos no-inline de rl-tools que chocan (multiple
-// definition) si dos de ellas se linkean en el mismo binario.
+// The concrete task is fixed at compile time (one of
+// EVAL_TASK_ACROBOT / EVAL_TASK_CAR / EVAL_TASK_DISC_MC / EVAL_TASK_BIPEDAL) because each
+// TaskXxx.cpp instantiates non-inline rl-tools symbols that clash (multiple
+// definition) if two of them are linked into the same binary.
 //
 // Uso:
 //   ./wann_eval_weights_acrobot -f log/.../rank00_seed00_best.out \
 //       -d p/acrobot_snn.json [-p overrides.json] --seeds 0,1,2,3,4,5,6,7,8,9 \
 //       [--reward shaped|original]
 //
-// --episode-detail --weight-index N: en vez del promedio por (seed, peso),
-// imprime cada uno de los nReps episodios individuales que se promediaron
-// para dar ese número, para el peso N y cada seed de --seeds. Sirve para
-// inspeccionar qué episodios componen un valor "eval_seed_X" de *_best.csv
-// (weight_index viene de esa misma fila). CSV: seed,episode,reward.
+// --episode-detail --weight-index N: instead of the average per (seed, weight),
+// prints each of the nReps individual episodes that were averaged
+// to give that number, for weight N and each seed of --seeds. It serves to
+// inspect which episodes make up an "eval_seed_X" value of *_best.csv
+// (weight_index comes from that same row). CSV: seed,episode,reward.
 //
-// --nreps N: sobreescribe hyp.alg_nReps SOLO en memoria para esta corrida
-// (no toca p/*.json, que sigue rigiendo el entrenamiento). Como
-// getDistFitness() usa el nReps_ interno de la tarea (copiado de hyp al
-// construirla), el override aplica igual a --reward shaped, original y
+// --nreps N: overrides hyp.alg_nReps ONLY in memory for this run
+// (does not touch p/*.json, which still governs training). Since
+// getDistFitness() uses the task's internal nReps_ (copied from hyp when
+// constructing it), the override applies equally to --reward shaped, original and
 // --episode-detail.
 //
-// --weights v0,v1,...: en vez de los N_WEIGHTS pesos compilados (WEIGHT_VALS),
-// barre los valores dados (p. ej. pesos fuera de la grilla de entrenamiento
-// para medir agnosticismo fuera de muestra). Misma salida CSV (seed,w0,w1,...,
-// una columna por peso dado, en ese orden); mismo esquema de seeds por episodio
-// (seed*10000 + k*100 + rep, k = posición en la lista). Respeta --reward.
+// --weights v0,v1,...: instead of the N_WEIGHTS compiled weights (WEIGHT_VALS),
+// sweeps the given values (e.g. weights outside the training grid
+// to measure out-of-sample agnosticism). Same CSV output (seed,w0,w1,...,
+// one column per given weight, in that order); same per-episode seed scheme
+// (seed*10000 + k*100 + rep, k = position in the list). Respects --reward.
 //
-// Ablaciones post-hoc (solo evaluación; transforman wVec/aVec ya cargados,
-// no tocan el archivo ni el entrenamiento). Se aplican en este orden y se
-// pueden combinar, aunque el uso previsto es una por corrida:
-//   --ablate-inhibitory      w<0 -> 0 (se quitan las sinapsis inhibitorias).
-//   --flip-inhibitory        w<0 -> +|w| (misma topología, todas excitatorias).
-//   --drop-random-exc K      quita K sinapsis excitatorias al azar (control de
-//                            --ablate-inhibitory con K = nº de inhibitorias).
-//   --force-neuron-type N    todas las neuronas (entradas, bias, ocultas,
-//                            salidas) pasan al tipo N (1..6 = ann_actRange).
-//   --shuffle-types          permuta los tipos entre neuronas (mismo
-//                            histograma de tipos, distinta asignación).
-//   --ablate-seed S          semilla del RNG de los dos controles aleatorios.
-// Un resumen de lo modificado se imprime en stderr.
+// Post-hoc ablations (evaluation only; they transform the already loaded wVec/aVec,
+// they do not touch the file or the training). They are applied in this order and
+// can be combined, although the intended use is one per run:
+//   --ablate-inhibitory      w<0 -> 0 (the inhibitory synapses are removed).
+//   --flip-inhibitory        w<0 -> +|w| (same topology, all excitatory).
+//   --drop-random-exc K      removes K excitatory synapses at random (control for
+//                            --ablate-inhibitory with K = number of inhibitory ones).
+//   --force-neuron-type N    all neurons (inputs, bias, hidden,
+//                            outputs) switch to type N (1..6 = ann_actRange).
+//   --shuffle-types          permutes the types among neurons (same
+//                            histogram of types, different assignment).
+//   --ablate-seed S          RNG seed of the two random controls.
+// A summary of what was modified is printed to stderr.
 
 #include "wann/Hyperparams.h"
 #include "wann/Ind.h"
@@ -92,9 +92,9 @@ std::vector<int> parseSeeds(const std::string& csv) {
     return seeds;
 }
 
-// Reproduce el barrido de getDistFitness() pero devuelve la recompensa
-// original (sin shaping): mismos pesos, mismo número de repeticiones
-// (nReps) y mismo esquema de seeds por episodio (seed*10000 + wi*100 + rep).
+// Reproduces the getDistFitness() sweep but returns the original
+// reward (no shaping): same weights, same number of repetitions
+// (nReps) and same per-episode seed scheme (seed*10000 + wi*100 + rep).
 std::vector<double> getDistFitnessOriginal(EvalTask& task,
                                             const std::vector<double>& wVec,
                                             const std::vector<int>&    aVec,
@@ -126,23 +126,23 @@ struct AblationOpts {
     }
 };
 
-// Aplica las ablaciones sobre la red cargada. wVec es N×N disperso (0 = sin
-// conexión); el signo es la polaridad (>0 excitatoria), igual que lo lee
-// buildNetwork(). Devuelve false (con mensaje) si algún parámetro es inválido.
+// Applies the ablations to the loaded network. wVec is a sparse N×N (0 = no
+// connection); the sign is the polarity (>0 excitatory), as buildNetwork()
+// reads it. Returns false (with a message) if any parameter is invalid.
 bool applyAblation(const AblationOpts& o, std::vector<double>& wVec,
                    std::vector<int>& aVec) {
     int nExc = 0, nInh = 0;
     for (double w : wVec) { if (w > 0.0) ++nExc; else if (w < 0.0) ++nInh; }
     std::cerr << "[ablation] original: exc=" << nExc << " inh=" << nInh
-              << " neuronas=" << aVec.size() << '\n';
+              << " neurons=" << aVec.size() << '\n';
 
     if (o.ablateInhibitory) {
         for (double& w : wVec) if (w < 0.0) w = 0.0;
-        std::cerr << "[ablation] inhibitorias eliminadas: " << nInh << '\n';
+        std::cerr << "[ablation] inhibitory removed: " << nInh << '\n';
     }
     if (o.flipInhibitory) {
         for (double& w : wVec) if (w < 0.0) w = -w;
-        std::cerr << "[ablation] inhibitorias invertidas a excitatorias: "
+        std::cerr << "[ablation] inhibitory flipped to excitatory: "
                   << nInh << '\n';
     }
     std::mt19937 rng(o.ablateSeed);
@@ -152,26 +152,26 @@ bool applyAblation(const AblationOpts& o, std::vector<double>& wVec,
             if (wVec[k] > 0.0) exc.push_back(k);
         if (o.dropRandomExc > static_cast<int>(exc.size())) {
             std::cerr << "--drop-random-exc " << o.dropRandomExc
-                      << " > excitatorias disponibles (" << exc.size() << ").\n";
+                      << " > available excitatory ones (" << exc.size() << ").\n";
             return false;
         }
         std::shuffle(exc.begin(), exc.end(), rng);
         for (int k = 0; k < o.dropRandomExc; ++k) wVec[exc[k]] = 0.0;
-        std::cerr << "[ablation] excitatorias eliminadas al azar: "
+        std::cerr << "[ablation] excitatory removed at random: "
                   << o.dropRandomExc << '\n';
     }
     if (o.forceNeuronType >= 0) {
         if (o.forceNeuronType < 1 || o.forceNeuronType > 6) {
-            std::cerr << "--force-neuron-type debe estar en 1..6.\n";
+            std::cerr << "--force-neuron-type must be in 1..6.\n";
             return false;
         }
         std::fill(aVec.begin(), aVec.end(), o.forceNeuronType);
-        std::cerr << "[ablation] todas las neuronas -> tipo "
+        std::cerr << "[ablation] all neurons -> type "
                   << o.forceNeuronType << '\n';
     }
     if (o.shuffleTypes) {
         std::shuffle(aVec.begin(), aVec.end(), rng);
-        std::cerr << "[ablation] tipos de neurona permutados\n";
+        std::cerr << "[ablation] neuron types permuted\n";
     }
     return true;
 }
@@ -216,16 +216,16 @@ int main(int argc, char* argv[]) {
     }
 
     if (netFile.empty() || configFile.empty() || seedsArg.empty()) {
-        std::cerr << "Faltan argumentos requeridos (-f, -d, --seeds).\n";
+        std::cerr << "Missing required arguments (-f, -d, --seeds).\n";
         return 1;
     }
     if (rewardArg != "shaped" && rewardArg != "original") {
-        std::cerr << "--reward debe ser 'shaped' u 'original', recibido: "
+        std::cerr << "--reward must be 'shaped' or 'original', received: "
                    << rewardArg << '\n';
         return 1;
     }
     if (episodeDetail && weightIndex < 0) {
-        std::cerr << "--episode-detail requiere --weight-index N (>= 0).\n";
+        std::cerr << "--episode-detail requires --weight-index N (>= 0).\n";
         return 1;
     }
     const bool useOriginal = (rewardArg == "original");
@@ -235,7 +235,7 @@ int main(int argc, char* argv[]) {
         hyp = wann::loadHyp(configFile);
         if (!overrideFile.empty()) wann::updateHyp(hyp, overrideFile);
     } catch (const std::exception& e) {
-        std::cerr << "Error cargando config: " << e.what() << '\n';
+        std::cerr << "Error loading config: " << e.what() << '\n';
         return 1;
     }
     if (nRepsOverride > 0) hyp.alg_nReps = nRepsOverride;
@@ -250,7 +250,7 @@ int main(int argc, char* argv[]) {
     if (episodeDetail) {
         if (weightIndex >= nW) {
             std::cerr << "--weight-index " << weightIndex
-                       << " fuera de rango (0.." << (nW - 1) << ").\n";
+                       << " out of range (0.." << (nW - 1) << ").\n";
             return 1;
         }
         std::cout << "seed,episode,reward\n";

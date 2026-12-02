@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-bootstrap_compare_lib.py — funciones compartidas por los scripts
-bootstrap_compare_{car,acrobot,disc_mc}_auto.py (adaptado de wann-cpp): estadística descriptiva,
-bootstrap NO pareado (con y sin ajuste de signo), intervalos de confianza
-por percentiles, gráficos, y guardado de resultados a CSV.
+bootstrap_compare_lib.py — functions shared by the scripts
+bootstrap_compare_{car,acrobot,disc_mc}_auto.py (adapted from wann_snn): descriptive statistics,
+UNPAIRED bootstrap (with and without sign adjustment), percentile confidence
+intervals, plots, and saving of results to CSV.
 
-No se entrena ni evalúa nada acá — cada script de tarea provee sus propias
-funciones de evaluación y llama a run_comparison() con los vectores de reward ya
-calculados. "wann" es la red ANN evolucionada por este repo; "ann"/baseline es el
-agente de referencia (PPO/DQN). Sin baseline disponible, run_single() da solo el IC
-bootstrap de la media del WANN.
+Nothing is trained or evaluated here — each task script provides its own
+evaluation functions and calls run_comparison() with the reward vectors already
+computed. "wann" is the ANN network evolved by this repo; "ann"/baseline is the
+reference agent (PPO/DQN). Without an available baseline, run_single() gives only the CI
+bootstrap of the WANN mean.
 """
 from wasnn_paths import REPO as WASNN_REPO, SCRIPTS, WS, EVAL, ensure_workspace, sibling_workspace  # noqa: E402,F401
 ensure_workspace()  # relative paths below are relative to runs/wann_ann/
@@ -36,8 +36,8 @@ def describe(rewards: np.ndarray) -> dict:
 
 def bootstrap_unpaired(rewards_wann: np.ndarray, rewards_base: np.ndarray,
                        n_resamples: int, rng: np.random.Generator):
-    """Bootstrap NO pareado: cada lado se remuestrea con reemplazo por su
-    cuenta (mismo tamaño que su muestra original), de forma independiente."""
+    """UNPAIRED bootstrap: each side is resampled with replacement on its
+    own (same size as its original sample), independently."""
     n_wann, n_base = len(rewards_wann), len(rewards_base)
     idx_wann = rng.integers(0, n_wann, size=(n_resamples, n_wann))
     idx_base = rng.integers(0, n_base, size=(n_resamples, n_base))
@@ -50,14 +50,14 @@ def bootstrap_unpaired(rewards_wann: np.ndarray, rewards_base: np.ndarray,
 
 
 def signed_performance_pct(wbase_vals, base_vals):
-    """% de rendimiento de WANN respecto al baseline, consciente del signo: 100%
-    cuando wann==base, >100% cuando WANN es mejor (más cercano a 0 o mayor),
-    <100% cuando es peor. Válido tanto para recompensas positivas (donde
-    coincide exactamente con el ratio literal 100*wann/base, ya que
-    abs(base)==base cuando base>0) como negativas (Acrobot/Mountain Car: más
-    negativo=peor), donde el ratio literal 100*wann/base se invierte de
-    sentido. Misma idea que scaled_target() en bootstrap_compare.py,
-    aplicada a un ratio en vez de a un umbral."""
+    """% of WANN performance relative to the baseline, sign-aware: 100%
+    when wann==base, >100% when WANN is better (closer to 0 or larger),
+    <100% when it is worse. Valid both for positive rewards (where it
+    coincides exactly with the literal ratio 100*wann/base, since
+    abs(base)==base when base>0) and negative ones (Acrobot/Mountain Car: more
+    negative=worse), where the literal ratio 100*wann/base is inverted in
+    meaning. Same idea as scaled_target() in bootstrap_compare.py,
+    applied to a ratio instead of a threshold."""
     return 100.0 * (1.0 + (wbase_vals - base_vals) / np.abs(base_vals))
 
 
@@ -198,21 +198,21 @@ def build_arg_parser(doc: str, default_out_dir: str | None) -> argparse.Argument
     --out-dir defaulting to None instead of a fixed string."""
     ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n", type=int, default=100,
-                    help="Episodios a evaluar por agente (default: 100)")
+                    help="Episodes to evaluate per agent (default: 100)")
     ap.add_argument("--seed0", type=int, default=0,
-                    help="Primera seed de entorno (default: 0)")
+                    help="First environment seed (default: 0)")
     ap.add_argument("--resamples", type=int, default=10000,
-                    help="Remuestreos bootstrap (default: 10000, mínimo 10000)")
+                    help="Bootstrap resamples (default: 10000, minimum 10000)")
     ap.add_argument("--ci", type=float, default=0.95,
-                    help="Nivel de confianza (default: 0.95)")
+                    help="Confidence level (default: 0.95)")
     ap.add_argument("--rng-seed", type=int, default=0,
-                    help="Semilla del generador aleatorio del bootstrap (default: 0)")
+                    help="Seed of the bootstrap's random generator (default: 0)")
     ap.add_argument("--omp", type=int, default=None,
-                    help="OMP_NUM_THREADS para el binario WANN (default: cpu_count)")
+                    help="OMP_NUM_THREADS for the WANN binary (default: cpu_count)")
     ap.add_argument("--timeout", type=int, default=None,
-                    help="Timeout en segundos por evaluación (default: sin límite)")
-    out_dir_help = (f"Directorio de salida (default: {default_out_dir}/)" if default_out_dir
-                    else "Directorio de salida (default: bootstrap_results/<run_key>/)")
+                    help="Timeout in seconds per evaluation (default: no limit)")
+    out_dir_help = (f"Output directory (default: {default_out_dir}/)" if default_out_dir
+                    else "Output directory (default: bootstrap_results/<run_key>/)")
     ap.add_argument("--out-dir", default=default_out_dir, dest="out_dir", help=out_dir_help)
     return ap
 
@@ -221,10 +221,10 @@ def run_comparison(rewards_wann: np.ndarray, rewards_base: np.ndarray, args: arg
                    suptitle: str, plot_stem: str, ann_label: str = "baseline",
                    wann_label: str = "WANN", wann_agent: str = "wann",
                    base_agent: str = "baseline") -> None:
-    """Calcula estadísticas + bootstrap, imprime el resumen, guarda los CSV
-    y genera el gráfico — igual para cualquier tarea."""
+    """Computes statistics + bootstrap, prints the summary, saves the CSVs
+    and generates the plot — the same for any task."""
     if args.resamples < 10000:
-        raise SystemExit("--resamples debe ser al menos 10000.")
+        raise SystemExit("--resamples must be at least 10000.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -244,38 +244,38 @@ def run_comparison(rewards_wann: np.ndarray, rewards_base: np.ndarray, args: arg
     ratio_signed_ci_lo, ratio_signed_ci_hi = percentile_ci(boot_ratio_signed, args.ci)
     prob_ge_90 = float(np.mean(boot_ratio_signed >= 90.0))
     meets_90 = ratio_signed_ci_lo >= 90.0
-    # alpha resultante: nivel de significancia de una cola al que el objetivo
-    # (>=90%) queda justo en el borde del intervalo bootstrap (menor = más
-    # confianza) — misma idea que alpha_result en bootstrap_compare.py.
+    # resulting alpha: one-tailed significance level at which the target
+    # (>=90%) sits just at the edge of the bootstrap interval (lower = more
+    # confidence) — same idea as alpha_result in bootstrap_compare.py.
     alpha_result = float(np.mean(boot_ratio_signed < 90.0))
 
-    # ── Salida por consola ───────────────────────────────────────────────
+    # ── Console output ───────────────────────────────────────────────────
     print(f"\n{'='*70}")
     print(f"  {suptitle}")
     print(f"{'='*70}")
     print(f"  {wann_label}  (n={stats_wann['n_episodes']}): "
-          f"media={stats_wann['mean']:.4f} ± {stats_wann['std']:.4f}  "
-          f"mediana={stats_wann['median']:.4f}  min={stats_wann['min']:.4f}  max={stats_wann['max']:.4f}")
+          f"mean={stats_wann['mean']:.4f} ± {stats_wann['std']:.4f}  "
+          f"median={stats_wann['median']:.4f}  min={stats_wann['min']:.4f}  max={stats_wann['max']:.4f}")
     print(f"  {ann_label}  (n={stats_base['n_episodes']}): "
-          f"media={stats_base['mean']:.4f} ± {stats_base['std']:.4f}  "
-          f"mediana={stats_base['median']:.4f}  min={stats_base['min']:.4f}  max={stats_base['max']:.4f}")
-    print(f"  % rendimiento consciente del signo (100%=igual, >100%={wann_label} mejor) = "
+          f"mean={stats_base['mean']:.4f} ± {stats_base['std']:.4f}  "
+          f"median={stats_base['median']:.4f}  min={stats_base['min']:.4f}  max={stats_base['max']:.4f}")
+    print(f"  sign-aware % performance (100%=equal, >100%={wann_label} better) = "
           f"{ratio_signed_point:.2f}%")
-    print(f"  IC{int(args.ci*100)}% bootstrap del % rendimiento (con signo) = "
+    print(f"  {int(args.ci*100)}% bootstrap CI of the % performance (signed) = "
           f"[{ratio_signed_ci_lo:.2f}%, {ratio_signed_ci_hi:.2f}%]")
-    print(f"  [ref.] % rendimiento literal (mean {wann_label} / mean {ann_label} × 100, SIN ajuste "
-          f"de signo — engañoso con reward negativo) = {ratio_point:.2f}%  "
+    print(f"  [ref.] literal % performance (mean {wann_label} / mean {ann_label} × 100, WITHOUT "
+          f"sign-aware — misleading with negative reward) = {ratio_point:.2f}%  "
           f"IC{int(args.ci*100)}%=[{ratio_ci_lo:.2f}%, {ratio_ci_hi:.2f}%]")
-    print(f"  IC{int(args.ci*100)}% bootstrap de la diferencia ({wann_label}-{ann_label}) = "
+    print(f"  {int(args.ci*100)}% bootstrap CI of the difference ({wann_label}-{ann_label}) = "
           f"[{diff_ci_lo:.4f}, {diff_ci_hi:.4f}]")
-    print(f"  P(bootstrap) de que % rendimiento (con signo) >= 90% = {prob_ge_90:.4f}")
-    print(f"  ¿Límite inferior del IC del % rendimiento (con signo) >= 90%? "
-          f"{'SÍ' if meets_90 else 'NO'} ({ratio_signed_ci_lo:.2f}% {'>=' if meets_90 else '<'} 90%)")
-    print(f"  alpha resultante (P bootstrap de que % rendimiento < 90%) = {alpha_result:.4f}  "
-          f"(se exige alpha<={1 - args.ci:.2f} para IC{int(args.ci*100)}%)")
+    print(f"  P(bootstrap) that % performance (signed) >= 90% = {prob_ge_90:.4f}")
+    print(f"  Lower bound of the CI of % performance (signed) >= 90%? "
+          f"{'YES' if meets_90 else 'NO'} ({ratio_signed_ci_lo:.2f}% {'>=' if meets_90 else '<'} 90%)")
+    print(f"  resulting alpha (bootstrap P that % performance < 90%) = {alpha_result:.4f}  "
+          f"(alpha<={1 - args.ci:.2f} is required for CI{int(args.ci*100)}%)")
     print(f"{'='*70}")
 
-    # ── Guardar resultados ───────────────────────────────────────────────
+    # ── Saving results ───────────────────────────────────────────────────
     rewards_df = pd.concat([
         pd.DataFrame({"agent": wann_agent, "episode": np.arange(len(rewards_wann)),
                      "seed": args.seed0 + np.arange(len(rewards_wann)), "reward": rewards_wann}),
@@ -323,17 +323,17 @@ def run_comparison(rewards_wann: np.ndarray, rewards_base: np.ndarray, args: arg
               ratio_signed_ci_lo, ratio_signed_ci_hi, args.ci,
               plot_path, suptitle, ann_label, wann_label)
 
-    print(f"\nResultados guardados en {out_dir}/:")
+    print(f"\nResults saved to {out_dir}/:")
     print("  rewards.csv, bootstrap_samples.csv, summary_stats.csv, ci_results.csv")
     print(f"  {plot_path}")
 
 
 def run_single(rewards_wann: np.ndarray, args: argparse.Namespace, suptitle: str,
                plot_stem: str, wann_label: str = "WANN") -> None:
-    """Sin baseline disponible: IC bootstrap (percentiles) de la media del WANN, mismos CSV y un
-    gráfico con el histograma de episodios y la distribución bootstrap de la media."""
+    """No baseline available: bootstrap CI (percentiles) of the WANN mean, same CSVs and a
+    plot with the episode histogram and the bootstrap distribution of the mean."""
     if args.resamples < 10000:
-        raise SystemExit("--resamples debe ser al menos 10000.")
+        raise SystemExit("--resamples must be at least 10000.")
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -343,9 +343,9 @@ def run_single(rewards_wann: np.ndarray, args: argparse.Namespace, suptitle: str
     lo, hi = percentile_ci(boot_mean, args.ci)
 
     print(f"\n{'='*70}\n  {suptitle}\n{'='*70}")
-    print(f"  {wann_label}  (n={stats['n_episodes']}): media={stats['mean']:.4f} ± {stats['std']:.4f}  "
-          f"mediana={stats['median']:.4f}  min={stats['min']:.4f}  max={stats['max']:.4f}")
-    print(f"  IC{int(args.ci*100)}% bootstrap de la media = [{lo:.4f}, {hi:.4f}]")
+    print(f"  {wann_label}  (n={stats['n_episodes']}): mean={stats['mean']:.4f} ± {stats['std']:.4f}  "
+          f"median={stats['median']:.4f}  min={stats['min']:.4f}  max={stats['max']:.4f}")
+    print(f"  bootstrap CI{int(args.ci*100)}% of the mean = [{lo:.4f}, {hi:.4f}]")
     print(f"{'='*70}")
 
     pd.DataFrame({"agent": "wann", "episode": np.arange(len(rewards_wann)),
@@ -359,5 +359,5 @@ def run_single(rewards_wann: np.ndarray, args: argparse.Namespace, suptitle: str
 
     plot_path = out_dir / f"{plot_stem}.png"
     make_single_plot(rewards_wann, boot_mean, lo, hi, args.ci, plot_path, wann_label)
-    print(f"\nResultados guardados en {out_dir}/: rewards.csv, bootstrap_samples.csv, "
+    print(f"\nResults saved to {out_dir}/: rewards.csv, bootstrap_samples.csv, "
           f"summary_stats.csv, ci_results.csv, {plot_path.name}")

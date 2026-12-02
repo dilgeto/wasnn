@@ -1,6 +1,6 @@
 #!/bin/bash
-# ¿En qué paso se estabiliza MountainCar? 3 semillas en paralelo, 3M pasos (el preset usa 1M), con shaping 10 como wann-cpp.
-#   scripts/stab_mountaincar.sh [flags extra de sgrl.train]  Variables: ver scripts/_stab_common.sh
+# At which step does MountainCar stabilise? 3 seeds in parallel, 3M steps (the preset uses 1M), with shaping 10 as wann_snn.
+#   scripts/stab_mountaincar.sh [extra sgrl.train flags]  Variables: see scripts/_stab_common.sh
 set -euo pipefail
 source "$(dirname "$0")/_stab_common.sh"
 stab_run MountainCarDiscrete est-mountaincar 3000000 12 10 "$@"

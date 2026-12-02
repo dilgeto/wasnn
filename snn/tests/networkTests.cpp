@@ -67,7 +67,7 @@ TEST_CASE("Inhibitory synapse reduces output spiking") {
     double w = 20.0;
     double simulationTime = 100.0;
 
-    // Red con sinapsis excitatoria
+    // Network with excitatory synapse
     int excSpikes = 0;
     {
         Network net(dt);
@@ -82,7 +82,7 @@ TEST_CASE("Inhibitory synapse reduces output spiking") {
         }
     }
 
-    // Red con sinapsis excitatoria + inhibitoria fuerte
+    // Network with excitatory + strong inhibitory synapse
     int inhSpikes = 0;
     {
         Network net(dt);

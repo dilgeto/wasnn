@@ -1,7 +1,7 @@
-# Módulo Python `_rlt_envs`: entornos vectorizados de RLTools (Pendulum, Acrobot, MountainCar,
-# CarTrack, Bottleneck). Se compila con scripts/build_envs.sh (CMake raíz, -DWASNN_BUILD_SG_ENVS=ON), que
-# reutiliza el target rl_tools_iface (submódulo rl-tools + overlay de MountainCar).
-# BipedalWalker (port sin Box2D) no forma parte de wasnn: sin SGRL_WITH_BIPEDAL ese entorno no se registra.
+# Python module `_rlt_envs`: vectorised RLTools environments (Pendulum, Acrobot, MountainCar,
+# CarTrack, Bottleneck). Built with scripts/build_envs.sh (root CMake, -DWASNN_BUILD_SG_ENVS=ON), which
+# reuses the rl_tools_iface target (rl-tools submodule + MountainCar overlay).
+# BipedalWalker (Box2D-free port) is not part of wasnn: without SGRL_WITH_BIPEDAL that environment is not registered.
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)

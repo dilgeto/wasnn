@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Animación del episodio del Car con la mejor red WANN+SNN.
+Animation of the Car episode with the best WANN+SNN network.
 
-Modo un episodio:
+Single-episode mode:
   python wann_snn/scripts/replay.py --csv log/snn_car_best_replay.csv
 
-Modo evolución (secuencia de generaciones guardadas cada 256 gens):
+Evolution mode (sequence of generations saved every 256 gens):
   python wann_snn/scripts/replay.py --dir log/snn_car_replay/
   python wann_snn/scripts/replay.py --dir log/snn_car_replay/ --save
 """
@@ -24,28 +24,28 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, FFMpegWriter
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Argumentos
+# Arguments
 # ─────────────────────────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
 parser.add_argument("--csv",   default="log/snn_car_best_replay.csv",
-                    help="CSV de trayectoria (modo un episodio)")
+                    help="Trajectory CSV (single-episode mode)")
 parser.add_argument("--dir",   default=None,
-                    help="Directorio con gen_XXXX.csv para modo evolución")
+                    help="Directory with gen_XXXX.csv for evolution mode")
 parser.add_argument("--track", default=None,
-                    help="Ruta al track.h de rl-tools")
+                    help="Path to rl-tools' track.h")
 parser.add_argument("--save",  action="store_true",
-                    help="Guardar como MP4")
+                    help="Save as MP4")
 parser.add_argument("--fps",   type=int,   default=30)
 parser.add_argument("--speed", type=float, default=1.0)
 parser.add_argument("--pause", type=int,   default=20,
-                    help="Frames de pausa entre generaciones (default: 20)")
+                    help="Pause frames between generations (default: 20)")
 parser.add_argument("--step",  type=int,   default=1,
-                    help="Pasos del entorno por frame (default: 1). "
-                         "Usar --step 3 --fps 30 para reproducción en tiempo real del carro (dt=0.01s → 100 steps/s).")
+                    help="Environment steps per frame (default: 1). "
+                         "Use --step 3 --fps 30 for real-time playback of the car (dt=0.01s → 100 steps/s).")
 args = parser.parse_args()
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Cargar trayectorias
+# Load trajectories
 # ─────────────────────────────────────────────────────────────────────────────
 def load_csv(path):
     data = np.loadtxt(path, delimiter=",", skiprows=1)
@@ -56,24 +56,24 @@ def load_csv(path):
 if args.dir:
     csv_files = sorted(glob.glob(os.path.join(args.dir, "gen_*.csv")))
     if not csv_files:
-        print(f"No se encontraron gen_*.csv en {args.dir}")
+        print(f"No gen_*.csv found in {args.dir}")
         exit(1)
     trajs = []
     for f in csv_files:
         m = re.search(r'gen_(\d+)', os.path.basename(f))
         gen = int(m.group(1)) if m else 0
         trajs.append((gen, load_csv(f)))
-    print(f"Cargadas {len(trajs)} trayectorias de {args.dir}")
+    print(f"Loaded {len(trajs)} trajectories from {args.dir}")
 else:
     if not os.path.exists(args.csv):
-        print(f"No se encontró {args.csv}")
-        print("Primero corre:  ./build/wann_car_replay")
+        print(f"Not found: {args.csv}")
+        print("First run:  ./build/wann_car_replay")
         exit(1)
     trajs = [(0, load_csv(args.csv))]
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Mapa de frames: (traj_idx, step_idx)
-# Se agrega una pausa al final de cada generación excepto la última.
+# Frame map: (traj_idx, step_idx)
+# A pause is added at the end of each generation except the last one.
 # ─────────────────────────────────────────────────────────────────────────────
 PAUSE = args.pause
 STEP = max(1, args.step)
@@ -88,13 +88,13 @@ for ti, (gen, traj) in enumerate(trajs):
 total_frames = len(frame_map)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Precomputar velocidad y reward acumulado por trayectoria
+# Precompute speed and accumulated reward per trajectory
 # ─────────────────────────────────────────────────────────────────────────────
-# Columnas: step,x,y,mu,vx,vy,omega,lidar_l,lidar_c,lidar_r,throttle,steering,reward
+# Columns: step,x,y,mu,vx,vy,omega,lidar_l,lidar_c,lidar_r,throttle,steering,reward
 speeds    = [np.hypot(t[:, 4], t[:, 5]) for _, t in trajs]
 cum_rews  = [np.cumsum(t[:, 12])        for _, t in trajs]
 
-# Límites globales para que los ejes no salten entre generaciones.
+# Global limits so the axes do not jump between generations.
 g_speed_max = max(sp.max() for sp in speeds) * 1.1 + 0.1
 all_cr = np.concatenate(cum_rews)
 g_cr_min = min(all_cr.min() * 1.05, 0)
@@ -122,14 +122,14 @@ if track_file and os.path.exists(track_file):
     values = re.findall(r'\b(true|false)\b', content)
     if len(values) == 10000:
         track_img = np.array([v == "true" for v in values], dtype=bool).reshape(100, 100)
-        print(f"Track cargado desde: {track_file}")
+        print(f"Track loaded from: {track_file}")
     else:
-        print(f"Advertencia: track.h con {len(values)} valores (esperaba 10000)")
+        print(f"Warning: track.h with {len(values)} values (expected 10000)")
 else:
-    print("Advertencia: no se encontró track.h — fondo en blanco")
+    print("Warning: track.h not found — blank background")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Figura
+# Figure
 # ─────────────────────────────────────────────────────────────────────────────
 BOUND  = 2.5
 EXTENT = [-BOUND, BOUND, -BOUND, BOUND]
@@ -162,7 +162,7 @@ ax_track.set_ylabel("y (m)", fontsize=9)
 ax_track.set_aspect("equal")
 ax_track.grid(True, alpha=0.2, linewidth=0.4)
 
-# Trayectoria completa (fantasma) — se actualiza en cada generación
+# Full trajectory (ghost) — updated on each generation
 ghost_line, = ax_track.plot([], [], color="steelblue", alpha=0.20, linewidth=1.0, zorder=1)
 start_dot,  = ax_track.plot([], [], "go", markersize=7, zorder=5, label="Inicio")
 end_dot,    = ax_track.plot([], [], "rs", markersize=7, zorder=5, label="Fin")
@@ -180,38 +180,38 @@ step_text = ax_track.text(0.02, 0.97, "", transform=ax_track.transAxes,
 # ── Panel reward ─────────────────────────────────────────────────────────────
 ax_reward.set_xlim(0, 1)
 ax_reward.set_ylim(g_cr_min, g_cr_max)
-ax_reward.set_xlabel("Paso", fontsize=8)
+ax_reward.set_xlabel("Step", fontsize=8)
 ax_reward.set_ylabel("Reward acum.", fontsize=8)
-ax_reward.set_title("Reward acumulado", fontsize=9)
+ax_reward.set_title("Cumulative reward", fontsize=9)
 ax_reward.grid(True, alpha=0.3)
 reward_line, = ax_reward.plot([], [], color="darkorange", linewidth=1.5)
 reward_dot,  = ax_reward.plot([], [], "o", color="darkorange", markersize=5)
 
-# ── Panel velocidad ───────────────────────────────────────────────────────────
+# ── Speed panel ───────────────────────────────────────────────────────────
 ax_speed.set_xlim(0, 1)
 ax_speed.set_ylim(0, g_speed_max)
-ax_speed.set_xlabel("Paso", fontsize=8)
+ax_speed.set_xlabel("Step", fontsize=8)
 ax_speed.set_ylabel("||v|| (m/s)", fontsize=8)
-ax_speed.set_title("Velocidad", fontsize=9)
+ax_speed.set_title("Speed", fontsize=9)
 ax_speed.grid(True, alpha=0.3)
 speed_line, = ax_speed.plot([], [], color="purple", linewidth=1.5)
 speed_dot,  = ax_speed.plot([], [], "o", color="purple", markersize=5)
 
-# ── Panel acción ──────────────────────────────────────────────────────────────
+# ── Action panel ──────────────────────────────────────────────────────────────
 ax_action.set_xlim(-0.5, 1.5)
 ax_action.set_ylim(-1.2, 1.2)
 ax_action.set_xticks([0, 1])
-ax_action.set_xticklabels(["Acelerador", "Dirección"], fontsize=8)
-ax_action.set_ylabel("Valor", fontsize=8)
-ax_action.set_title("Acciones", fontsize=9)
+ax_action.set_xticklabels(["Throttle", "Steering"], fontsize=8)
+ax_action.set_ylabel("Value", fontsize=8)
+ax_action.set_title("Actions", fontsize=9)
 ax_action.axhline(0, color="gray", linewidth=0.6, linestyle="--")
 action_bars = ax_action.bar([0, 1], [0, 0], color=["forestgreen", "steelblue"],
                              width=0.5, alpha=0.8)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Animación
+# Animation
 # ─────────────────────────────────────────────────────────────────────────────
-cur_ti = [-1]  # índice de trayectoria activa
+cur_ti = [-1]  # index of the active trajectory
 
 def update(frame):
     ti, si = frame_map[frame]
@@ -225,7 +225,7 @@ def update(frame):
     sp        = speeds[ti]
     cr        = cum_rews[ti]
 
-    # Al cambiar de generación: actualizar elementos estáticos.
+    # When changing generation: update static elements.
     if ti != cur_ti[0]:
         cur_ti[0] = ti
 
@@ -238,16 +238,16 @@ def update(frame):
 
         label = f"Gen {gen:04d}  ({ti+1}/{len(trajs)})" if len(trajs) > 1 else "CarTrack"
         title_obj.set_text(f"WANN+SNN — {label}")
-        ax_track.set_title(f"Trayectoria — {label}", fontsize=10)
+        ax_track.set_title(f"Trajectory — {label}", fontsize=10)
 
-        # Limpiar líneas del episodio anterior.
+        # Clear lines of the previous episode.
         trail_line.set_data([], [])
         reward_line.set_data([], [])
         speed_line.set_data([], [])
 
     i = si
 
-    # Carro
+    # Car
     cx, cy, mu = xs[i], ys[i], mus[i]
     dx = CAR_LEN * np.cos(mu);  dy = CAR_LEN * np.sin(mu)
     car_arrow.set_position((cx, cy))
@@ -257,7 +257,7 @@ def update(frame):
     trail_line.set_data(xs[max(0, i-60):i+1], ys[max(0, i-60):i+1])
 
     step_text.set_text(
-        f"Paso: {steps_col[i]:3d}/{n_steps}\n"
+        f"Step: {steps_col[i]:3d}/{n_steps}\n"
         f"v: {sp[i]:.2f} m/s\n"
         f"Reward: {cr[i]:.1f}"
     )
@@ -274,7 +274,7 @@ def update(frame):
     return (ghost_line, start_dot, end_dot, trail_line, car_arrow, step_text,
             reward_line, reward_dot, speed_line, speed_dot, *action_bars)
 
-# Índice del primer frame de cada generación (para saltar con ←/→)
+# Index of the first frame of each generation (to jump with ←/→)
 gen_starts = []
 for ti in range(len(trajs)):
     for fi, (t, _) in enumerate(frame_map):
@@ -315,10 +315,10 @@ if args.save:
     out_mp4 = (args.dir or args.csv).rstrip("/").replace(".csv", "") + "_evolution.mp4"
     writer = FFMpegWriter(fps=args.fps, bitrate=1800)
     anim.save(out_mp4, writer=writer, dpi=150)
-    print(f"Guardado: {out_mp4}")
+    print(f"Saved: {out_mp4}")
 else:
     fig.canvas.mpl_connect('key_press_event', on_key)
     anim = FuncAnimation(fig, update, frames=frame_gen(),
                          interval=interval_ms, blit=False, save_count=total_frames)
-    print("Controles: Espacio=pausa  ↑/↓=velocidad  ←/→=generación anterior/siguiente")
+    print("Controls: Space=pause  ↑/↓=speed  ←/→=previous/next generation")
     plt.show()

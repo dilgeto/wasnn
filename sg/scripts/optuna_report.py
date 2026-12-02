@@ -1,13 +1,13 @@
-"""Resume un estudio de scripts/optuna_search.py y, opcionalmente, valida los mejores con más semillas.
+"""Summarises a scripts/optuna_search.py study and, optionally, validates the best ones with more seeds.
 
-    python scripts/optuna_report.py pend-f1                       # top 10 + importancias + comandos
+    python scripts/optuna_report.py pend-f1                       # top 10 + importances + commands
     python scripts/optuna_report.py pend-f1 --top 5 --plot        # + optuna/<study>.png (matplotlib)
-    python scripts/optuna_report.py pend-f1 --validate 3                 # reentrena el top 3 con 11 semillas (100-110)
-    python scripts/optuna_report.py pend-f1 --validate 3 --jobs 12       # ... 12 corridas a la vez
+    python scripts/optuna_report.py pend-f1 --validate 3                 # retrains the top 3 with 11 seeds (100-110)
+    python scripts/optuna_report.py pend-f1 --validate 3 --jobs 12       # ... 12 runs at a time
 
-La validación son K x 11 corridas independientes: se lanzan en paralelo, cada una en su propio proceso con 1 hilo
-de torch. `--jobs 0` (por defecto) usa el máximo que cabe: min(corridas, núcleos disponibles, RAM libre / ~1.2 GB
-por corrida en CPU o ~2 GB en CUDA).
+Validation is K x 11 independent runs: they are launched in parallel, each in its own process with 1 torch
+thread. `--jobs 0` (default) uses the maximum that fits: min(runs, available cores, free RAM / ~1.2 GB
+per run on CPU or ~2 GB on CUDA).
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ COMPLETE = optuna.trial.TrialState.COMPLETE
 
 
 def auto_jobs(n_runs: int, device: str) -> int:
-    """Corridas simultáneas que caben: núcleos disponibles y RAM libre (~1.2 GB por corrida en CPU, ~2 GB en CUDA)."""
+    """Simultaneous runs that fit: available cores and free RAM (~1.2 GB per run on CPU, ~2 GB on CUDA)."""
     cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
     try:
         kb = next(int(l.split()[1]) for l in open("/proc/meminfo") if l.startswith("MemAvailable"))
@@ -42,7 +42,7 @@ def base_device(argv: list[str]) -> str:
 
 
 def run_one(argv: list[str], name: str, out: str) -> dict:
-    """Una corrida de sgrl.train en su propio proceso (1 hilo de torch); devuelve su final_eval.json."""
+    """One sgrl.train run in its own process (1 torch thread); returns its final_eval.json."""
     log = Path(out, "_logs", f"{name}.log")
     log.parent.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
@@ -50,12 +50,12 @@ def run_one(argv: list[str], name: str, out: str) -> dict:
         r = subprocess.run([sys.executable, "-m", "sgrl.train", *argv, "--threads", "1", "--name", name, "--out", out],
                            stdout=f, stderr=subprocess.STDOUT, env=env)
     if r.returncode != 0:
-        raise RuntimeError(f"{name} terminó con código {r.returncode}; revisa {log}")
+        raise RuntimeError(f"{name} finished with code {r.returncode}; check {log}")
     return json.loads(Path(out, name, "final_eval.json").read_text())
 
-# --- gráficas (matplotlib propio: optuna.visualization.matplotlib dibuja en figuras nuevas y dejaba las nuestras vacías) ---
-INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e3e2de", "#fcfcfb"   # tokens de la paleta de referencia (modo claro)
-BLUE, ORANGE, GRAY = "#2a78d6", "#eb6834", "#b8b7b0"                      # énfasis, valor de la búsqueda, contexto
+# --- plots (own matplotlib: optuna.visualization.matplotlib draws on new figures and left ours empty) ---
+INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e3e2de", "#fcfcfb"   # reference palette tokens (light mode)
+BLUE, ORANGE, GRAY = "#2a78d6", "#eb6834", "#b8b7b0"                      # emphasis, search value, context
 
 
 def _style(ax):
@@ -73,7 +73,7 @@ def _style(ax):
 
 
 def plot_study(study, path: str):
-    """Historial (mejor hasta ahora), importancia de cada parámetro y valor frente al parámetro más importante."""
+    """History (best so far), importance of each parameter and value against the most important parameter."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -88,11 +88,11 @@ def plot_study(study, path: str):
     ax = axes[0]
     ax.scatter(np.arange(1, len(vals) + 1), vals, s=14, color=GRAY, edgecolors=SURFACE, linewidths=0.8, zorder=2)
     ax.step(np.arange(1, len(vals) + 1), best, where="post", color=BLUE, linewidth=2, zorder=3)
-    ax.annotate(f"mejor {best[-1]:.4g}", (len(vals), best[-1]), xytext=(-6, 8), textcoords="offset points",
+    ax.annotate(f"best {best[-1]:.4g}", (len(vals), best[-1]), xytext=(-6, 8), textcoords="offset points",
                 ha="right", fontsize=9, color=INK)
-    ax.set_title(f"{study.study_name}: historial ({len(comp)} completos, {npruned} podados)", fontsize=10)
-    ax.set_xlabel("trials terminados (en orden de fin)")
-    ax.set_ylabel("valor (más alto = mejor)" if sign < 0 else "valor (más bajo = mejor)")
+    ax.set_title(f"{study.study_name}: history ({len(comp)} completed, {npruned} pruned)", fontsize=10)
+    ax.set_xlabel("finished trials (in order of finishing)")
+    ax.set_ylabel("value (higher = better)" if sign < 0 else "value (lower = better)")
     _style(ax)
 
     ax = axes[1]
@@ -103,17 +103,17 @@ def plot_study(study, path: str):
         for y, v in enumerate(vs):
             ax.text(v + 0.01, y, f"{v:.2f}", va="center", fontsize=8, color=INK)
         ax.set_xlim(0, max(vs) * 1.18)
-        ax.set_xlabel("importancia (qué explica los valores buenos)")
-    except Exception as e:  # pocos datos o parámetros constantes
+        ax.set_xlabel("importance (what explains the good values)")
+    except Exception as e:  # few data points or constant parameters
         names = []
-        ax.text(0.5, 0.5, f"sin importancias:\n{e}", ha="center", va="center", fontsize=8, color=MUTED, transform=ax.transAxes)
-    ax.set_title("importancia de cada parámetro", fontsize=10)
+        ax.text(0.5, 0.5, f"no importances:\n{e}", ha="center", va="center", fontsize=8, color=MUTED, transform=ax.transAxes)
+    ax.set_title("importance of each parameter", fontsize=10)
     _style(ax)
     ax.grid(False, axis="y")
 
     ax = axes[2]
     if names:
-        p = names[-1]  # el más importante
+        p = names[-1]  # the most important one
         x = np.array([t.params[p] for t in comp], dtype=float)
         top = vals >= np.quantile(vals, 0.9) if sign < 0 else vals <= np.quantile(vals, 0.1)
         ax.scatter(x[~top], vals[~top], s=18, color=GRAY, edgecolors=SURFACE, linewidths=0.8, zorder=2)
@@ -121,8 +121,8 @@ def plot_study(study, path: str):
         if x.min() > 0 and x.max() / x.min() > 20:
             ax.set_xscale("log")
         ax.set_xlabel(p)
-        ax.set_ylabel("valor")
-        ax.set_title(f"valor frente a {p} (azul = 10 % mejor)", fontsize=10)
+        ax.set_ylabel("value")
+        ax.set_title(f"value against {p} (blue = best 10 %)", fontsize=10)
     _style(ax)
     fig.tight_layout()
     fig.savefig(path, dpi=130, facecolor=SURFACE)
@@ -130,7 +130,7 @@ def plot_study(study, path: str):
 
 
 def plot_validation(study_name: str, summary: dict, path: str):
-    """Retorno final de cada semilla de validación por trial, con la media ± error estándar y el valor de la búsqueda."""
+    """Final return of each validation seed per trial, with the mean ± standard error and the search value."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -148,13 +148,13 @@ def plot_validation(study_name: str, summary: dict, path: str):
         ax.scatter(i, v["search_value"], s=70, marker="o", facecolors="none", edgecolors=ORANGE, linewidths=2, zorder=4)
     ax.set_xticks(range(len(rows)))
     ax.set_xticklabels([f"trial {t}\nμ {v['mean']:.1f}" for t, v in rows], fontsize=8)
-    ax.set_ylabel("retorno final (más alto = mejor)")
+    ax.set_ylabel("final return (higher = better)")
     n = len(rows[0][1]["finals"])
-    ax.set_title(f"{study_name}: validación con {n} semillas nuevas por trial (ordenado por media)", fontsize=10)
-    ax.legend(handles=[Line2D([], [], marker="o", ls="", color=GRAY, markersize=5, label="semilla"),
-                       Line2D([], [], marker="D", ls="-", color=BLUE, markersize=6, label="media ± error estándar"),
+    ax.set_title(f"{study_name}: validation with {n} new seeds per trial (sorted by mean)", fontsize=10)
+    ax.legend(handles=[Line2D([], [], marker="o", ls="", color=GRAY, markersize=5, label="seed"),
+                       Line2D([], [], marker="D", ls="-", color=BLUE, markersize=6, label="mean ± standard error"),
                        Line2D([], [], marker="o", ls="", markerfacecolor="none", markeredgecolor=ORANGE, markeredgewidth=2,
-                              markersize=7, label="valor en la búsqueda (1 semilla)")],
+                              markersize=7, label="value in the search (1 seed)")],
               frameon=False, fontsize=8, labelcolor=INK, loc="best")
     _style(ax)
     ax.grid(False, axis="x")
@@ -168,13 +168,13 @@ def main():
     ap.add_argument("study")
     ap.add_argument("--storage", default=None)
     ap.add_argument("--top", type=int, default=10)
-    ap.add_argument("--plot", action="store_true", help="historial, importancias y coordenadas paralelas")
-    ap.add_argument("--validate", type=int, default=0, metavar="K", help="reentrenar los K mejores trials")
+    ap.add_argument("--plot", action="store_true", help="history, importances and parallel coordinates")
+    ap.add_argument("--validate", type=int, default=0, metavar="K", help="retrain the K best trials")
     ap.add_argument("--seeds", default="100,101,102,103,104,105,106,107,108,109,110",
-                    help="semillas de validación (por defecto 11, lejos de las 0, 1, ... de la búsqueda)")
-    ap.add_argument("--out", default="runs", help="carpeta de runs de la validación")
-    ap.add_argument("--jobs", type=int, default=0, help="corridas de validación simultáneas (0 = el máximo que cabe)")
-    ap.add_argument("--device", default=None, help="sustituye al --device de la config base en la validación (p. ej. cpu)")
+                    help="validation seeds (default 11, far from the 0, 1, ... of the search)")
+    ap.add_argument("--out", default="runs", help="runs folder of the validation")
+    ap.add_argument("--jobs", type=int, default=0, help="simultaneous validation runs (0 = as many as fit)")
+    ap.add_argument("--device", default=None, help="overrides the base config's --device in the validation (e.g. cpu)")
     a = ap.parse_args()
 
     storage = a.storage or f"sqlite:///optuna/{a.study}.db"
@@ -182,30 +182,30 @@ def main():
     base = study.user_attrs.get("base_argv", "")
     trials = [t for t in study.trials if t.state == COMPLETE]
     pruned = sum(t.state == optuna.trial.TrialState.PRUNED for t in study.trials)
-    print(f"{a.study}: {len(trials)} completos, {pruned} podados, {len(study.trials) - len(trials) - pruned} otros")
-    print(f"base (fija): {base}\nbuscado: {study.user_attrs.get('params')}  ·  semillas/trial: "
-          f"{study.user_attrs.get('seeds_per_trial')}  ·  puntuación = "
-          f"{'media de toda la curva' if study.user_attrs.get('score') == 'auc' else 'media de las últimas ' + str(study.user_attrs.get('last_k')) + ' evals'}\n")
+    print(f"{a.study}: {len(trials)} completed, {pruned} pruned, {len(study.trials) - len(trials) - pruned} others")
+    print(f"base (fixed): {base}\nsearched: {study.user_attrs.get('params')}  ·  seeds/trial: "
+          f"{study.user_attrs.get('seeds_per_trial')}  ·  score = "
+          f"{'mean of the whole curve' if study.user_attrs.get('score') == 'auc' else 'mean of the last ' + str(study.user_attrs.get('last_k')) + ' evals'}\n")
     if not trials:
         return
     top = sorted(trials, key=lambda t: t.value, reverse=True)[: max(a.top, a.validate)]
 
     names = list(top[0].params)
-    print(f"{'#':>4} {'valor':>9}  " + "  ".join(f"{n:>11}" for n in names))
+    print(f"{'#':>4} {'value':>9}  " + "  ".join(f"{n:>11}" for n in names))
     for t in top[: a.top]:
         print(f"{t.number:>4} {t.value:9.1f}  " + "  ".join(f"{t.params.get(n, float('nan')):>11.4g}" for n in names))
 
     if len(trials) >= 10:
         try:
-            # El evaluador por defecto (PedANOVA) mide qué explica los valores BAJOS del objetivo: en estudios que
-            # maximizan hay que invertir el signo para que mida qué explica los valores altos.
+            # The default evaluator (PedANOVA) measures what explains the LOW values of the objective: in studies that
+            # maximise the sign must be inverted so that it measures what explains the high values.
             sign = -1.0 if study.direction == optuna.study.StudyDirection.MAXIMIZE else 1.0
             imp = optuna.importance.get_param_importances(study, target=lambda t: sign * t.value if t.state == COMPLETE else None)
-            print("\nimportancia de cada parámetro (fANOVA):")
+            print("\nimportance of each parameter (fANOVA):")
             for k, v in imp.items():
                 print(f"  {k:<16} {v:.2f}")
-        except Exception as e:  # pocos datos o parámetros constantes
-            print(f"\n(sin importancias: {e})")
+        except Exception as e:  # few data points or constant parameters
+            print(f"\n(no importances: {e})")
 
     best = top[0]
     print(f"\nmejor: python -m sgrl.train {base} {best.user_attrs['flags']} --seed 1 --name {a.study}-best")
@@ -213,22 +213,22 @@ def main():
     if a.plot:
         Path("optuna").mkdir(exist_ok=True)
         plot_study(study, f"optuna/{a.study}.png")
-        print(f"figura -> optuna/{a.study}.png")
+        print(f"figure -> optuna/{a.study}.png")
         vj = Path(a.out, f"{a.study}-validation.json")
         if vj.exists():
             plot_validation(a.study, json.loads(vj.read_text()), f"{a.out}/{a.study}-validation.png")
-            print(f"figura -> {a.out}/{a.study}-validation.png")
+            print(f"figure -> {a.out}/{a.study}-validation.png")
 
     if a.validate:
         seeds = [int(x) for x in a.seeds.split(",")]
         device_flag = ["--device", a.device] if a.device else []
-        runs = []  # (trial, seed, nombre, argv): todas independientes
+        runs = []  # (trial, seed, name, argv): all independent
         for t in top[: a.validate]:
             argv = [*shlex.split(base), *shlex.split(t.user_attrs["flags"]), *device_flag]
             runs += [(t, sd, f"{a.study}-t{t.number}-s{sd}", [*argv, "--seed", str(sd)]) for sd in seeds]
         jobs = a.jobs if a.jobs > 0 else auto_jobs(len(runs), a.device or base_device(shlex.split(base)))
         jobs = max(1, min(jobs, len(runs)))
-        print(f"\nvalidación: {len(runs)} corridas ({a.validate} trials x {len(seeds)} semillas), {jobs} a la vez", flush=True)
+        print(f"\nvalidation: {len(runs)} runs ({a.validate} trials x {len(seeds)} seeds), {jobs} at a time", flush=True)
         finals = {t.number: {} for t in top[: a.validate]}
         failed = []
         with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -240,18 +240,18 @@ def main():
                     print(f"  [{i}/{len(runs)}] {name}: {finals[t.number][sd]:.1f}", flush=True)
                 except Exception as e:  # noqa: BLE001
                     failed.append(name)
-                    print(f"  [{i}/{len(runs)}] {name}: FALLÓ ({e})", file=sys.stderr, flush=True)
+                    print(f"  [{i}/{len(runs)}] {name}: FAILED ({e})", file=sys.stderr, flush=True)
         summary = {}
         for t in top[: a.validate]:
-            vals = [finals[t.number][sd] for sd in seeds if sd in finals[t.number]]  # en el orden de --seeds
+            vals = [finals[t.number][sd] for sd in seeds if sd in finals[t.number]]  # in the order of --seeds
             if not vals:
                 continue
             summary[t.number] = dict(search_value=t.value, finals=vals, mean=float(np.mean(vals)), std=float(np.std(vals)))
-            print(f"trial {t.number}: búsqueda {t.value:.1f} -> validación {np.mean(vals):.1f} ± {np.std(vals):.1f} "
-                  f"({len(vals)}/{len(seeds)} semillas)")
+            print(f"trial {t.number}: search {t.value:.1f} -> validation {np.mean(vals):.1f} ± {np.std(vals):.1f} "
+                  f"({len(vals)}/{len(seeds)} seeds)")
         Path(a.out, f"{a.study}-validation.json").write_text(json.dumps(summary, indent=2))
         if failed:
-            raise SystemExit(f"fallaron {len(failed)} corridas: {', '.join(failed)}")
+            raise SystemExit(f"{len(failed)} runs failed: {', '.join(failed)}")
 
 if __name__ == "__main__":
     main()

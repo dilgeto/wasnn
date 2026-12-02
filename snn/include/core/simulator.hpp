@@ -9,14 +9,14 @@
 #include <memory>
 #include <functional>
 
-// Proxy que representa un individuo dentro del Simulator.
-// Permite operar sobre una red concreta sin manejar índices manualmente.
+// Proxy that represents an individual inside the Simulator.
+// It allows operating on a specific network without handling indices manually.
 class Individual {
     Network* net;
 public:
     explicit Individual(Network* n) : net(n) {}
 
-    // Mutaciones de topología (reversibles)
+    // Topology mutations (reversible)
     Network::NeuronInsertionResult insertNeuron(int syn_id, NeuronType type = NeuronType::REGULAR_SPIKING) { return net->insertNeuron(syn_id, type); }
     int  insertSynapse(int pre_id, int post_id, bool excitatory = true)  { return net->addSynapse(pre_id, post_id, excitatory); }
     void disableSynapse(int syn_id)                                       { net->disableSynapse(syn_id); }
@@ -27,11 +27,11 @@ public:
     void changeActivation(int neuron_id, NeuronType type)                 { net->setNeuronType(neuron_id, type); }
     void setRecurrent(bool recurrent)                                     { net->setRecurrent(recurrent); }
 
-    // Eliminación física (permanente, para limpieza)
+    // Physical removal (permanent, for cleanup)
     void deleteSynapse(int syn_id)   { net->removeSynapse(syn_id); }
     void deleteNeuron(int neuron_id) { net->removeNeuron(neuron_id); }
 
-    // Acceso directo a la red
+    // Direct access to the network
     Network* getNetwork() { return net; }
     const Network* getNetwork() const { return net; }
 };
@@ -77,7 +77,7 @@ public:
     Simulator(double dt = 1.0);
     ~Simulator();
 
-    // ===== POBLACIÓN =====
+    // ===== POPULATION =====
 
     int addNetwork(Network* net, bool take_ownership = false);
     void removeNetwork(int idx);
@@ -90,14 +90,14 @@ public:
     size_t getNetworkCount() const { return networks.size(); }
     Individual getIndividual(int idx) { return Individual(getNet(idx)); }
 
-    // ===== CONFIGURACIÓN =====
+    // ===== CONFIGURATION =====
 
     void setEncoder(std::unique_ptr<Encoder> enc);
     void setDecoder(std::unique_ptr<RLDecoder> dec);
     void setConfig(const SimulationConfig& cfg);
     const SimulationConfig& getConfig() const { return config; }
 
-    // ===== SIMULACIÓN =====
+    // ===== SIMULATION =====
 
     SimulationResult simulate(int net_idx, const std::vector<double>& input_currents, double shared_weight, double duration = 0.0);
     SimulationResult simulateEncoded(int net_idx, const std::vector<double>& input_values, double shared_weight, double duration = 0.0);
@@ -126,7 +126,7 @@ public:
     void reset(int net_idx);
     void resetAll();
 
-    // ===== UTILIDADES =====
+    // ===== UTILITIES =====
 
     void printStats(const SimulationResult& result) const;
 };

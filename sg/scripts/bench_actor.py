@@ -1,4 +1,4 @@
-"""Tiempo de forward (rollout) y forward+backward (actualización) del actor según lote/dispositivo."""
+"""Forward time (rollout) and forward+backward (update) of the actor by batch/device."""
 import argparse, time, warnings
 warnings.simplefilter("ignore")
 import torch

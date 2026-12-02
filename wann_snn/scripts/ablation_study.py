@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
 """
-ablation_study.py — ablaciones post-hoc de las dos contribuciones del método
-(polaridad de las sinapsis y tipo de neurona Izhikevich) sobre la red GANADORA
-del bootstrap de cada tarea (acrobot, mountain_car discreto, car).
+ablation_study.py — post-hoc ablations of the method's two contributions
+(synapse polarity and Izhikevich neuron type) on the WINNING network
+of the bootstrap of each task (acrobot, discrete mountain_car, car).
 
-No entrena nada: solo evalúa la red guardada con wann_eval_weights_<task> y
-los flags de ablación de src/main_eval_weights.cpp.
+Trains nothing: it only evaluates the saved network with wann_eval_weights_<task> and
+the ablation flags of src/main_eval_weights.cpp.
 
-Diseño (pareado con el bootstrap): mismas seeds de episodio que
-bootstrap_compare_*_auto.py (seed0=0, n=100, un episodio por seed, --nreps 1),
-así que la condición "normal" reproduce el `snn` de bootstrap_results/
-bootstrap_<task>/rewards.csv (se verifica con `check`). Cada condición se evalúa
-con los 6 pesos compartidos (un barrido por invocación), no solo con el ganador.
+Design (paired with the bootstrap): same episode seeds as
+bootstrap_compare_*_auto.py (seed0=0, n=100, one episode per seed, --nreps 1),
+so the "normal" condition reproduces the `snn` of bootstrap_results/
+bootstrap_<task>/rewards.csv (verified with `check`). Each condition is evaluated
+with the 6 shared weights (one sweep per invocation), not only with the winner.
 
-Estudio 1 — polaridad
-  normal        red original
-  no_inh        se eliminan las sinapsis inhibitorias (w<0 -> 0)
-  drop_exc      CONTROL: se eliminan K excitatorias al azar, K = nº de inhibitorias
-                (--draws sorteos) — separa "importa la inhibición" de "importa
-                tener menos conexiones"
-  flip_inh      las inhibitorias pasan a excitatorias (misma topología)
-Estudio 2 — tipo de neurona
-  type1..type6  TODAS las neuronas (entradas, bias, ocultas, salidas) del tipo
-                1..6 de ann_actRange (RS, FS, CH, LTS, IB, RZ)
-  shuffle       CONTROL: tipos permutados entre neuronas (--draws sorteos)
+Study 1 — polarity
+  normal        original network
+  no_inh        the inhibitory synapses are removed (w<0 -> 0)
+  drop_exc      CONTROL: K excitatory ones are removed at random, K = number of inhibitory ones
+                (--draws draws) — separates "inhibition matters" from "having
+                fewer connections matters"
+  flip_inh      the inhibitory ones become excitatory (same topology)
+Study 2 — neuron type
+  type1..type6  ALL neurons (inputs, bias, hidden, outputs) of type
+                1..6 of ann_actRange (RS, FS, CH, LTS, IB, RZ)
+  shuffle       CONTROL: types permuted among neurons (--draws draws)
 
-Subcomandos:
-  check     re-evalúa "normal" y lo compara con bootstrap_results/.../rewards.csv
-  run       evalúa todas las condiciones (reanuda: salta las ya presentes en el CSV)
-  analyze   tablas (CSV + markdown) y figuras (graficos/<Tarea>/)
+Subcommands:
+  check     re-evaluates "normal" and compares it with bootstrap_results/.../rewards.csv
+  run       evaluates all the conditions (resumes: skips those already in the CSV)
+  analyze   tables (CSV + markdown) and figures (graficos/<Task>/)
 
-Uso:
+Usage:
   python wann_snn/scripts/ablation_study.py check
   python wann_snn/scripts/ablation_study.py run --jobs 4 --draws 30
   python wann_snn/scripts/ablation_study.py analyze
@@ -53,14 +53,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_p3_weights import TASKS  # noqa: E402  (CWD = workspace)
 
 OUT_DIR = Path("eval_results/ablation")
-N_EPISODES = 100          # = --n del bootstrap
-SEED0 = 0                 # = --seed0 del bootstrap
-N_RESAMPLES = 10_000      # = --resamples del bootstrap
+N_EPISODES = 100          # = --n of the bootstrap
+SEED0 = 0                 # = --seed0 of the bootstrap
+N_RESAMPLES = 10_000      # = --resamples of the bootstrap
 TYPE_NAMES = {1: "RS", 2: "FS", 3: "CH", 4: "LTS", 5: "IB", 6: "RZ"}
 
-# Carpeta de salida de las figuras y del bootstrap por tarea. fail_reward: un
-# episodio con reward <= fail_reward es un fallo (tope del entorno); None = la
-# tarea no tiene noción de éxito binario (car).
+# Output folder of the figures and of the bootstrap per task. fail_reward: an
+# episode with reward <= fail_reward is a failure (environment cap); None = the
+# task has no notion of binary success (car).
 TASK_META = {
     "acrobot":      {"graf": "Acrobot",       "bootstrap": "bootstrap_acrobot",      "fail_reward": -500.0},
     "mountain_car": {"graf": "Mountain Car",  "bootstrap": "bootstrap_mountain_car", "fail_reward": -200.0},
@@ -71,26 +71,26 @@ TASK_TITLES = {"car": "Racing Car", "acrobot": "Acrobot", "mountain_car": "Mount
 
 
 # ---------------------------------------------------------------------------
-# Ganador (misma regla que bootstrap_auto_lib.pick_winner: mayor reward)
+# Winner (same rule as bootstrap_auto_lib.pick_winner: highest reward)
 # ---------------------------------------------------------------------------
-RUN_KEY = None  # --run-key: usar el mejor modelo de ESE run_key en vez del ganador del bootstrap
+RUN_KEY = None  # --run-key: use the best model of THAT run_key instead of the bootstrap winner
 
 
 def stem(task: str) -> str:
-    """Prefijo de los archivos de salida (la tarea, o el run_key si se fijó uno)."""
+    """Prefix of the output files (the task, or the run_key if one was set)."""
     return RUN_KEY or task
 
 
 def winner_of(task: str) -> pd.Series:
     nested = Path(f"eval_results/{RUN_KEY}/{task}_best.csv") if RUN_KEY else None
-    if nested is not None and nested.exists():   # revalidación propia de ese run_key
+    if nested is not None and nested.exists():   # that run_key's own revalidation
         df = pd.read_csv(nested)
     else:
         df = pd.read_csv(f"eval_results/eval_p3_weights/{task}_best.csv")
     if RUN_KEY:
         df = df[df["run_key"] == RUN_KEY]
         if df.empty:
-            raise SystemExit(f"run_key {RUN_KEY!r} no está en eval_results/eval_p3_weights/{task}_best.csv")
+            raise SystemExit(f"run_key {RUN_KEY!r} is not in eval_results/eval_p3_weights/{task}_best.csv")
     return df.sort_values("reward", ascending=False).iloc[0]
 
 
@@ -119,11 +119,11 @@ def net_descriptor(model_path: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Ejecución
+# Execution
 # ---------------------------------------------------------------------------
 def conditions(task: str, n_inh: int, draws: int, n_exc: int = 10**9) -> list[dict]:
-    """n_inh > n_exc: el control "quitar K excitatorias al azar" es imposible (K
-    sería mayor que las excitatorias disponibles, dejaría la red sin ninguna) y se omite."""
+    """n_inh > n_exc: the "remove K excitatory ones at random" control is impossible (K
+    would be greater than the available excitatory ones, it would leave the network with none) and is skipped."""
     c = [{"study": "ref", "condition": "normal", "draw": 0, "flags": []},
          {"study": "polarity", "condition": "no_inh", "draw": 0, "flags": ["--ablate-inhibitory"]},
          {"study": "polarity", "condition": "flip_inh", "draw": 0, "flags": ["--flip-inhibitory"]}]
@@ -148,7 +148,7 @@ def evaluate(task: str, w: pd.Series, flags: list[str], omp: int) -> pd.DataFram
     env = {**os.environ, "OMP_NUM_THREADS": str(omp)}
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if proc.returncode != 0:
-        raise RuntimeError(f"falló {' '.join(cmd)}\n{proc.stderr}")
+        raise RuntimeError(f"{' '.join(cmd)} failed\n{proc.stderr}")
     wide = pd.read_csv(io.StringIO(proc.stdout))
     long = wide.melt(id_vars="seed", var_name="wi", value_name="reward")
     long["wi"] = long["wi"].str.lstrip("w").astype(int)
@@ -167,8 +167,8 @@ def cmd_check(args):
         same = len(mine) == len(ref) and np.allclose(mine, ref, rtol=1e-4, atol=1e-2)
         ok_all &= same
         print(f"[{task}] {w['run_key']} rank{int(w['rank']):02d} seed{int(w['seed_idx']):02d} "
-              f"wi={wi} (w={w['weight_value']:g}): media mía {mine.mean():.3f} vs bootstrap "
-              f"{ref.mean():.3f} -> {'OK (idéntico episodio a episodio)' if same else 'NO COINCIDE'}")
+              f"wi={wi} (w={w['weight_value']:g}): my mean {mine.mean():.3f} vs bootstrap "
+              f"{ref.mean():.3f} -> {'OK (identical episode by episode)' if same else 'DOES NOT MATCH'}")
     sys.exit(0 if ok_all else 1)
 
 
@@ -188,7 +188,7 @@ def cmd_run(args):
         todo = [c for c in conditions(task, desc["n_inh"], args.draws, desc["n_exc"])
                 if (c["condition"], c["draw"]) not in done]
         print(f"[{task}] {w['run_key']} rank{int(w['rank']):02d} seed{int(w['seed_idx']):02d}: "
-              f"{desc['n_exc']} exc / {desc['n_inh']} inh; {len(todo)} evaluaciones pendientes")
+              f"{desc['n_exc']} exc / {desc['n_inh']} inh; {len(todo)} evaluations pending")
         counter = [0]
 
         def job(c):
@@ -211,7 +211,7 @@ def cmd_run(args):
 
 
 # ---------------------------------------------------------------------------
-# Análisis
+# Analysis
 # ---------------------------------------------------------------------------
 def paired_ci(diff: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
     idx = rng.integers(0, len(diff), size=(N_RESAMPLES, len(diff)))
@@ -220,13 +220,13 @@ def paired_ci(diff: np.ndarray, rng: np.random.Generator) -> tuple[float, float]
 
 
 def per_seed(df: pd.DataFrame, condition: str, wi: int) -> np.ndarray:
-    """Reward por seed de episodio (promediado sobre sorteos en los controles)."""
+    """Reward per episode seed (averaged over draws in the controls)."""
     d = df[(df["condition"] == condition) & (df["wi"] == wi)]
     return d.groupby("seed")["reward"].mean().sort_index().to_numpy()
 
 
 def episodes(df: pd.DataFrame, condition: str, wi: int) -> np.ndarray:
-    """Todos los episodios (seeds × sorteos) de una condición, sin promediar."""
+    """All the episodes (seeds × draws) of a condition, not averaged."""
     return df[(df["condition"] == condition) & (df["wi"] == wi)]["reward"].to_numpy()
 
 
@@ -244,7 +244,7 @@ COND_LABELS = {
     "shuffle": "Control: types\nshuffled",
 }
 POLARITY_ALL = ["no_inh", "drop_exc", "flip_inh"]
-POLARITY_ROWS = list(POLARITY_ALL)   # cmd_analyze lo filtra si falta el control drop_exc
+POLARITY_ROWS = list(POLARITY_ALL)   # cmd_analyze filters it if the drop_exc control is missing
 NEURON_ROWS = [f"type{t}" for t in TYPE_NAMES] + ["shuffle"]
 CONTROLS = {"drop_exc", "shuffle"}
 
@@ -273,7 +273,7 @@ def build_summary(task: str, df: pd.DataFrame, wi: int, rng) -> pd.DataFrame:
 
 
 def build_grid(task: str, df: pd.DataFrame, rng) -> pd.DataFrame:
-    """Δ vs normal por condición × peso compartido (IC pareado)."""
+    """Δ vs normal per condition × shared weight (paired CI)."""
     rows = []
     for wi in sorted(df["wi"].unique()):
         base = per_seed(df, "normal", wi)
@@ -316,12 +316,12 @@ def cmd_analyze(args):
     for task in args.tasks:
         csv_path = OUT_DIR / f"{stem(task)}_ablation.csv"
         if not csv_path.exists():
-            print(f"[{task}] sin datos ({csv_path}); corre `run` primero")
+            print(f"[{task}] no data ({csv_path}); run `run` first")
             continue
         df = pd.read_csv(csv_path)
         POLARITY_ROWS = [c for c in POLARITY_ALL if c in set(df["condition"])]
         if len(POLARITY_ROWS) < len(POLARITY_ALL):
-            print(f"[{task}] AVISO: sin control drop_exc (K inhibitorias > excitatorias disponibles)")
+            print(f"[{task}] WARNING: no drop_exc control (K inhibitory > available excitatory)")
         w = winner_of(task)
         wi = int(w["weight_index"])
         desc = {"task": task, "run_key": w["run_key"], "rank": int(w["rank"]),
@@ -340,7 +340,7 @@ def cmd_analyze(args):
         gdir.mkdir(parents=True, exist_ok=True)
         key = w["run_key"]
 
-        # ---- Recompensa absoluta por condición, polaridad | tipo de neurona --
+        # ---- Absolute reward per condition, polarity | neuron type --
         from matplotlib.ticker import MaxNLocator
         fig, axes = plt.subplots(1, 2, figsize=(13, 5.2),
                                  gridspec_kw={"width_ratios": [len(POLARITY_ROWS) + 1, len(NEURON_ROWS) + 1]})
@@ -355,7 +355,7 @@ def cmd_analyze(args):
                 color = "black" if ref else ("#999999" if ctrl else "#0072B2")
                 ax.errorbar(x.mean(), y, xerr=[[x.mean() - lo], [hi - x.mean()]],
                             fmt="D" if ctrl else "o", color=color, ms=7, lw=1.6, capsize=3, zorder=3)
-                if ctrl:  # media de cada sorteo
+                if ctrl:  # mean of each draw
                     dm = draw_means(df, cond, wi)
                     ax.scatter(dm, np.full(len(dm), y), s=10, color="#555555", alpha=0.45, zorder=2)
                 right = max(hi, draw_means(df, cond, wi).max()) if ctrl else hi
@@ -379,7 +379,7 @@ def cmd_analyze(args):
         fig.savefig(gdir / f"{key}_ablation.png")
         plt.close(fig)
 
-        # ---- Heatmap condición × peso compartido (recompensa absoluta) -----
+        # ---- Heatmap condition × shared weight (absolute reward) -----
         rows_ = ["normal"] + POLARITY_ROWS + NEURON_ROWS
         wis = sorted(grid["wi"].unique())
         nm = {k: grid[grid["wi"] == k]["normal_mean"].iloc[0] for k in wis}
@@ -414,7 +414,7 @@ def cmd_analyze(args):
         fig.tight_layout()
         fig.savefig(gdir / f"{key}_ablation_heatmap.png")
         plt.close(fig)
-        print(f"[{task}] figuras en {gdir}/")
+        print(f"[{task}] figures in {gdir}/")
 
     if all_summary:
         sfx = f"_{RUN_KEY}" if RUN_KEY else ""
@@ -432,9 +432,9 @@ def main():
         p = sub.add_parser(name)
         p.set_defaults(fn=fn)
         p.add_argument("--run-key", default=None, dest="run_key",
-                       help="Usar el mejor modelo (mayor reward en eval_results) de este run_key "
-                            "en vez del ganador del bootstrap; requiere --tasks de una sola tarea "
-                            "(salidas con prefijo run_key, no pisan las del ganador).")
+                       help="Use the best model (highest reward in eval_results) of this run_key "
+                            "instead of the bootstrap winner; requires --tasks with a single task "
+                            "(outputs prefixed with the run_key, they do not overwrite the winner's).")
         if name != "run":
             p.add_argument("--tasks", nargs="+", default=TASK_ORDER, choices=TASK_ORDER)
         if name != "analyze":
@@ -447,7 +447,7 @@ def main():
     global RUN_KEY
     RUN_KEY = args.run_key
     if RUN_KEY and len(args.tasks) != 1:
-        raise SystemExit("--run-key requiere --tasks con una sola tarea")
+        raise SystemExit("--run-key requires --tasks with a single task")
     if getattr(args, "omp", 1) is None:
         args.omp = max(1, (os.cpu_count() or 1) // getattr(args, "jobs", 1))
     args.fn(args)

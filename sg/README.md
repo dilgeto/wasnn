@@ -2,8 +2,7 @@
 
 The "SG" baseline of the paper: spiking policies of **LIF neurons** ([snnTorch](https://github.com/jeshraghian/snntorch)) trained
 with PPO and **surrogate gradients**, on the same environments as the evolved networks, with **memristor noise**
-injectable into the synaptic layers (during training or evaluation) and **post-training weight quantization**. A Spanish
-version of the original documentation, with more detail, is in [`README.es.md`](README.es.md).
+injectable into the synaptic layers (during training or evaluation) and **post-training weight quantization**.
 
 ```
 obs ─ normalise ─ NoisyLinear ─┬─ LIF ─ NoisyLinear ─ LIF ─ NoisyLinear ─ LI ─ mean ─► N(μ, σ)   (action)
@@ -17,7 +16,6 @@ sg/
   csrc/      pybind11 module _rlt_envs: vectorised rl-tools environments (N environments per object, autoreset, OpenMP)
   scripts/   train / evaluate / noise sweeps / quantization / screening / Optuna / plots
   tests/     pytest suite (65 tests; includes a few tiny PPO smoke runs)
-  patches/   sgrl_occupancy.patch, sgrl_cmo_mapping.patch (historical; apply_sgrl_cmo_mapping.py supersedes them)
 ```
 
 * **Environments**: `Pendulum`, `Acrobot`, `AcrobotSwingup`, `MountainCarContinuous`, `MountainCarDiscrete`, `CarTrack`,
@@ -91,7 +89,7 @@ seeds), over 13 PPO + SNN hyperparameters (12 for Acrobot and Mountain Car, wher
 python scripts/screening.py --task acrobot --mode all --jobs 8        # tasks: acrobot, disc_mc, car; results in screening/<task>/
 scripts/screening_all.sh        # the three tasks one after another, networks with as many CONNECTIONS as the WANN of each task
 scripts/screening_all_neuronas.sh   # … as many NEURONS (→ runs_neuronas/)       scripts/screening_all_64.sh   # 64×64 actors (→ runs_64x64/)
-scripts/screening_tmux.sh [todo|conexiones|neuronas|64x64]    # searches in parallel, one tmux window each
+scripts/screening_tmux.sh [all|connections|neurons|64x64]    # searches in parallel, one tmux window each
 ```
 
 `scripts/optuna_search.py` / `optuna_report.py` are the earlier Optuna-based search (`optuna/<study>.db`, SQLite) that
